@@ -32,7 +32,11 @@ plan and shares no code.
 - [ ] With the kill switch on, every socket (listener, outgoing peers, DHT, HTTP and UDP trackers, web seeds) is bound to the chosen adapter's address. Tests prove it two ways: loopback test servers record the source address of every TCP, HTTP and UDP connection the engine's connectors make, and a socket bound to 127.0.0.1 can't reach one of the machine's own non-loopback addresses, while an unbound socket can
 - [ ] With the kill switch on, the engine never starts without the adapter and stops before anything else happens when the adapter's address disappears or changes. Torrents paused by a block resume by themselves only when automatic resume is on. Resume is refused while blocked, with the announcement "Resume blocked, your VPN is off"
 - [ ] UPnP, NAT-PMP and local peer discovery are always off in v1, whatever the kill switch setting
-- [ ] With "Reserve disk space when adding" on (the default), a torrent bigger than the free space on its drive is refused when it's added, with a message giving both sizes; a magnet link is checked when its details arrive, and stopped with the error "Not enough disk space" if it doesn't fit. The files are preallocated
+- [ ] With the kill switch on and the VPN not connected, nothing listens and nothing is sent: the engine has no listener and no DHT, and torrents added in that state wait as Blocked by VPN
+- [ ] With "Reserve disk space when adding" on (the default), a torrent bigger than the free space on its drive is refused when it's added, with a message giving both sizes; a magnet link is checked when its details arrive, and stopped with the error "Not enough disk space" if it doesn't fit, which survives a restart. The files are preallocated
+- [ ] "Maximum active downloads" and "Maximum active seeds" (0 = no limit, the default) keep the rest Queued, and a queued torrent starts as soon as a slot frees up
+- [ ] With "Pause on metered networks" on (the default), torrents pause while Windows reports the connection as metered and resume when it isn't; the user can still resume one by hand
+- [ ] View → Show filters the list (All, Downloading, Seeding, Paused, With errors); the choice is remembered, and the list's name and the status bar say what's shown
 - [ ] Ratio and seeding time survive a restart, and restarting doesn't announce "finished" for torrents that were already seeding
 - [ ] Finished downloads, VPN lost, VPN back and errors raise Windows toasts and play Ondine's own sounds; each event, and the sounds, can be turned off in Settings
 - [ ] A global hotkey (Ctrl+Alt+Shift+O by default, changeable or off in Settings) shows Ondine from anywhere, and hides it when it's in front
@@ -48,13 +52,13 @@ plan and shares no code.
 
 - translations: `./src/Ondine/locale/scripts/Check-Catalogs.ps1` (fails on fuzzy entries; the build embeds catalogs itself)
 - build: `dotnet build Ondine.slnx`
-- test: `dotnet test --project tests/Ondine.Tests`
+- test: `dotnet test --project tests/Ondine.Tests -- --filter-not-trait "Category=Screenshots"` (the screenshot tests run only on request, see Task 17)
 - format check: `dotnet format Ondine.slnx --verify-no-changes`
 
 The commands apply from the task that creates what they need:
 - build and format check, from Task 1;
 - test, from Task 2;
-- translations, from Task 9.
+- translations, from Task 10.
 
 The CI workflow gains each step in the same task.
 
@@ -81,7 +85,7 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - PlanCake's `src/PlanCake/Program.cs`, where the Serilog setup and the handlers live.
 - **JSON settings with a test-friendly path:** SIC!'s `src/Sic/Utils/ConfigSerializer.cs` and `src/Sic/Models/AppConfig.cs`, for System.Text.Json. Add an `OverrideFilePath` hook the way PlanCake's `src/PlanCake/Utils/Config.cs` does.
 - **Ctrl+V with text or files, and no menu item for it:** SIC!'s `src/Sic/MainWindow.cs`, around line 1368 (`Clipboard.ContainsFileDropList`). Ondine's equivalent uses wxKit's `Clipboard.HasFiles`/`GetFiles`/`GetText`.
-- **Changing the language while running:** SIC!'s `MainWindow.ApplyLocalization` re-translates the window and rebuilds its menu when Settings changes the language. Ondine does the same by rebuilding its main window (see Task 14).
+- **Changing the language while running:** SIC!'s `MainWindow.ApplyLocalization` re-translates the window and rebuilds its menu when Settings changes the language. Ondine does the same by rebuilding its main window (see Task 16).
 - **Help keys:** PlanCake's `src/PlanCake/Ui/HostCommands.cs`: F1 opens the manual, Shift+F1 About.
 - **Updates:** PlanCake's NetSparkle setup (the `AppcastUrl` and the Ed25519 public key in `Utils/Constants/App.cs`, and the "Updates" section of its `CLAUDE.md`), and `installer/Build-Installer.ps1` with `-Appcast` and `-Deploy`.
 - **CI workflow:** PlanCake's `.github/workflows/dotnet.yml`, which pins gettext by SHA-256 and runs format, build and test.
@@ -90,7 +94,7 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - **Third-party notices:** PlanCake's `THIRD-PARTY-NOTICES.txt` and `ThirdPartyNoticesTests`.
 - **wxKit's GUI test harness:**
   - wxKit's `tests/WxKit.Tests/Program.cs`: a custom entry point that starts the xunit.v3 runner inside `Application.Run`.
-  - `Gui.cs` (10-second timeout per GUI body), `Msaa.cs` and `xunit.runner.json` in the same folder.
+  - `Gui.cs` (10-second timeout per GUI body) and `xunit.runner.json` in the same folder. (`Msaa.cs` there is wxKit's own; apps use `AccessibilityInfo` from the package.)
   - wxKit's `global.json`, which selects Microsoft.Testing.Platform.
 - **The Settings dialog:** wxKit's `samples/Settings/SettingsDialog.cs`, a `Dialog` with a `Notebook` and a `StdDialogButtonSizer`.
 - **Installer:**
@@ -115,7 +119,8 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - **What a layout check can read:** `Window.Children`, `Rect`, `ClientRect`, `BestSize` and `GetTextExtent(text)`.
   - **Screenshots:** a `WindowDC` on the window, `Blit` into a `MemoryDC` holding a `Bitmap`, then `Bitmap.SaveFile(path, BitmapType.Png)`.
 - **List columns:** `AppendColumn(title, width)` defaults to width -2, wxWidgets' `wxLIST_AUTOSIZE_USEHEADER` (the WinForms -2), which sizes a column to fit its heading; `SetColumnWidth(column, -2)` does the same later.
-- **Global hotkey:** `Window.RegisterHotKey`/`UnregisterHotKey` are bound, but the event raised when the key is pressed (`wxEVT_HOTKEY`) isn't, and there's no window handle to catch `WM_HOTKEY`. So Ondine registers the hotkey itself, on a hidden message-only window of its own (Task 15).
+- **Global hotkey:** `Window.RegisterHotKey`/`UnregisterHotKey` are bound, but the event raised when the key is pressed (`wxEVT_HOTKEY`) isn't. `Window.NativeHandle` exists, but wxKit offers no hook into a window's procedure, so nothing could see `WM_HOTKEY`. So Ondine registers the hotkey itself, on a hidden message-only window of its own (Task 15).
+- **About box:** `AboutBox.Show(AboutDialogInfo, parent)`, the native About box.
 - **Sound:** wxKit has no sound class. Ondine plays WAV files through `winmm`'s `PlaySound` (P/Invoke, asynchronous, from a file path).
 - **Tray:** `TaskBarIcon` with `SetIcon(bitmap, tooltip)` and its `Menu` property.
   - Dispose of it, or the app keeps running.
@@ -124,7 +129,8 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - Toasts: `NotificationMessage`, after calling `NotificationMessage.MswUseToasts(shortcutPath, appId)` once. Toasts need a Start-menu shortcut that carries the AppUserModelID.
   - **What `MswUseToasts` does with the shortcut** (checked in `native/wxWidgets/src/msw/rt/notifmsgrt.cpp`): a relative path is resolved against the user's Start menu folder, not its Programs folder. If the file is missing, wxWidgets **creates** it, pointing at the running exe; if it exists with another AppUserModelID, wxWidgets rewrites it. So Ondine always passes the absolute path of the shortcut the installer made.
   - The toast template is `ToastText02` with no `<audio>` element, so Windows always plays its default notification sound with a toast. wxKit can't make a toast silent.
-- **Announcements:** `LiveRegion.Announce(message, AnnouncementPriority)`. It returns false when no UI Automation client is listening.
+- **Announcements:** `LiveRegion` is a control; its instance method `Announce(message, priority)` returns false when no UI Automation client is listening. The priority defaults to High, so every call passes `AnnouncementPriority.Medium` explicitly unless it means High.
+- **Culture:** `UILocale` can't be set to a language (it has only `UseDefault()`, `CurrentName` and `PreferredLanguages`), so number and date formats follow .NET's `CultureInfo`, set by Ondine itself.
 - **Single instance:** `SingleInstance.Claim(name, args)` returns null when another copy took the arguments. `MessageReceived` delivers them on the GUI thread.
 - **Clipboard and drops:**
   - The clipboard: `Clipboard.HasText`/`GetText` and `HasFiles`/`GetFiles`.
@@ -171,11 +177,11 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 ### Decisions already made (do not revisit)
 
 - **Project layout:** one app project, `src/Ondine/`, and one test project, `tests/Ondine.Tests/`, layered by folder. There is no separate core library project.
-  - `Engine/` and `KillSwitch/` never reference wxKit, and never reference `Services/Settings`.
-  - `Engine/` defines its own option records (`EngineOptions`, `SeedingGoal`); `Program` and the Settings dialog map `Settings` onto them.
+  - `Engine/` and `KillSwitch/` never reference wxKit, and never reference `Services/Configuration`.
+  - `Engine/` defines its own option records (`EngineOptions`, `SeedingGoal`); `Program` and the Settings dialog map `AppSettings` onto them.
   - `Ui/` never touches MonoTorrent types; it only uses `Engine/`'s own records and methods.
   - This keeps a WinForms fallback a `Ui/`-only rewrite.
-- **Target:** `net10.0` with `RuntimeIdentifier` `win-x64`, Windows only in v1. Code that only exists on Windows (registry, `NetworkInterface` adapter types) is guarded by `OperatingSystem.IsWindows()` where the analyzer asks for it. Native AOT is off; it's unverified for MonoTorrent.
+- **Target:** `net10.0-windows10.0.19041.0` with `RuntimeIdentifier` `win-x64`, Windows only in v1. The Windows TFM gives the WinRT `Windows.Networking.Connectivity` API that reports metered connections. Native AOT is off; it's unverified for MonoTorrent.
 - **Tests:** a single xunit.v3 test project with AwesomeAssertions, using wxKit's GUI-thread entry point. Plain unit tests live there too.
 - **Installed only:** v1 has no portable version. The data folder is always `%APPDATA%\Oire\Ondine`, toasts are the only notification path, and start with Windows and the file associations always apply.
 - **Settings:** JSON (System.Text.Json with a source-generated context) at `%APPDATA%\Oire\Ondine\settings.json`.
@@ -185,21 +191,22 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - No Prism or Refractor in v1.
 - **Sounds:** CC0 sounds from Kenney's "Interface Sounds" and "UI Audio" packs (https://kenney.nl/assets), one per background event, converted from Ogg Vorbis to WAV once with ffmpeg and committed. Each file is credited in `THIRD-PARTY-NOTICES.txt` (original name, pack, address, CC0), though CC0 doesn't require it.
 - **Updates:** NetSparkle's core (`NetSparkleUpdater.SparkleUpdater`) without its WinForms interface, behind Ondine's own wxKit dialogs, with an Ed25519-signed appcast at `https://ondine.oire.dev/appcast.xml`, built and deployed by the release script as PlanCake's is.
-- **No download queue:** every torrent runs at once, as MonoTorrent has no queue. A limit on active downloads may come in a later version.
-- **Statuses:** Fetching details, Checking, Downloading, Seeding, Paused, Blocked by VPN, Error. Ondine Web uses the same words, plus Queued, because its engines queue torrents.
+- **Ondine decides what runs:** MonoTorrent has no queue, so Ondine starts and stops torrents itself. One pure planner (`RunPlanner`, Task 8) takes every torrent's holds (paused by the user, blocked by the VPN, paused on a metered network, stopped for lack of space, or a reached seeding goal) and the limits on active downloads and seeds, and returns which torrents run and which are Queued. Every change (add, pause, resume, finish, a block, a metered change, a settings change) re-runs it, so the reasons can never contradict each other.
+- **Statuses:** Fetching details, Checking, Queued, Downloading, Seeding, Paused, Paused (metered network), Blocked by VPN, Error. Ondine Web uses the same words, except the two that only the desktop app has.
 - **Port forwarding:** UPnP, NAT-PMP and local peer discovery are always off in v1. Users without a VPN who want incoming connections forward the port in their router by hand and set the same port in Settings; the README and manual explain how.
 - **Warnings:** every warning is an error except NuGet security advisories (NU1901–NU1904). They stay visible warnings so an advisory on a dependency of the alpha MonoTorrent pin doesn't block the build.
 - **Out of scope for v1:**
   - Search, the SOCKS5 proxy mode, Refractor, streaming.
   - A portable version.
-  - A download queue.
+  - Labels or categories of the user's own (the View → Show filter covers the built-in groups).
   - macOS and Linux builds, which would need `SO_BINDTODEVICE`/`IP_BOUND_IF` binding.
 
 ## Development approach
 
 - One task at a time; the validation commands that apply so far pass before the next task starts.
 - Code changes come with tests for the new and changed behavior, success and error paths, unless the change is UI-only or the user said to skip tests. Interface tasks still add `AccessibilityInfo` checks for the controls they create.
-- A test that cannot pass until a later task is still written now, marked with a comment naming that task.
+- A test that cannot pass until a later task is still written now, with `Skip = "Until Task N"`, so the validation commands still pass; task N removes the skip.
+- **Test seams:** `Ui/` tests never drive the real engine or network. They use the small interfaces the engine side implements: `ITorrentService` (snapshot, add, pause, resume, remove, apply options, and the events), `IKillSwitchState` (state, reason, `StateChanged`), `IMeteredState`, `IAutostart` and `IHotkeyRegistrar`. Each is created in the task that creates its class, and tests use hand-written fakes.
 - Keep backward compatibility unless the user asked for a breaking change. Nothing has shipped yet, so this binds from the first release on.
 - When scope changes, update this plan: new tasks get a "➕" prefix, blockers a "⚠️" prefix.
 - **Task 3 is a go/no-go gate.** If any kind of traffic in it can't be bound to the chosen address without forking MonoTorrent, stop, mark the task "⚠️", and ask the user before going on.
@@ -208,15 +215,15 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - **Interface strings:**
   - Every string the user sees goes through `_()` from the start.
   - Messages announced or shown are short sentences in plain language.
-  - Status words match Ondine Web: Fetching details, Checking, Downloading, Seeding, Paused, Blocked by VPN, Error.
+  - Status words match Ondine Web: Fetching details, Checking, Queued, Downloading, Seeding, Paused, Error, plus the desktop's own Paused (metered network) and Blocked by VPN.
   - Sizes and speeds use 1024-based units written KB, MB, GB and KB/s, as Windows Explorer writes them.
 - **Labels:**
   - Every input control gets a visible `StaticText` label created immediately before it.
   - The torrent list also gets `SetAccessibleName`, because screen readers don't take a list's name from a preceding label.
 - **Confirmations:** every yes-or-no question has a Cancel style, so Escape means No or Cancel.
 - **One type per file, strictly:** every class, record, interface and enum has its own file named after it, nested result enums included. The Files lists below name the main types; any further type a task needs gets its own file beside them.
-- **Naming:** classes that do work end in `-er`/`-or` (`InputParser`, `SettingsMapper`) or in `Service` (`SettingsService`); records and enums are plain nouns. This follows .NET's naming guidelines, which ask for nouns and noun phrases.
-- **Layout without a designer:** sizers only, no pixel coordinates or fixed sizes, consistent spacing from `FromDip`. Labels sit before their fields, the dialog buttons in a `StdDialogButtonSizer`. Task 16 adds an automated layout check and screenshots for every window built before it; from then on, every new window joins both, and the task that adds or changes a window looks at its screenshots (English and Hebrew) before finishing.
+- **Naming:** classes that do work end in `-er`/`-or` (`InputParser`, `SettingsMapper`) or in `Service` (`SettingsService`, `KillSwitchService`); records and enums are plain nouns. This follows .NET's naming guidelines, which ask for nouns and noun phrases. The exceptions are windows and dialogs (named after what they are, `MainWindow`, `ColumnsDialog`), and small static helpers named after their subject (`Formatting`, `TorrentActions`, `RemoveConfirmation`, `ToastShortcut`, `InterfaceLanguage`). No type is named like its namespace (a `Settings` class in a `Settings` folder), which C# can't resolve.
+- **Layout without a designer:** sizers only, no pixel coordinates or fixed sizes, consistent spacing from `FromDip`. Labels sit before their fields, the dialog buttons in a `StdDialogButtonSizer`. Task 17 adds an automated layout check and screenshots for every window built before it; from then on, every new window joins both, and the task that adds or changes a window looks at its screenshots (English and Hebrew) before finishing.
 - **Public repository:** committed files never name local paths, private repositories or private tools. Refer to public repositories by their GitHub address.
 
 ## Implementation steps
@@ -232,13 +239,13 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 #### Steps
 - [ ] Copy the UI-neutral files from PlanCake:
   - `.editorconfig`: drop the `[*.Designer.cs]` section and the `[*.{bat,cmd}]` CRLF section; keep 4-space indentation and `end_of_line = lf`.
-  - `.gitattributes`: `* text=auto eol=lf` for everything, with no CRLF exception. PlanCake keeps `.bat` and `.cmd` files CRLF because cmd.exe misreads LF batch files, and Ondine has no batch files (Task 18 drops PlanCake's `build-installer.bat` wrapper). Keep the binary entries.
+  - `.gitattributes`: `* text=auto eol=lf` for everything, with no CRLF exception. PlanCake keeps `.bat` and `.cmd` files CRLF because cmd.exe misreads LF batch files, and Ondine has no batch files (Task 19 drops PlanCake's `build-installer.bat` wrapper). Keep the binary entries.
   - `.gitignore`, `GitVersion.yml`, `.github/dependabot.yml`, `.github/release.yml`.
   - `global.json`: PlanCake's SDK pin plus `"test": { "runner": "Microsoft.Testing.Platform" }`.
   - `LICENSE`: Apache 2.0, copyright Oire Software.
-- [ ] Create `src/Ondine/Ondine.csproj` (`WinExe`, `net10.0`, `RuntimeIdentifier` `win-x64`, `RootNamespace` `Oire.Ondine`, `AssemblyName` `ondine`):
+- [ ] Create `src/Ondine/Ondine.csproj` (`WinExe`, `net10.0-windows10.0.19041.0`, `RuntimeIdentifier` `win-x64`, `RootNamespace` `Oire.Ondine`, `AssemblyName` `ondine`):
   - `Nullable`, `ImplicitUsings`, `TreatWarningsAsErrors`, and `MSBuildTreatWarningsAsErrors` so wxKit's catalog warnings fail the build.
-  - `WarningsNotAsErrors` `NU1901;NU1902;NU1903;NU1904`, so NuGet security advisories stay warnings.
+  - `WarningsNotAsErrors` and `MSBuildWarningsNotAsErrors` both `NU1901;NU1902;NU1903;NU1904`, so NuGet security advisories stay warnings. Check it: add a package version with a known advisory to a scratch copy of the project, build, and confirm the build passes with a warning; then remove it.
   - GitVersion.MsBuild with `IncludeSourceRevisionInInformationalVersion=false`.
   - `SatelliteResourceLanguages` `en;ru;uk;fr;he;de`.
   - Packages: `WxKit` pinned to the released NuGet `0.1.1` (master only adds documentation since), `MonoTorrent` pinned to `3.9.0-alpha.unstable.rev0000`, and PlanCake's Serilog packages. Moving either is a deliberate change, never a floating version.
@@ -249,16 +256,16 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
     - `Name = "Ondine"`, used as the gettext domain, the folder and file names.
     - `AppUserModelId = "Oire.Ondine"`.
     - `ToastShortcutPath = @"Oire\Ondine.lnk"`, relative to a Programs folder of the Start menu.
-    - `DataFolder`: `%APPDATA%\Oire\Ondine`, through a pure helper `DataFolderFor(string appData)` that tests can call. There's no portable mode.
-    - `AppcastUrl = "https://ondine.oire.dev/appcast.xml"`; the Ed25519 public key comes in Task 19.
+    - `DataFolder`: `%APPDATA%\Oire\Ondine`, through a pure helper `DataFolderFor(string appData)` that tests can call, and `SettingsFileFor(string appData)` (`<data folder>\settings.json`). There's no portable mode.
+    - `AppcastUrl = "https://ondine.oire.dev/appcast.xml"`; the Ed25519 public key comes in Task 20.
   - `ExitCode.cs` and `Logging.cs` (the log file name constants).
 - [ ] Write `Program.cs` following wxKit's template:
   - The Serilog setup and the unhandled-exception handlers.
   - `Application.UnhandledException` logged and marked `Handled`.
   - `Application.Run` showing an empty `MainWindow` (a `Frame` titled "Ondine").
-  - Translations come in Task 9.
+  - Translations come in Task 10.
 - [ ] Write `Ondine.slnx` with `/src/`, `/tests/` and solution-item folders.
-- [ ] Write `.github/workflows/dotnet.yml` from PlanCake's. It runs restore, format check and build only; Task 2 adds the test step, and Task 9 adds the pinned gettext download and the catalog check.
+- [ ] Write `.github/workflows/dotnet.yml` from PlanCake's. It runs restore, format check and build only; Task 2 adds the test step, and Task 10 adds the pinned gettext download and the catalog check.
 - [ ] Write the first documents:
   - `README.md`: what Ondine is, building from source, license.
   - `CHANGELOG.md`: Keep a Changelog, with an Unreleased section.
@@ -277,14 +284,14 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - `OutputType` `Exe`, `XunitAutoGeneratedEntryPoint` false, the same target, runtime and warning settings as the app.
   - Packages: AwesomeAssertions, coverlet.collector.
   - A project reference to `src/Ondine`.
-- [ ] Copy `Program.cs` and `Gui.cs` from `C:\repos\oire\wxkit\tests\WxKit.Tests\`, cut down to what an application needs:
+- [ ] Copy wxKit's `tests/WxKit.Tests/Program.cs` and `Gui.cs` (https://github.com/trypsynth/wxkit), cut down to what an application needs. `Msaa.cs` isn't needed: `AccessibilityInfo` ships in the package.
   - The runner starts inside `Application.Run`.
   - `Gui.Run`/`Gui.WithFrame` run test bodies on the GUI thread.
   - Unhandled exceptions are collected.
 - [ ] Add `xunit.runner.json` with `parallelizeTestCollections` false.
-- [ ] tests for `App.DataFolderFor`: the folder is `<appData>\Oire\Ondine`, and the settings path is inside it.
+- [ ] tests for `App.DataFolderFor` and `App.SettingsFileFor`: the folder is `<appData>\Oire\Ondine`, and the settings file is inside it.
 - [ ] GUI test in `Ui/MainWindowTests.cs`: `MainWindow` builds on the GUI thread, its `AccessibilityInfo` name is "Ondine", and disposing it raises no unhandled exception.
-- [ ] Add `dotnet test --project tests/Ondine.Tests` to the CI workflow; it passes locally and in CI.
+- [ ] Add the test validation command (with its `--filter-not-trait "Category=Screenshots"`) to the CI workflow; it passes locally and in CI.
 
 ### Task 3: Bind every engine socket to one address (go/no-go)
 
@@ -302,8 +309,8 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 #### Steps
 - [ ] Write `BindAddress`, a thread-safe holder with three modes:
   - **Any:** the kill switch is off.
-  - **Bound:** an IPv4 address and an optional IPv6 address. Only a global unicast IPv6 address is accepted: never link-local `fe80::`, never a temporary address.
-  - **Blocked.**
+  - **Bound:** an IPv4 address and an optional IPv6 address. Only a global unicast IPv6 address is accepted, never link-local `fe80::`. Temporary IPv6 addresses can't be told apart from an `IPAddress`, so `WindowsNetworkSource` (Task 7) filters them out (`SuffixOrigin.Random`) before they get here.
+  - **Blocked.** `BindAddress` is created Blocked when the kill switch is enabled in settings, and Any otherwise, before the engine is built, so there's never a moment of "any address" with the switch on.
   - `For(AddressFamily)` returns the address to bind for that family, `IPAddress.Any`/`IPv6Any` when the mode is Any, and throws `BindingUnavailableException` when blocked or when there's no address for that family.
   - A `Changed` event.
 - [ ] Write `BoundSocketConnector` (`ISocketConnector`). For each connection it:
@@ -316,8 +323,9 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - On every `BindAddress.Changed` (block, rebind, switch on or off), it swaps in a fresh handler and disposes the old one, so no pooled connection outlives a rebind.
   - The HTTP client creator reads `holder.Current` on every call.
 - [ ] Write `BoundUdpTrackerConnection`: a copy of MonoTorrent's `UdpTrackerConnection` from tag `release-v3.9.0-alpha-0000`, changed to create `new UdpClient(new IPEndPoint(BindAddress.For(family), 0))` per request. Credit MonoTorrent (MIT) in `THIRD-PARTY-NOTICES.txt` and in a header comment.
-- [ ] Write `EngineOptions` (port, maximum connections, download and upload limits, and `ReserveDiskSpace`, used from Task 4) and `EngineBuilder`. The builder creates `EngineSettings` and `Factories` from `EngineOptions` and `BindAddress`:
+- [ ] Write `EngineOptions` (port, maximum connections, download and upload limits, `EnableDht` (true by default; tests turn it off), and `ReserveDiskSpace`, used from Task 4) and `EngineBuilder`. The builder creates `EngineSettings` and `Factories` from `EngineOptions` and `BindAddress`:
   - `ListenEndPoints` and `DhtEndPoint` on the bound addresses, with no `"ipv6"` entry when there's no IPv6 address.
+  - **While Blocked:** no `ListenEndPoints` entries at all and `DhtEndPoint = null`, so nothing listens and DHT sends nothing. The builder never calls `BindAddress.For` in this mode.
   - Peer connection creators for `"ipv4"` and `"ipv6"`, both using `BoundSocketConnector`.
   - `WithHttpClientCreator(family => new HttpClient(holder.Current, disposeHandler: false))` and the UDP tracker creator.
   - `AllowPortForwarding` and `AllowLocalPeerDiscovery` always false, with the null port forwarder and null local peer discovery always registered.
@@ -332,7 +340,7 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - `BoundUdpTrackerConnection`.
   - After a rebind to 127.0.0.3, the next HTTP request arrives from 127.0.0.3, which proves the handler swap.
   - Every attempt has a 5-second cancellation timeout.
-- [ ] Negative tests, against one of the machine's own non-loopback IPv4 addresses, with a server listening on `IPAddress.Any`. If the machine has none, the test is skipped with that reason.
+- [ ] Negative tests, against one of the machine's own non-loopback IPv4 addresses, with a server listening on `IPAddress.Any`. If the machine has none, the test is skipped with that reason. Windows may deliver traffic to its own addresses internally, so a socket bound to 127.0.0.1 might still reach the machine's own LAN address. If the control and the bound case both connect, that's local delivery, not a leak, and it must not trigger the go/no-go stop: the test then skips with that reason, and the positive tests (the recorded source address) are the proof.
   - **Control:** an unbound socket reaches the server.
   - **Bound to 127.0.0.1:**
     - TCP and HTTP fail within 2 seconds, with a socket error from a small allowed set (address not available, network or host unreachable).
@@ -340,7 +348,8 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - **Blocked:** all three connectors throw `BindingUnavailableException` without opening a socket.
 - [ ] tests for `EngineBuilder` and the notices:
   - There are no IPv6 entries when there's no IPv6 address, and IPv6 connections throw.
-  - With a global IPv6 address, the IPv6 connector binds to it; a link-local address is refused.
+  - With a global IPv6 address (a documentation address such as `2001:db8::1`), `For(InterNetworkV6)` returns it and the builder's `"ipv6"` endpoint uses it; a link-local address is refused. No real IPv6 connection is attempted, since most CI machines have no IPv6.
+  - While Blocked, the settings have no listen endpoints and no DHT endpoint.
   - Port forwarding and local peer discovery are off with the switch both on and off.
   - `ThirdPartyNoticesTests`, after PlanCake's: every package reference and the copied MonoTorrent file has an entry in `THIRD-PARTY-NOTICES.txt`, and the file is copied to the output.
 - [ ] If any path can't be bound without forking, stop here: mark this task "⚠️" and ask the user. Otherwise the validation commands pass.
@@ -348,22 +357,23 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 ### Task 4: Wrap MonoTorrent in a torrent service with Ondine's own records
 
 #### Files
-- Create: `src/Ondine/Engine/TorrentService.cs`, `src/Ondine/Engine/TorrentInfo.cs`, `src/Ondine/Engine/TorrentStatus.cs`, `src/Ondine/Engine/AddResult.cs`, `src/Ondine/Engine/AddOutcome.cs`, `src/Ondine/Engine/TorrentFileInfo.cs`, `src/Ondine/Engine/TorrentFileEntry.cs`, `src/Ondine/Engine/StatusMapper.cs`, `src/Ondine/Engine/DiskSpaceChecker.cs`, `src/Ondine/Engine/IFreeSpaceSource.cs`
+- Create: `src/Ondine/Engine/TorrentService.cs`, `src/Ondine/Engine/ITorrentService.cs`, `src/Ondine/Engine/TorrentInfo.cs`, `src/Ondine/Engine/TorrentStatus.cs`, `src/Ondine/Engine/AddResult.cs`, `src/Ondine/Engine/AddOutcome.cs`, `src/Ondine/Engine/TorrentFileInfo.cs`, `src/Ondine/Engine/TorrentFileEntry.cs`, `src/Ondine/Engine/StatusMapper.cs`, `src/Ondine/Engine/DiskSpaceChecker.cs`, `src/Ondine/Engine/IFreeSpaceSource.cs`
 - Create: `tests/Ondine.Tests/Engine/TorrentServiceTests.cs`, `tests/Ondine.Tests/Engine/StatusMapperTests.cs`, `tests/Ondine.Tests/Engine/DiskSpaceCheckerTests.cs`
 
 #### Steps
 - [ ] Define the records `Ui/` will see; nothing outside `Engine/` touches MonoTorrent types:
   - `TorrentInfo`: Id (info hash as hex), Name, Status, Progress, Size, DownloadRate, UploadRate, SeedsConnected, SeedsTotal, PeersConnected, PeersTotal, TimeLeft, Ratio, SavePath, ErrorText.
-  - `TorrentStatus`: FetchingDetails, Checking, Downloading, Seeding, Paused, BlockedByVpn, Error.
+  - `TorrentStatus`: FetchingDetails, Checking, Queued, Downloading, Seeding, Paused, PausedMetered, BlockedByVpn, Error. Queued and PausedMetered are used from Task 8.
   - `AddResult`: an `AddOutcome` (Added, AlreadyPresent, Invalid, NotEnoughSpace) with the Id, or a reason; for NotEnoughSpace, the bytes needed and the bytes free.
   - `TorrentFileInfo`: the torrent's name, info hash, and its files (`TorrentFileEntry`: index, path relative to the torrent's folder, size).
-- [ ] Write `TorrentService` over a `ClientEngine` created by `EngineBuilder`:
+- [ ] Write `TorrentService` over a `ClientEngine` created by `EngineBuilder`, implementing `ITorrentService` (everything `Ui/` calls, and the events):
   - Adding:
     - `ReadTorrentFileAsync(path)` returns a `TorrentFileInfo` without adding anything.
     - `AddMagnetAsync(string uri, string folder)`.
     - `AddTorrentFileAsync(string path, string folder, IReadOnlySet<int>? skippedFiles = null)` gives skipped files `Priority.DoNotDownload`.
     - Duplicates are detected by info hash.
-  - `PauseAsync`, `ResumeAsync`, `RemoveAsync(id, deleteFiles)`, `PauseAllAsync`, `ResumeAllAsync`.
+  - `PauseAsync`, `ResumeAsync`, `RemoveAsync(id, deleteFiles)`, `PauseAllAsync`, `ResumeAllAsync`. `RemoveAsync` also deletes the stored `.torrent` copy and the torrent's cache entries (Task 5).
+  - `ApplyOptionsAsync(EngineOptions)`: the only way settings reach the engine. It rebuilds the engine settings through `EngineBuilder` with the **current** `BindAddress` (so a port change while protected keeps the bound address, and while Blocked there's still no listener or DHT), applies them with `UpdateSettingsAsync`, and updates `DiskSpaceChecker`'s on/off flag. It shares one lock with `RebindAsync` (Task 7), so a settings change and a kill-switch rebind never interleave.
   - `GetSnapshot()` returns the list in the order torrents were added.
   - Events, all raised on the thread they happen on:
     - `TorrentAdded`.
@@ -377,7 +387,8 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - `EngineBuilder` sets `FileCreationOptions.PreferPreallocation`, so files take their full size on disk as soon as they're created; off, `PreferSparse`.
   - `DiskSpaceChecker` compares the bytes still to download (the files not skipped, minus what's already on disk) with the free space of the target folder's drive, read through `IFreeSpaceSource` (`DriveInfo.AvailableFreeSpace` in the app, a fake in tests).
   - A `.torrent` that doesn't fit is refused: `AddResult` with `NotEnoughSpace`, the bytes needed and the bytes free, and nothing is added.
-  - A magnet link is checked when its metadata arrives (Metadata → any other state). If it doesn't fit, the torrent is stopped with the error "Not enough disk space: needs 18 GB, 7 GB free on D:", which raises `TorrentFailed`.
+  - A magnet link is checked when its metadata arrives (Metadata → any other state). If it doesn't fit, the torrent is stopped with the error "Not enough disk space: needs 18 GB, 7 GB free on D:", which raises `TorrentFailed`. MonoTorrent can't be put into its own Error state from outside, so this is Ondine's own `noSpace` hold with its error text, persisted in Task 5, so a restart doesn't start it again.
+  - Every torrent whose metadata is known is also checked when it starts and when it's resumed, so one restored from the cache can't fill the disk; resuming one held for space checks again and is refused with the same message if it still doesn't fit.
   - Torrents added together are checked against the free space left after the ones before them.
 - [ ] tests for `StatusMapper`:
   - Walk `Enum.GetValues<TorrentState>()` and assert every value is mapped, so a state added by a MonoTorrent update fails the test.
@@ -387,7 +398,8 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - `ReadTorrentFileAsync` lists the files, and skipped files get `DoNotDownload`.
   - `TorrentFinished` fires on Downloading → Seeding, but not on Hashing → Seeding.
   - Invalid magnet links, broken files and a missing folder.
-- [ ] tests for `DiskSpaceChecker` and the space rules: a torrent that fits, one that doesn't, skipped files left out of the count, two torrents that fit alone but not together, a magnet link stopped when its metadata shows it doesn't fit, and nothing checked with the setting off. `EngineBuilder` sets `PreferPreallocation` only with the setting on.
+- [ ] tests for `DiskSpaceChecker` and the space rules: a torrent that fits, one that doesn't, skipped files left out of the count, two torrents that fit alone but not together, a magnet link stopped when its metadata shows it doesn't fit, the check on resume, and nothing checked with the setting off. `EngineBuilder` sets `PreferPreallocation` only with the setting on.
+- [ ] tests for `ApplyOptionsAsync`: a port change while bound keeps the bound address in the listen endpoints; while Blocked there are still none; the reserve-disk-space flag reaches `DiskSpaceChecker`.
 
 ### Task 5: Persist torrents, keep totals, enforce the seeding goal, and prove a real download
 
@@ -399,8 +411,9 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 
 #### Steps
 - [ ] Write `TorrentStorageService`, saved in the data folder:
-  - The torrent list, `torrents.json`. Shape in Technical details: Id, source (magnet link or stored `.torrent` copy), save folder, skipped files, `userPaused`, `pausedByBlock`, added date, cumulative uploaded and downloaded bytes, seeding seconds.
+  - The torrent list, `torrents.json`. Shape in Technical details: Id, source (magnet link or stored `.torrent` copy), save folder, skipped files, the holds (`userPaused`, `pausedByBlock`, `pausedByMetered`, and `noSpaceError`, the text of a lack-of-space stop, or null), added date, cumulative uploaded and downloaded bytes, seeding seconds.
   - MonoTorrent's cache folder (`cache\`) for metadata and fast-resume data.
+  - Removing a torrent deletes its `torrents\<id>.torrent` copy and its cache entries, whether or not its downloaded files are deleted.
   - Write through a temporary file. A damaged list is logged, kept as `torrents.json.bak`, and replaced by an empty one.
 - [ ] Keep the totals across restarts:
   - Add this session's `DataBytesSent`/`DataBytesReceived` and the seconds spent seeding to the stored totals on every save and on exit.
@@ -408,76 +421,78 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - Save on every add, remove, pause or resume, every 5 minutes, and on exit.
 - [ ] Write `SeedingGoal`, an `Engine/` record with its `SeedingGoalKind` enum: stop at a ratio, after a seeding time, or never. Never is the default: a finished torrent seeds for as long as Ondine runs, until the user pauses or removes it. `TorrentService.SetSeedingGoal(goal)` applies it, and the service checks once a minute. A torrent that reaches its goal stops seeding: its status becomes Paused, `userPaused` is set so it stays stopped after a restart, and the user can resume it to seed again.
 - [ ] tests for `TorrentStorageService`:
-  - A round trip, including both paused flags and the totals.
+  - A round trip, including every hold and the totals; a `noSpaceError` survives it, so the torrent doesn't start after a restart.
+  - Removing a torrent deletes its `.torrent` copy and cache entries.
   - A damaged file.
   - A missing `.torrent` copy: that entry is skipped and logged.
   - Totals keep growing across two simulated sessions.
-- [ ] tests for `SeedingGoal`: each kind, and the boundaries, measured on the cumulative totals.
+- [ ] tests for `SeedingGoal`: each kind, and the boundaries, measured on the cumulative totals. A torrent reaching its goal is stopped, shows Paused and has `userPaused` set; resuming it seeds again.
 - [ ] Integration test, after MonoTorrent's `IntegrationTests_RealPieceWriter.cs`. It runs on the runner's thread with a 60-second timeout, not inside `Gui.Run`:
   - `TorrentCreator` makes a small torrent.
   - `TrackerServer` runs on `TrackerListenerFactory.CreateUdp(IPAddress.Loopback, port)`.
-  - Two `TorrentService` instances bound to 127.0.0.1, each with DHT off and its own temp folder. One seeds and the other downloads to completion.
+  - Two `TorrentService` instances bound to 127.0.0.1, each with `EngineOptions.EnableDht` false and its own temp folder. One seeds and the other downloads to completion.
   - `TorrentFinished` fires once, and the files match.
 
 ### Task 6: Settings service with JSON storage
 
 #### Files
-- Create: `src/Ondine/Services/Settings/Settings.cs`, `GeneralSettings.cs`, `ConnectionSettings.cs`, `SeedingGoalSettings.cs`, `VpnSettings.cs`, `NotificationSettings.cs`, `ViewSettings.cs` (one record per file, in that folder)
+- Create: `src/Ondine/Services/Configuration/AppSettings.cs`, `GeneralSettings.cs`, `ConnectionSettings.cs`, `SeedingGoalSettings.cs`, `VpnSettings.cs`, `NotificationSettings.cs`, `ViewSettings.cs` (one record per file, in that folder)
 - Create: `src/Ondine/Services/SettingsService.cs`, `src/Ondine/Services/SettingsJsonContext.cs`, `src/Ondine/Services/SettingsMapper.cs`
 - Modify: `src/Ondine/Program.cs`
 - Create: `tests/Ondine.Tests/Services/SettingsServiceTests.cs`, `tests/Ondine.Tests/Services/SettingsMapperTests.cs`
 
 #### Steps
-- [ ] Define the `Settings` records with defaults (shape in Technical details):
-  - `General`: interface language "System", start with Windows off, close to tray off, download folder = the user's Downloads folder, ask before adding off, reserve disk space when adding on, show/hide hotkey "Ctrl+Alt+Shift+O" (empty = none), check for updates on startup on.
-  - `Connection`: port 0 (random), connection limits, speed limits 0 (unlimited), seeding goal Never (with a ratio of 2.0 and 24 hours kept for when the user picks those).
+- [ ] Define the `AppSettings` records with defaults (shape in Technical details):
+  - `General`: interface language "System", start with Windows off, close to tray off, download folder = the user's Downloads folder (`SHGetKnownFolderPath(FOLDERID_Downloads)`, falling back to `%USERPROFILE%\Downloads`), ask before adding off, reserve disk space when adding on, show/hide hotkey "Ctrl+Alt+Shift+O" (empty = none), check for updates on startup on.
+  - `Connection`: port 0 (random), maximum connections 200, speed limits 0 (unlimited), maximum active downloads 0 and maximum active seeds 0 (no limit), pause on metered networks on, seeding goal Never (with a ratio of 2.0 and 24 hours kept for when the user picks those).
   - `Vpn`: off, no adapter, automatic resume off, first-run prompt not shown yet.
   - `Notifications`: every event on, toasts on, sounds on.
-  - `View`: every column visible in the default order, sorted by added date.
+  - `View`: every column visible in the default order, sorted by added order (`sortBy` null), ascending, and the Show filter All.
 - [ ] Write `SettingsService`:
   - `Load()`: a missing file gives the defaults and writes them. A damaged file is logged, kept as `settings.json.bak`, and replaced by the defaults.
   - `Save()` writes through a temporary file and returns whether it succeeded.
   - `Changed` event.
   - `OverrideFilePath` for tests.
-- [ ] Use a source-generated `JsonSerializerContext`. Unknown properties are ignored and missing ones take defaults, so later versions can add settings.
-- [ ] Write `SettingsMapper`: `Connection` and the reserve-disk-space flag → `EngineOptions`, and `Connection` → `SeedingGoal`. `Program` loads settings and passes the mapped records to `EngineBuilder` and `TorrentService`.
-- [ ] tests for `SettingsService`: round trip, missing file, damaged file, missing properties, and unknown properties.
+- [ ] Use a source-generated `JsonSerializerContext` with `JsonSourceGenerationOptions` for camelCase names, indented output and enums as strings (`UseStringEnumConverter`), so the file reads `"kind": "Never"`. Unknown properties are ignored and missing ones take defaults, so later versions can add settings.
+- [ ] Write `SettingsMapper`: `Connection` and the reserve-disk-space flag → `EngineOptions`, `Connection` → `SeedingGoal` and the run limits (Task 8). `Program` loads settings and passes the mapped records to `EngineBuilder` and `TorrentService`.
+- [ ] tests for `SettingsService`: round trip, missing file, damaged file, missing properties, unknown properties, enums written as names, and `Save()` returning false when the folder can't be written (a read-only temp folder).
 - [ ] tests for `SettingsMapper`: each seeding-goal kind and unlimited speeds.
 
 ### Task 7: The kill switch
 
 #### Files
 - Create: `src/Ondine/KillSwitch/AdapterInfo.cs`, `src/Ondine/KillSwitch/INetworkSource.cs`, `src/Ondine/KillSwitch/WindowsNetworkSource.cs`
-- Create: `src/Ondine/KillSwitch/AdapterMatcher.cs`, `src/Ondine/KillSwitch/KillSwitch.cs`, `src/Ondine/KillSwitch/KillSwitchState.cs`, `src/Ondine/KillSwitch/KillSwitchOptions.cs`
+- Create: `src/Ondine/KillSwitch/AdapterMatcher.cs`, `src/Ondine/KillSwitch/KillSwitchService.cs`, `src/Ondine/KillSwitch/IKillSwitchState.cs`, `src/Ondine/KillSwitch/KillSwitchState.cs`, `src/Ondine/KillSwitch/KillSwitchOptions.cs`
 - Create: `src/Ondine/Engine/IEngineControl.cs`, `src/Ondine/Engine/ResumeResult.cs`
 - Modify: `src/Ondine/Engine/TorrentService.cs`, `src/Ondine/Engine/TorrentStorageService.cs`, `src/Ondine/Program.cs`
-- Create: `tests/Ondine.Tests/KillSwitch/KillSwitchTests.cs`, `tests/Ondine.Tests/KillSwitch/AdapterMatcherTests.cs`, `tests/Ondine.Tests/KillSwitch/FakeNetworkSource.cs`, `tests/Ondine.Tests/Engine/BlockSetTests.cs`
+- Create: `tests/Ondine.Tests/KillSwitch/KillSwitchServiceTests.cs`, `tests/Ondine.Tests/KillSwitch/AdapterMatcherTests.cs`, `tests/Ondine.Tests/KillSwitch/FakeNetworkSource.cs`, `tests/Ondine.Tests/Engine/BlockSetTests.cs`
 
 #### Steps
 - [ ] Write the adapter side:
   - `AdapterInfo`: Name, Id, Description, Kind, IsUp, IPv4, and IPv6, which holds only a global unicast address.
   - `INetworkSource`: `GetAdapters()` and a `Changed` event.
-  - `WindowsNetworkSource`, built on `NetworkInterface.GetAllNetworkInterfaces()`, `NetworkChange.NetworkAddressChanged` and `NetworkAvailabilityChanged`. Loopback and adapters that are down are listed but marked.
+  - `WindowsNetworkSource`, built on `NetworkInterface.GetAllNetworkInterfaces()`, `NetworkChange.NetworkAddressChanged` and `NetworkAvailabilityChanged`. Loopback and adapters that are down are listed but marked. Of an adapter's IPv6 addresses it keeps only a global unicast one that isn't temporary (`SuffixOrigin.Random` addresses are skipped).
 - [ ] Write `AdapterMatcher`: an exact name match first, then the stored Id. The built-in Windows VPN's PPP adapters can get a new Id on each connection; the name stays the same.
 - [ ] Write `IEngineControl`, implemented by `TorrentService`:
   - `StartAsync()`: the first start. Every restored torrent the user didn't pause starts, including those paused by an earlier block, and the block set is cleared.
-  - `StopForBlockAsync()`: stops every running torrent and adds it to the block set (persisted as `pausedByBlock`, not `userPaused`), so its status reads Blocked by VPN.
-  - `RebindAsync(IPAddress? v4, IPAddress? v6)`.
+  - `StopForBlockAsync()`: first applies listen settings with no listener and no DHT (`UpdateSettingsAsync`, as `EngineBuilder` builds them while Blocked), then stops every running torrent and adds it to the block set (persisted as `pausedByBlock`, not `userPaused`), so its status reads Blocked by VPN.
+  - `RebindAsync(IPAddress? v4, IPAddress? v6)`, under the same lock as `ApplyOptionsAsync`.
   - `ResumeAfterBlockAsync()`: starts only the torrents in the block set, then clears it.
+- [ ] Adding while Blocked or before the first `StartAsync`: the torrent is added to the engine but not started, and goes straight into the block set, so it shows Blocked by VPN and starts with the others.
 - [ ] Give `TorrentService` the user's side of a block:
   - `ResumeAsync` while the kill switch is Blocked does nothing and returns `ResumeResult.BlockedByVpn`.
   - While Protected, resuming a block-paused torrent by hand removes it from the block set.
   - Pausing a block-paused torrent by hand turns it into a user pause.
-- [ ] Write `KillSwitch`, following the flow in Technical details:
-  - **States:** Off, Protected and Blocked, plus a reason.
-  - **Inputs:** `KillSwitchOptions` (enabled, adapter name and Id, automatic resume), mapped from `Settings.Vpn` in `Program`.
+- [ ] Write `KillSwitchService`, implementing `IKillSwitchState`, following the flow in Technical details:
+  - **States:** Off, Protected and Blocked, plus a reason. With the switch enabled in settings it starts Blocked, matching `BindAddress` (Task 3), until the first check finds the adapter.
+  - **Inputs:** `KillSwitchOptions` (enabled, adapter name and Id, automatic resume), mapped from `AppSettings.Vpn` in `Program`.
   - **When it checks:** `Evaluate()` runs on every `Changed` event, on a 2-second timer, and on `Configure(options)`, serialized so two checks never overlap.
   - **Startup:** `StartAsync` runs once, when the first check reaches Off or Protected, never while Blocked.
   - **Turning the switch on while running** (Off → on): block, `StopForBlockAsync`, bind, `RebindAsync`, then `ResumeAfterBlockAsync`, whatever the auto-resume setting, because the user asked for this change.
   - **Turning it off:** `BindAddress` back to Any, `RebindAsync`, and the block set is resumed.
   - **"Changed"** means either the IPv4 or the IPv6 address changed.
   - Raises `StateChanged`.
-- [ ] tests for `KillSwitch`, with `FakeNetworkSource` and a recording `IEngineControl`:
+- [ ] tests for `KillSwitchService`, with `FakeNetworkSource` and a recording `IEngineControl`:
   - With the switch off, the engine starts at once with "any" address.
   - With the switch on, the engine never starts without the adapter, and the first start resumes every torrent the user didn't pause, even with automatic resume off.
   - The stop happens before anything else when an address disappears or changes, for IPv4 and IPv6 alike.
@@ -486,33 +501,64 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - Turning it off while Blocked resumes the block set.
   - Overlapping events cause a single stop.
   - A binding failure leaves the state Blocked, with the reason.
+  - With the switch enabled and the adapter missing at startup, the engine is built with no listener and no DHT, and a magnet link added then isn't started and shows Blocked by VPN.
+  - `StopForBlockAsync` removes the listener and DHT before stopping torrents.
 - [ ] tests for the block set (`BlockSetTests`) and `AdapterMatcher`:
   - Resume is refused while Blocked.
   - A manual resume while Protected removes the torrent from the block set.
   - The block set survives a save and reload as `pausedByBlock`.
   - `AdapterMatcher`: name match, Id fallback, the PPP case with a new Id, no match.
 
-### Task 8: Command line, single instance, and starting with Windows
+### Task 8: Active-torrent limits and metered networks
 
 #### Files
-- Create: `src/Ondine/Services/AddRequest.cs`, `src/Ondine/Services/InputParser.cs`, `src/Ondine/Services/SingleInstanceService.cs`, `src/Ondine/Services/AutostartService.cs`
+- Create: `src/Ondine/Engine/RunPlanner.cs`, `src/Ondine/Engine/RunLimits.cs`, `src/Ondine/Engine/TorrentHolds.cs`, `src/Ondine/Engine/RunPlan.cs`
+- Create: `src/Ondine/Services/MeteredNetworkService.cs`, `src/Ondine/Services/IMeteredState.cs`, `src/Ondine/Services/IConnectionCostSource.cs`, `src/Ondine/Services/WindowsConnectionCostSource.cs`, `src/Ondine/Services/ConnectionCost.cs`
+- Modify: `src/Ondine/Engine/TorrentService.cs`, `src/Ondine/Engine/TorrentStorageService.cs`, `src/Ondine/Engine/StatusMapper.cs`, `src/Ondine/Services/SettingsMapper.cs`, `src/Ondine/Program.cs`
+- Create: `tests/Ondine.Tests/Engine/RunPlannerTests.cs`, `tests/Ondine.Tests/Services/MeteredNetworkServiceTests.cs`, `tests/Ondine.Tests/Services/FakeConnectionCostSource.cs`
+
+#### Steps
+- [ ] Write `TorrentHolds` (a `[Flags]` enum: `User`, `Vpn`, `Metered`, `NoSpace`) and `RunLimits` (maximum active downloads and seeds, 0 = no limit). `TorrentService` keeps each torrent's holds, mapped to and from the persisted flags of Task 5; the block set of Task 7 is the `Vpn` hold, and a reached seeding goal sets `User`.
+- [ ] Write `RunPlanner.Plan(torrents, limits)`, pure logic. Each input has an Id, its holds, whether it's complete, and its added order. The result (`RunPlan`) says, for every torrent, Run, Queued or Held:
+  - A torrent with any hold is Held, and never counts against a limit.
+  - The others are split into downloads (incomplete) and seeds (complete). Each group runs in added order up to its limit; the rest are Queued.
+  - A torrent the user resumed by hand moves to the front of its group's order, so "Resume" on a queued torrent starts it, and the last-started one of that group is queued instead.
+- [ ] `TorrentService` runs the planner after every change (add, remove, pause, resume, a torrent finishing, a hold set or cleared, a limit changed) and starts or stops torrents to match. Queued torrents show the status Queued; the `TorrentState` mapping is unchanged for torrents that run.
+- [ ] Write `MeteredNetworkService`, implementing `IMeteredState` (`IsMetered`, `Changed`), over `IConnectionCostSource`:
+  - `WindowsConnectionCostSource` uses `Windows.Networking.Connectivity.NetworkInformation`: the connected profiles with internet access, skipping VPN profiles (their cost says nothing about the link underneath). A profile is metered when its `NetworkCostType` is Fixed or Variable, or it's roaming, or over its data limit. `NetworkStatusChanged` raises `Changed`.
+  - When `IsMetered` turns true and "Pause on metered networks" is on, every running torrent gets the `Metered` hold (persisted as `pausedByMetered`), shows "Paused (metered network)", and a notification says "Paused: metered network". When it turns false, the `Metered` hold is cleared everywhere and the planner restarts them.
+  - Resuming a torrent by hand while metered clears its `Metered` hold, so the user can override; it isn't paused again until the network changes.
+  - Turning the setting off clears every `Metered` hold.
+  - The kill switch's `Vpn` hold and the `Metered` hold are independent: a torrent runs only when it has neither.
+- [ ] `SettingsMapper` maps the limits and the metered setting; `TorrentService.SetRunLimits(RunLimits)` applies a change at once.
+- [ ] tests for `RunPlanner`: no limits, a download limit, a seed limit, holds not counting, a hand-resumed torrent jumping the queue, a finished download moving to the seed group, and a removed torrent freeing a slot.
+- [ ] tests for `MeteredNetworkService`, with `FakeConnectionCostSource`: metered pauses and unmetered resumes, the hand override, the setting off, a VPN profile ignored, and the `Vpn` and `Metered` holds together (VPN back while still metered keeps it paused).
+- [ ] tests for `StatusMapper`: Queued and PausedMetered.
+
+### Task 9: Command line, single instance, and starting with Windows
+
+#### Files
+- Create: `src/Ondine/Services/AddRequest.cs`, `src/Ondine/Services/InputParser.cs`, `src/Ondine/Services/SingleInstanceService.cs`, `src/Ondine/Services/AutostartService.cs`, `src/Ondine/Services/IAutostart.cs`
 - Modify: `src/Ondine/Program.cs`
-- Create: `tests/Ondine.Tests/Services/InputParserTests.cs`, `tests/Ondine.Tests/Services/AutostartServiceTests.cs`
+- Create: `tests/Ondine.Tests/Services/InputParserTests.cs`, `tests/Ondine.Tests/Services/AutostartServiceTests.cs`, `tests/Ondine.Tests/Services/SingleInstanceServiceTests.cs`
 
 #### Steps
 - [ ] Write `InputParser`, which turns text or a list of paths into add requests:
   - Input: command-line arguments, clipboard text, a clipboard file list, or dropped files.
   - Output: `AddRequest`s (magnet link or `.torrent` path) plus a count of ignored items.
   - Accepts `magnet:?xt=urn:btih:` and `urn:btmh:` links, several links separated by line breaks, and `.torrent` files by extension. Anything else is ignored.
+  - Ondine's own switches (`--minimized`) are taken out first and never counted as ignored items.
 - [ ] Write `SingleInstanceService`, around wxKit's `SingleInstance.Claim(App.AppUserModelId, args)`:
   - The second copy forwards its arguments and exits with `ExitCode.Success`.
-  - The first copy parses forwarded arguments and raises an `ArgumentsReceived` event with the `AddRequest`s; Task 11 wires it to the add flow.
+  - The first copy parses forwarded arguments and raises an `ArgumentsReceived` event with the `AddRequest`s; Task 12 wires it to the add flow.
   - It also raises `ActivationRequested`, so the window comes to the front.
-- [ ] Write `AutostartService`: the `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` value `Ondine` = `"<exe>" --minimized`, written or removed to match the setting. `--minimized` starts in the tray when close to tray is on, otherwise minimized.
-- [ ] tests for `InputParser`: one magnet link, several links, text with no magnet link, a mixed file list, `.torrent` names in upper case, an empty clipboard.
+  - The first copy's own arguments (Ondine started by opening a `.torrent` while it wasn't running) are kept as `InitialRequests`; Task 12 adds them once the window is shown and the kill switch has made its first check.
+- [ ] Write `AutostartService` (implementing `IAutostart`): the `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` value `Ondine` = `"<exe>" --minimized`, written or removed to match the setting. `--minimized` starts in the tray when close to tray is on, otherwise minimized.
+- [ ] tests for `InputParser`: one magnet link, several links, text with no magnet link, a mixed file list, `.torrent` names in upper case, an empty clipboard, and `--minimized` neither added nor counted.
+- [ ] tests for `SingleInstanceService`: with a unique instance name per test, a second claim forwards its arguments, the first raises `ArgumentsReceived` with the parsed requests and `ActivationRequested`, and the first copy's own arguments land in `InitialRequests`.
 - [ ] tests for `AutostartService`, against a test registry key: write, remove, and an exe path that contains spaces.
 
-### Task 9: Localization pipeline and language switching
+### Task 10: Localization pipeline and language switching
 
 #### Files
 - Create: `src/Ondine/locale/Ondine.pot`, `src/Ondine/locale/{ru,uk,fr,he,de}/Ondine.po`
@@ -526,63 +572,70 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - `<WxKitTranslationDomain>Ondine</WxKitTranslationDomain>`, so the embedded catalogs are named after `App.Name`, not the assembly name `ondine`.
   - `WxKitPoDirectory`/`WxKitTranslationTemplate` set to `locale` and `locale/Ondine.pot`.
   - One `WxKitCatalog` item per language (`locale/<code>/Ondine.po`).
-- [ ] Generate the catalogs: first `dotnet build -t:WxKitExtract` writes `locale/Ondine.pot`, then `msginit` makes each language's `.po` from it, with no translations yet. They're filled in Task 17.
+- [ ] Generate the catalogs: first `dotnet build -t:WxKitExtract` writes `locale/Ondine.pot`, then `msginit` makes each language's `.po` from it, with no translations yet. They're filled in Task 18.
 - [ ] Write `LanguageList` (the supported codes en, ru, uk, fr, he, de and their native names via `LanguageInfo.Find`).
-- [ ] Write `Utils/InterfaceLanguage.cs` with `Apply(string language)`, used at startup and again when Settings changes the language (Task 14):
+- [ ] Write `Utils/InterfaceLanguage.cs` with `Apply(string language)`, used at startup and again when Settings changes the language (Task 16):
   - Call `Translations.Use(App.Name, language)` with the settings value ("System" → null).
   - Set `Application.LayoutDirection` from the language.
-  - Set the culture used for numbers and dates (`UILocale`), so formatting follows the new language too.
+  - Set `CultureInfo.CurrentCulture`, `CurrentUICulture`, `DefaultThreadCurrentCulture` and `DefaultThreadCurrentUICulture` from the language ("System" means the operating system's culture), so numbers and dates follow it. `UILocale` can't be set (see Context).
 - [ ] In `Program.cs`, call `InterfaceLanguage.Apply` before any window is created.
 - [ ] Write `Check-Catalogs.ps1`, which fails on any fuzzy entry and on a `.po` missing for a supported language. Add the pinned gettext download (from PlanCake's workflow) and this script to CI before the build. Write `locale/README.md` covering extracting (`dotnet build -t:WxKitExtract`), updating (`-t:WxKitUpdateCatalogs`), adding a language, and the «папка» rule for Ukrainian.
 - [ ] tests:
   - After sic's `TranslationCatalogTests`: no fuzzy entries, and every supported language has a catalog. Accelerators are already checked by the build's WXKIT warnings, which are errors here.
-  - `CatalogLoadingTests`: after `InterfaceLanguage.Apply("de")`, `Translations.Current.IsLoaded(App.Name)` is true, for every supported language except English; applying "he" and then "en" flips `Application.LayoutDirection` and back. Once Task 17 has run, also check that a known menu string comes back translated.
+  - `CatalogLoadingTests`: after `InterfaceLanguage.Apply("de")`, `Translations.Current.IsLoaded(App.Name)` is true and `CultureInfo.CurrentCulture` is German, for every supported language except English; applying "he" and then "en" flips `Application.LayoutDirection` and back. Once Task 18 has run, also check that a known menu string comes back translated.
   - `LanguageList`.
 
-### Task 10: The main window and the torrent list
+### Task 11: The main window and the torrent list
 
 #### Files
 - Create: `src/Ondine/Ui/TorrentListModel.cs`, `src/Ondine/Ui/TorrentListView.cs`, `src/Ondine/Ui/Formatting.cs`, `src/Ondine/Ui/Columns.cs`, `src/Ondine/Ui/ColumnId.cs`, `src/Ondine/Ui/StatusBarText.cs`, `src/Ondine/Ui/ColumnsDialog.cs`, `src/Ondine/Ui/ColumnChoices.cs`
+- Create: `src/Ondine/Ui/ListFilter.cs`, `src/Ondine/Ui/SortDirection.cs`, `src/Ondine/Ui/MainWindowHost.cs`, `src/Ondine/Ui/AboutInfo.cs`
 - Modify: `src/Ondine/Ui/MainWindow.cs`
-- Create: `tests/Ondine.Tests/Ui/TorrentListModelTests.cs`, `tests/Ondine.Tests/Ui/FormattingTests.cs`, `tests/Ondine.Tests/Ui/StatusBarTextTests.cs`, `tests/Ondine.Tests/Ui/ColumnChoicesTests.cs`, `tests/Ondine.Tests/Ui/ColumnsDialogTests.cs`
+- Create: `tests/Ondine.Tests/Ui/TorrentListModelTests.cs`, `tests/Ondine.Tests/Ui/FormattingTests.cs`, `tests/Ondine.Tests/Ui/StatusBarTextTests.cs`, `tests/Ondine.Tests/Ui/ColumnChoicesTests.cs`, `tests/Ondine.Tests/Ui/ColumnsDialogTests.cs`, `tests/Ondine.Tests/Ui/AboutInfoTests.cs`
 - Modify: `tests/Ondine.Tests/Ui/MainWindowTests.cs`
 
 #### Steps
 - [ ] Write `TorrentListModel`, plain logic with no wxKit, which takes a new snapshot each second:
-  - Keeps the row order stable: by added date, or by the user's chosen column.
-  - Re-sorts only when `Sort(column)` is called; a changing value never moves a row by itself.
+  - Keeps the row order stable: in added order, or by the user's chosen column and direction (`AppSettings.View.SortBy`, a `ColumnId` or null for added order, and `SortDirection`).
+  - Re-sorts only when `Sort(column)` is called; a changing value never moves a row by itself. New torrents are appended at the end until the next sort.
+  - Applies the Show filter (`ListFilter`: All, Downloading, Seeding, Paused, WithErrors). Downloading includes Fetching details, Checking and Queued torrents that aren't complete; Seeding, complete ones that run or are queued; Paused, Paused, Paused (metered network) and Blocked by VPN; With errors, Error. A torrent whose status changes may leave or join the filtered rows; the focus then moves as for a removed row.
   - Remembers the focused and selected Ids.
   - Returns the indexes to restore after an update, including when the focused torrent was removed (focus moves to the next row, or the previous one at the end).
-- [ ] Write `Formatting`: sizes and speeds in 1024-based units written KB, MB, GB and KB/s, percentages, time left (unknown shows as "Unknown") and ratios in the interface language's culture, plus the status words through `_()`. Write `Columns`: the column definitions with their `_()` headings, in the order and visibility from `Settings.View`. Every column is created with width -2 (fit the heading), so no heading is cut off while the list is empty; the Name column is widened to fit its longest name after each refresh that adds a torrent.
+- [ ] Write `Formatting`: sizes and speeds in 1024-based units written KB, MB, GB and KB/s, percentages, time left (unknown shows as "Unknown") and ratios in the interface language's culture, plus the status words through `_()`. Write `Columns`: the column definitions with their `_()` headings, in the order and visibility from `AppSettings.View`. Every column is created with width -2 (fit the heading), so no heading is cut off while the list is empty; the Name column is widened to fit its longest name after each refresh that adds a torrent.
 - [ ] Write `TorrentListView`, a virtual `ListView` (`Report | Virtual`):
   - `OnGetItemText` reads from the model.
-  - Preceded by a `StaticText` "Torrents", with `SetAccessibleName("Torrents")` as well.
+  - Preceded by a `StaticText` "Torrents", with `SetAccessibleName("Torrents")` as well. With a filter other than All, both say what's shown: "Torrents: Seeding".
   - A 1-second `Timer` takes the snapshot, updates the model, calls `SetItemCount` and `RefreshItems`, and restores focus and selection.
-  - A column click sorts by that column.
+  - A column click sorts by that column, ascending, and a second click on the same column reverses it. The choice is saved in `AppSettings.View`, and announced: "Sorted by Size, descending".
   - `ItemActivated` (Enter or double-click) opens Details.
+- [ ] Write `MainWindowHost`, which owns the current `MainWindow`. Everything outside the window that needs it (the notifier, the tray, the hotkey, the single-instance activation) asks the host for `Current` instead of keeping a reference, so the window can be rebuilt for a language change (Task 16). `MainWindow.Dispose` unsubscribes every handler it added to the engine, kill switch, metered and single-instance events, and stops its timer.
 - [ ] Give `MainWindow` its status bar, menus and event wiring:
-  - **Status bar:** total speeds and counts (`StatusBarText`), plus a `LiveRegion` for announcements. The VPN state is shown only while the kill switch is on; with it off, the status bar says nothing about a VPN.
-  - **File menu:** Open torrent file… (Ctrl+O), Settings… (Ctrl+,), Exit (Ctrl+Q). Ctrl+V has no menu item, as in SIC!: the main window handles it as a key, and the manual and the Help menu's keyboard list name it.
+  - **Status bar:** total speeds and counts (`StatusBarText`), plus a `LiveRegion` for announcements. With a filter, it says "Showing 3 of 12". The VPN state is shown only while the kill switch is on; with it off, the status bar says nothing about a VPN. While the network is metered and torrents are paused for it, it says so.
+  - **File menu:** Open torrent file… (Ctrl+O), Settings… (Ctrl+,), Exit (Ctrl+Q). Ctrl+V has no menu item, as in SIC!: the main window handles it as a key, and the manual names it.
   - **Torrent menu:** Pause or resume (Ctrl+P), Remove… (Delete), Details…, Open download folder (Ctrl+E), Pause all, Resume all. Details… has no accelerator, so Enter isn't captured across the window; the list's `ItemActivated` handles Enter.
-  - **View menu:** a Sort by submenu, and Columns… (opens `ColumnsDialog`). A menu with a single item is never allowed.
-  - **Help menu:** User manual (F1), Check for updates (Task 19), About (Shift+F1). The manual item is wired in Task 20.
-  - The Torrent menu items are wired in Tasks 11 and 12.
+  - **View menu:** a Show submenu (radio items: All, Downloading, Seeding, Paused, With errors; the choice is saved in `AppSettings.View.Filter` and announced, "Showing Seeding, 3 torrents"), a Sort by submenu (radio items: Added order, then each visible column; and Ascending/Descending), and Columns… (opens `ColumnsDialog`). A menu with a single item is never allowed.
+  - **Help menu:** User manual (F1), Check for updates, About (Shift+F1). User manual and Check for updates stay disabled until Tasks 21 and 20 wire them.
+  - **About:** `AboutBox.Show` with an `AboutInfo` built by plain logic: the name, the version (from the assembly's informational version), "Copyright © Oire Software", the Apache 2.0 license line, and the website `https://ondine.oire.dev`.
+  - The Torrent menu items are wired in Tasks 13 and 14.
+  - Every handler of `ITorrentService`, `IKillSwitchState` and `IMeteredState` events goes through `Application.Post`.
 - [ ] Write `ColumnChoices`, plain logic: the column list with visibility and order, `Toggle`, `MoveUp` and `MoveDown`; Name can't be hidden or moved. Write `ColumnsDialog` on it:
   - A checkable `ListView` named "Columns", one row per column, with "Move &up" and "Move &down" buttons, then OK and Cancel.
   - After a move the focus stays on the moved row, and `LiveRegion` announces "Ratio moved to position 3".
-  - OK saves `Settings.View` and rebuilds the list's columns; Cancel changes nothing.
-  - Every handler of `TorrentService` and `KillSwitch` events goes through `Application.Post`.
-- [ ] tests for `TorrentListModel`: focus survives value changes, no automatic re-sort, explicit re-sort, removing the focused torrent, an empty list.
+  - OK saves `AppSettings.View` and rebuilds the list's columns; Cancel changes nothing.
+- [ ] tests for `TorrentListModel`: focus survives value changes, no automatic re-sort, explicit re-sort both ways, new torrents appended, removing the focused torrent, an empty list, each filter, and a torrent leaving the filter while focused.
+- [ ] tests for `AboutInfo`: the name, version, copyright and website.
 - [ ] tests for `Formatting`: units, zero values, unknown time left, French and Hebrew cultures.
 - [ ] tests for `StatusBarText` (no VPN text with the switch off, the state with it on) and `ColumnChoices` (toggle, moves at both ends, Name fixed).
 - [ ] GUI tests for `ColumnsDialog`: the list's name, the button mnemonics, the announcement after a move, and Cancel leaving the settings alone.
 - [ ] GUI tests in `MainWindowTests`:
   - The list's `AccessibilityInfo` role is a list and its name is "Torrents".
-  - The headings follow `Settings.View`, and every column's width fits its heading text.
+  - The headings follow `AppSettings.View`, and every column's width fits its heading text.
   - Every menu item has a mnemonic, with no duplicates per menu level, and every top-level menu has at least two items.
-  - Raising `TorrentFinished` and `KillSwitch.StateChanged` from a background thread updates the window without an unhandled exception.
+  - Raising `TorrentFinished` and the kill switch's `StateChanged` from a background thread, through fakes of `ITorrentService` and `IKillSwitchState`, updates the window without an unhandled exception.
+  - With the Show filter set to Seeding, the list's accessible name is "Torrents: Seeding".
+  - After the window is disposed, raising the fakes' events causes no unhandled exception (its handlers are gone).
 
-### Task 11: Adding torrents from the keyboard, the clipboard, drops and other programs
+### Task 12: Adding torrents from the keyboard, the clipboard, drops and other programs
 
 #### Files
 - Create: `src/Ondine/Ui/AddTorrentDialog.cs`, `src/Ondine/Ui/AddFlow.cs`
@@ -596,6 +649,7 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - **Ctrl+O:** a `FileDialog` with `Open | FileMustExist | Multiple` and a `*.torrent` filter.
   - **Dropping:** `DragAcceptFiles(true)` and the `DropFiles` event.
   - **Other programs:** `SingleInstanceService.ArgumentsReceived` (through `Application.Post`), and `ActivationRequested` raising the window.
+  - **Ondine's own start:** `SingleInstanceService.InitialRequests`, added once the window is shown and the kill switch has made its first check (so with the switch on and the VPN down they wait as Blocked by VPN).
 - [ ] After adding:
   - Focus and select the first added torrent.
   - Announce through `LiveRegion` (medium priority) with `_n`: "Added 3 torrents", "Already in the list: <name>", "2 items were not torrents and were skipped".
@@ -606,10 +660,10 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - **Fields:** a save folder (a text field with a Browse… button), and, for `.torrent` files, a checkable `ListView` of the files with sizes, from `ReadTorrentFileAsync`. The unchecked ones are passed as `skippedFiles`.
   - **Magnet links** show only the folder, because their file list isn't known until the metadata arrives.
   - OK and Cancel; Escape cancels.
-- [ ] tests for `AddFlow`: all added, a mixture with duplicates and invalid items, nothing usable, the focus target, and skipped files reaching `AddTorrentFileAsync`.
+- [ ] tests for `AddFlow`, with a fake `ITorrentService`: all added, a mixture with duplicates and invalid items, nothing usable, a torrent refused for space, the focus target, skipped files reaching `AddTorrentFileAsync`, and the initial requests added once.
 - [ ] GUI tests for `AddTorrentDialog`: every field has a label and an accessible name, the title shows the position, and Escape maps to Cancel.
 
-### Task 12: Pause, resume, remove, open the folder, and the context menu
+### Task 13: Pause, resume, remove, open the folder, and the context menu
 
 #### Files
 - Create: `src/Ondine/Ui/RemoveConfirmation.cs`, `src/Ondine/Ui/RemoveChoice.cs`, `src/Ondine/Ui/TorrentActions.cs`
@@ -618,8 +672,8 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 
 #### Steps
 - [ ] Write `TorrentActions`, plain logic, which decides what Ctrl+P does and what to announce:
-  - **Choosing pause or resume:** if every selected torrent is paused, resume them; otherwise pause them all.
-  - **Announcements** (medium priority): "Paused <name>", "Resumed <name>", or "Paused 3 torrents" for several.
+  - **Choosing pause or resume:** if every selected torrent is held (Paused, Paused (metered network), Blocked by VPN, or Error for lack of space) or Queued, resume them; otherwise pause them all.
+  - **Announcements** (medium priority): "Paused <name>", "Resumed <name>", or "Paused 3 torrents" for several. Removing announces "Removed <name>" or "Removed <name> and its files", or "Removed 3 torrents".
   - **While Blocked:** resuming is refused, and the announcement is "Resume blocked, your VPN is off".
   - Pause all and Resume all announce the same way.
 - [ ] **Remove (Delete):** `RemoveConfirmation` builds a `MessageDialog` with `YesNoCancel`:
@@ -629,18 +683,18 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - The result is mapped to an enum and passed to `RemoveAsync`.
 - [ ] **Open download folder (Ctrl+E):** `Desktop.Open(folder)`. A missing folder shows an error.
 - [ ] **Context menu:** the context menu key and right-click (the `ContextMenu` event) open a popup with the Torrent menu's items, positioned at the focused row.
-- [ ] tests for `TorrentActions`: all paused, a mix of paused and running, a single torrent, several, and resume refused while Blocked.
+- [ ] tests for `TorrentActions`: all paused, a mix of paused and running, block-paused and queued torrents counting as paused, a single torrent, several, resume refused while Blocked, and the removal announcements.
 - [ ] tests for `RemoveConfirmation`, building the dialog on the GUI thread without showing it:
   - The message for one torrent, for several, and for more than 10.
   - The labels.
   - The button ids map to Keep, Delete and Cancel.
   - The style includes `Cancel`, so Escape returns the Cancel id.
 
-### Task 13: The Details dialog
+### Task 14: The Details dialog
 
 #### Files
 - Create: `src/Ondine/Ui/DetailsDialog.cs`
-- Modify: `src/Ondine/Engine/TorrentService.cs` (add `GetDetailsAsync(id)` and `GetPeersAsync(id)` returning Ondine records)
+- Modify: `src/Ondine/Engine/TorrentService.cs` and `ITorrentService.cs` (add `GetDetailsAsync(id)` and `GetPeersAsync(id)` returning Ondine records)
 - Create: `src/Ondine/Engine/TorrentDetails.cs`, `src/Ondine/Engine/TrackerDetails.cs`, `src/Ondine/Engine/FileDetails.cs`, `src/Ondine/Engine/PeerDetails.cs`
 - Create: `tests/Ondine.Tests/Ui/DetailsDialogTests.cs`, `tests/Ondine.Tests/Engine/TorrentDetailsTests.cs`
 
@@ -656,69 +710,27 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - A Close button, which Escape also triggers.
 - [ ] Open it from the list's `ItemActivated` or Torrent → Details…; the title is the torrent's name.
 - [ ] tests for `TorrentDetails` mapping, with no peers and no trackers.
-- [ ] GUI tests:
+- [ ] GUI tests, with a fake `ITorrentService`:
   - The three tab names.
   - The two lists have names ("Files", "Peers").
   - Every General field has a label.
+  - F5 on the Peers tab reloads the list and announces "Refreshed, 12 peers".
   - Escape closes.
-
-### Task 14: The Settings dialog
-
-#### Files
-- Create: `src/Ondine/Ui/SettingsDialog.cs`, `src/Ondine/Ui/Settings/GeneralPage.cs`, `src/Ondine/Ui/Settings/ConnectionPage.cs`, `src/Ondine/Ui/Settings/VpnPage.cs`, `src/Ondine/Ui/Settings/NotificationsPage.cs`
-- Create: `src/Ondine/Ui/Settings/SettingsApplier.cs`, `src/Ondine/Ui/Settings/HotkeyField.cs`, `src/Ondine/Utils/Hotkey.cs` (parsing and formatting "Ctrl+Alt+Shift+O")
-- Modify: `src/Ondine/Ui/MainWindow.cs`, `src/Ondine/Program.cs`
-- Create: `tests/Ondine.Tests/Ui/SettingsDialogTests.cs`, `tests/Ondine.Tests/Ui/SettingsApplierTests.cs`, `tests/Ondine.Tests/Ui/HotkeyFieldTests.cs`, `tests/Ondine.Tests/Utils/HotkeyTests.cs`
-
-#### Steps
-- [ ] Write `SettingsDialog` after wxKit's `samples/Settings/SettingsDialog.cs`:
-  - A `Dialog` with a `Notebook` of four pages and a `StdDialogButtonSizer` with OK, Cancel and Apply. Escape cancels.
-  - Each page reads from a copy of `Settings`, and writes back only on OK or Apply.
-- [ ] **General page:**
-  - Interface language: a choice listing "System" first, then native names from `LanguageList`.
-  - Checkboxes: start with Windows, close to tray, ask where to save and which files, reserve disk space when adding, check for updates on startup.
-  - Default download folder, with a Browse… button.
-  - Show or hide Ondine from anywhere: `HotkeyField`, a read-only text field that records the key combination pressed in it (Backspace clears it, meaning none). It shows the combination in words, "Ctrl+Alt+Shift+O", which screen readers read; a combination needs at least one of Ctrl and Alt.
-  - The list's columns aren't here: they're in View → Columns….
-- [ ] **Connection page:**
-  - Port (0 = random), maximum connections, download and upload limits in KB/s (0 = unlimited).
-  - Seeding goal: "Keep seeding" (the default), "Stop at ratio" or "Stop after seeding for (hours)", as a choice, with a number field for the last two. A note under it says what reaching the goal does: the torrent stops seeding and shows as Paused.
-  - Validation errors name the field and the allowed range.
-- [ ] **VPN protection page:**
-  - On/off checkbox.
-  - An adapter choice listing name and description, with a "&Refresh" button.
-  - Automatic resume checkbox.
-  - The current state as read-only text.
-  - A static note on TUN mode for proxy-based tools.
-- [ ] **Notifications page:** a checkbox for each event (download finished, VPN lost, VPN back, errors), whether toasts are shown, and whether Ondine's sounds play. A note says Windows also plays its own sound with each toast, and how to turn that off for Ondine (Windows Settings → System → Notifications → Ondine → "Play a sound when a notification arrives").
-- [ ] Write `SettingsApplier`, which on OK or Apply saves through `SettingsService` and then hands each change to the part that owns it:
-  - **General:** `AutostartService`, the default folder, the ask-before-adding flag, the hotkey (`HotkeyService`, Task 15), and the reserve-disk-space flag (the engine, through `UpdateSettingsAsync`).
-  - **The language applies at once.** After OK or Apply with a new language, the Settings dialog closes, `InterfaceLanguage.Apply` runs, and `MainWindow` is rebuilt: a new window is created at the old one's position and size, the list's sort, focus and selection are restored by torrent Id, the tray menu is rebuilt, and the old window is destroyed. Rebuilding is what flips the layout direction for Hebrew, since open windows keep theirs. `LiveRegion` then announces "Language changed" in the new language. There's no Language menu: the setting is one place, and changing the language is rare.
-  - **Connection:** the engine through `UpdateSettingsAsync` (port, connections, limits, via `SettingsMapper`), and `TorrentService.SetSeedingGoal`.
-  - **VPN protection:** `KillSwitch.Configure`.
-  - **Notifications:** `NotificationFilter`, and the sound flag to `Notifier`.
-- [ ] GUI tests:
-  - Every input on every page has a label and an accessible name.
-  - The tab names.
-  - Escape cancels without saving.
-  - Validation rejects an out-of-range port.
-- [ ] tests for `SettingsApplier`, with fakes for the engine, the kill switch, `AutostartService` and the hotkey: each page's change reaches its owner, and Cancel reaches none of them.
-- [ ] GUI test for the language change: switching to Hebrew rebuilds the main window right to left with the same torrent focused, and switching back to English restores left to right.
-- [ ] tests for the hotkey field: recording a combination, Backspace clearing it, and a plain letter without modifiers refused.
 
 ### Task 15: Tray icon, notifications and announcement routing
 
 #### Files
-- Create: `src/Ondine/Ui/TrayIcon.cs`, `src/Ondine/Ui/TrayTooltip.cs`, `src/Ondine/Ui/Notifier.cs`, `src/Ondine/Services/NotificationFilter.cs`, `src/Ondine/Ui/FirstRunPrompt.cs`
-- Create: `src/Ondine/Services/SoundPlayer.cs`, `src/Ondine/Services/SoundEvent.cs`, `src/Ondine/sounds/{finished,vpn-lost,vpn-back,error}.wav`
-- Create: `src/Ondine/Services/HotkeyService.cs`, `src/Ondine/Services/ToastShortcut.cs`
+- Create: `src/Ondine/Ui/TrayIcon.cs`, `src/Ondine/Ui/TrayTooltip.cs`, `src/Ondine/Ui/Notifier.cs`, `src/Ondine/Services/NotificationFilter.cs`, `src/Ondine/Ui/WindowToggle.cs`, `src/Ondine/Ui/WindowToggleAction.cs`
+- Create: `src/Ondine/Services/SoundPlayer.cs`, `src/Ondine/Services/SoundEvent.cs`, `src/Ondine/sounds/{finished,vpn-lost,vpn-back,error,metered}.wav`
+- Create: `src/Ondine/Services/HotkeyService.cs`, `src/Ondine/Services/IHotkeyRegistrar.cs`, `src/Ondine/Utils/Hotkey.cs` (parsing and formatting "Ctrl+Alt+Shift+O"), `src/Ondine/Services/ToastShortcut.cs`
 - Modify: `src/Ondine/Ui/MainWindow.cs`, `src/Ondine/Program.cs`, `src/Ondine/Ondine.csproj` (copy `sounds/` to the output), `THIRD-PARTY-NOTICES.txt`
-- Create: `tests/Ondine.Tests/Services/NotificationFilterTests.cs`, `tests/Ondine.Tests/Ui/NotifierTests.cs`, `tests/Ondine.Tests/Ui/TrayTooltipTests.cs`, `tests/Ondine.Tests/Ui/FirstRunPromptTests.cs`, `tests/Ondine.Tests/Services/ToastShortcutTests.cs`, `tests/Ondine.Tests/Services/HotkeyServiceTests.cs`, `tests/Ondine.Tests/Services/SoundFilesTests.cs`
+- Create: `tests/Ondine.Tests/Services/NotificationFilterTests.cs`, `tests/Ondine.Tests/Ui/NotifierTests.cs`, `tests/Ondine.Tests/Ui/TrayTooltipTests.cs`, `tests/Ondine.Tests/Services/ToastShortcutTests.cs`, `tests/Ondine.Tests/Services/HotkeyServiceTests.cs`, `tests/Ondine.Tests/Utils/HotkeyTests.cs`, `tests/Ondine.Tests/Services/SoundFilesTests.cs`
 
 #### Steps
 - [ ] Write `NotificationFilter`, plain logic that decides for each event whether to show a notification, using the settings and the event kind:
-  - Background events: finished, VPN lost, VPN back, error.
+  - Background events: finished, VPN lost, VPN back, error, paused for a metered network.
   - User-action feedback always goes to `LiveRegion` and never to a notification.
+  - Toasts and sounds are separate: with toasts off and sounds on, the sound still plays; with an event turned off, neither happens.
 - [ ] Write `ToastShortcut.Resolve(commonPrograms, userPrograms, exists)`, pure: the all-users Programs folder's `Oire\Ondine.lnk` when it exists (an installation for all users), otherwise the user's own. Since wxWidgets creates a missing shortcut and rewrites one with another AppUserModelID (see Context), passing this absolute path is what keeps Windows from getting a second shortcut.
 - [ ] Write `Notifier`, which sends notifications through small interfaces (a notification sink, an announcer, a sound player), so tests can use fakes:
   - At startup, `NotificationMessage.MswUseToasts(ToastShortcut.Resolve(...), App.AppUserModelId)` once.
@@ -727,33 +739,82 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - In-window feedback goes through `LiveRegion`: high priority for VPN lost, medium otherwise.
   - Every kill switch change also updates the status bar.
 - [ ] Write the sounds:
-  - Pick four short sounds (under a second) from Kenney's CC0 "Interface Sounds" and "UI Audio" packs (https://kenney.nl/assets): something bright for finished, a falling or alarm-like one for VPN lost, a rising one for VPN back, and a short buzz for errors. Convert each from Ogg Vorbis to 16-bit PCM WAV with ffmpeg (`winget install Gyan.FFmpeg`), name it after the event, and credit it in `THIRD-PARTY-NOTICES.txt` with the original file name, the pack, the address, the author and CC0. The user listens to them in the screen reader pass and may swap any.
+  - Pick five short sounds (under a second) from Kenney's CC0 "Interface Sounds" and "UI Audio" packs (https://kenney.nl/assets): something bright for finished, a falling or alarm-like one for VPN lost, a rising one for VPN back, a short buzz for errors, and a soft one for metered. Convert each from Ogg Vorbis to 16-bit PCM WAV with ffmpeg, name it after the event, and credit it in `THIRD-PARTY-NOTICES.txt` with the original file name, the pack, the address, the author and CC0. The user listens to them in the screen reader pass and may swap any.
+  - If downloading the packs or running ffmpeg isn't possible (no network, or ffmpeg missing and the install refused), stop and give the user the command to run (`winget install Gyan.FFmpeg`) instead of shipping silence.
   - `SoundPlayer.Play(SoundEvent)` plays `sounds\<event>.wav` from the app folder through `PlaySound` with `SND_FILENAME | SND_ASYNC | SND_NODEFAULT`, so it never blocks and a missing file stays silent (logged once).
-- [ ] Write `HotkeyService`, the global show/hide key:
+- [ ] Write `Hotkey` (parsing and formatting "Ctrl+Alt+Shift+O"; a combination needs at least one of Ctrl and Alt) and `HotkeyService`, the global show/hide key, implementing `IHotkeyRegistrar`:
   - It creates a message-only window (`CreateWindowEx` with `HWND_MESSAGE` and its own window procedure, kept alive in a field) on the GUI thread; wxWidgets' message loop dispatches its messages. `RegisterHotKey` on that window, `WM_HOTKEY` raises `Pressed`.
   - `Register(Hotkey)` replaces the current key; a failure (another app owns it) is logged and announced once: "Ctrl+Alt+Shift+O is taken by another program". An empty hotkey registers nothing.
-  - `Pressed`: if the main window is hidden, minimized or not in front, show it, restore it and bring it to the front with the focus in the list; if it's already in front, hide it (to the tray when close to tray is on, otherwise minimize it).
+  - `Pressed` goes to `WindowToggle.Decide(isVisible, isMinimized, isForeground, closeToTray)`, plain logic: if the main window (`MainWindowHost.Current`) is hidden, minimized or not in front, show it, restore it and bring it to the front with the focus in the list; if it's already in front, hide it (to the tray when close to tray is on, otherwise minimize it).
   - Disposed on exit, which unregisters the key.
 - [ ] Write `TrayIcon` (`TaskBarIcon`):
   - Menu: Show, Pause all, Resume all, Exit.
   - The tooltip text comes from `TrayTooltip`, plain logic: "Ondine: <VPN state>, <n> downloading" while the kill switch is on, and "Ondine: <n> downloading" while it's off.
-  - A double click shows the window.
-  - When "close to tray" is on, closing the window hides it to the tray.
+  - A double click shows the window (`MainWindowHost.Current`).
+  - **Close to tray** is owned here: when the setting is on, closing the main window hides it to the tray instead of exiting; Exit in the File or tray menu always exits.
   - The icon is disposed on exit.
-- [ ] Write `FirstRunPrompt`. On the first start, a `MessageDialog` with `OK | Cancel` explains the kill switch in two sentences:
-  - `SetOKCancelLabels` gives "&Set up VPN protection" and "&Not now".
-  - OK opens the VPN page of Settings. Escape and the close button mean Not now.
-  - The answer is recorded in settings.
+  - `SetCloseToTray(bool)` and `RebuildMenu()` are what Settings calls (Task 16).
 - [ ] tests:
   - `NotificationFilter`: each event with notifications on and off, and each event turned off on its own.
-  - `Notifier`, with fakes: each event reaches the right sink and plays its sound, no sound with sounds off, and VPN lost is high priority.
+  - `Notifier`, with fakes: each event reaches the right sink and plays its sound, no sound with sounds off, the sound with toasts off and sounds on, and VPN lost is high priority.
+  - `Hotkey` parsing and formatting, and `WindowToggle.Decide` for each case.
   - `ToastShortcut.Resolve`: the all-users shortcut when it exists, the user's otherwise.
   - `SoundFilesTests`: every `SoundEvent` has its WAV in the output folder, each is a valid RIFF/WAVE file, and each has a line in `THIRD-PARTY-NOTICES.txt`.
   - `HotkeyService`, on the GUI thread: registering an unusual combination succeeds and unregisters on dispose, replacing it frees the old one, and an empty hotkey registers nothing. Sending `WM_HOTKEY` to its window raises `Pressed`.
   - `TrayTooltip` text, with the kill switch on and off.
-  - `FirstRunPrompt`: the labels, the id mapping, and the Cancel style, built without showing.
 
-### Task 16: Coverage tests for every window: mnemonics, labels, right-to-left, layout and screenshots
+### Task 16: The Settings dialog
+
+#### Files
+- Create: `src/Ondine/Ui/SettingsDialog.cs`, `src/Ondine/Ui/SettingsPages/GeneralPage.cs`, `src/Ondine/Ui/SettingsPages/ConnectionPage.cs`, `src/Ondine/Ui/SettingsPages/VpnPage.cs`, `src/Ondine/Ui/SettingsPages/NotificationsPage.cs`
+- Create: `src/Ondine/Ui/SettingsPages/SettingsApplier.cs`, `src/Ondine/Ui/SettingsPages/HotkeyField.cs`, `src/Ondine/Ui/FirstRunPrompt.cs`
+- Modify: `src/Ondine/Ui/MainWindow.cs`, `src/Ondine/Ui/MainWindowHost.cs`, `src/Ondine/Program.cs`
+- Create: `tests/Ondine.Tests/Ui/SettingsDialogTests.cs`, `tests/Ondine.Tests/Ui/SettingsApplierTests.cs`, `tests/Ondine.Tests/Ui/HotkeyFieldTests.cs`, `tests/Ondine.Tests/Ui/FirstRunPromptTests.cs`, `tests/Ondine.Tests/Ui/LanguageRebuildTests.cs`
+
+#### Steps
+- [ ] Write `SettingsDialog` after wxKit's `samples/Settings/SettingsDialog.cs`:
+  - A `Dialog` with a `Notebook` of four pages and a `StdDialogButtonSizer` with OK, Cancel and Apply. Escape cancels.
+  - Each page reads from a copy of `AppSettings`, and writes back only on OK or Apply.
+- [ ] **General page:**
+  - Interface language: a choice listing "System" first, then native names from `LanguageList`.
+  - Checkboxes: start with Windows, close to tray, ask where to save and which files, reserve disk space when adding, check for updates on startup.
+  - Default download folder, with a Browse… button.
+  - Show or hide Ondine from anywhere: `HotkeyField`, a read-only text field that records the key combination pressed in it (Backspace clears it, meaning none). It shows the combination in words through `Hotkey` (Task 15), "Ctrl+Alt+Shift+O", which screen readers read, and refuses a combination without Ctrl or Alt.
+  - The list's columns aren't here: they're in View → Columns….
+- [ ] **Connection page:**
+  - Port (0 = random), maximum connections, download and upload limits in KB/s (0 = unlimited).
+  - Maximum active downloads and maximum active seeds (0 = no limit), with a note that the rest wait as Queued.
+  - "Pause on metered networks" checkbox, with a note that a torrent can still be resumed by hand.
+  - Seeding goal: "Keep seeding" (the default), "Stop at ratio" or "Stop after seeding for (hours)", as a choice, with a number field for the last two. A note under it says what reaching the goal does: the torrent stops seeding and shows as Paused.
+  - Validation errors name the field and the allowed range.
+- [ ] **VPN protection page:**
+  - On/off checkbox.
+  - An adapter choice listing name and description, with a "&Refresh" button.
+  - Automatic resume checkbox.
+  - The current state as read-only text.
+  - A static note on TUN mode for proxy-based tools.
+- [ ] **Notifications page:** a checkbox for each event (download finished, VPN lost, VPN back, errors, paused for a metered network), whether toasts are shown, and whether Ondine's sounds play. A note says Windows also plays its own sound with each toast, and how to turn that off for Ondine (Windows Settings → System → Notifications → Ondine → "Play a sound when a notification arrives").
+- [ ] Write `SettingsApplier`, which on OK or Apply saves through `SettingsService` and then hands each change to the part that owns it:
+  - **General:** `IAutostart`, the default folder, the ask-before-adding flag, close to tray (`TrayIcon.SetCloseToTray`), the hotkey (`IHotkeyRegistrar`), and the reserve-disk-space flag (through `ITorrentService.ApplyOptionsAsync`, never MonoTorrent directly).
+  - **The language applies at once.** After OK or Apply with a new language, the Settings dialog closes, `InterfaceLanguage.Apply` runs, and `MainWindowHost` rebuilds the window: a new `MainWindow` is created at the old one's position and size, the list's sort, filter, focus and selection are restored by torrent Id, `TrayIcon.RebuildMenu()` runs, the host's `Current` switches to the new window, and only then is the old one disposed (which detaches its handlers, Task 11). Rebuilding is what flips the layout direction for Hebrew, since open windows keep theirs. `LiveRegion` then announces "Language changed" in the new language. There's no Language menu: the setting is one place, and changing the language is rare.
+  - **Connection:** `ITorrentService.ApplyOptionsAsync` (port, connections, speed limits, via `SettingsMapper`), `SetSeedingGoal`, `SetRunLimits`, and the metered setting to `MeteredNetworkService`.
+  - **VPN protection:** `KillSwitchService.Configure`.
+  - **Notifications:** `NotificationFilter`, and the sound flag to `Notifier`.
+- [ ] GUI tests:
+  - Every input on every page has a label and an accessible name.
+  - The tab names.
+  - Escape cancels without saving.
+  - Validation rejects an out-of-range port.
+- [ ] Write `FirstRunPrompt`. On the first start, a `MessageDialog` with `OK | Cancel` explains the kill switch in two sentences:
+  - `SetOKCancelLabels` gives "&Set up VPN protection" and "&Not now".
+  - OK opens Settings on its VPN protection page. Escape and the close button mean Not now.
+  - The answer is recorded in settings.
+- [ ] tests for `SettingsApplier`, with fakes of `ITorrentService`, `IKillSwitchState` (and the kill switch's `Configure`), `IAutostart` and `IHotkeyRegistrar`: each page's change reaches its owner, engine options go only through `ApplyOptionsAsync`, the limits and metered setting arrive, and Cancel reaches none of them.
+- [ ] `LanguageRebuildTests` (GUI): switching to Hebrew rebuilds the main window right to left with the same torrent focused and the same filter; switching back to English restores left to right; after the rebuild, raising `TorrentFinished` on the fake service causes no unhandled exception, and `MainWindowHost.Current` is the new window.
+- [ ] tests for the hotkey field: recording a combination, Backspace clearing it, and a plain letter without modifiers refused.
+- [ ] tests for `FirstRunPrompt`: the labels, the id mapping, and the Cancel style, built without showing.
+
+### Task 17: Coverage tests for every window: mnemonics, labels, right-to-left, layout and screenshots
 
 #### Files
 - Create: `tests/Ondine.Tests/Ui/WindowCatalog.cs`, `tests/Ondine.Tests/Ui/MnemonicTests.cs`, `tests/Ondine.Tests/Ui/LabelTests.cs`, `tests/Ondine.Tests/Ui/TextDirectionTests.cs`
@@ -761,9 +822,9 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - Modify: `.gitignore` (`artifacts/`), `CLAUDE.md`
 
 #### Steps
-- [ ] Write `WindowCatalog`, a hand-written list that builds every Ondine `Frame` and `Dialog` subclass: `MainWindow`, `AddTorrentDialog`, `DetailsDialog`, `SettingsDialog` (each of its pages), `ColumnsDialog`. Task 19 adds `UpdateDialog`.
+- [ ] Write `WindowCatalog`, a hand-written list that builds every Ondine `Frame` and `Dialog` subclass, with fakes of the engine-side interfaces: `MainWindow`, `AddTorrentDialog`, `DetailsDialog`, `SettingsDialog` (each of its pages), `ColumnsDialog`. Task 20 adds `UpdateDialog`.
   - A reflection test compares it with every non-abstract `Frame` and `Dialog` subclass in the Ondine assembly, and fails when one is missing, as PlanCake's `MnemonicTests` does.
-  - The message dialogs built by `RemoveConfirmation` and `FirstRunPrompt` aren't subclasses; their own tests (Tasks 12 and 15) check their labels.
+  - The message dialogs built by `RemoveConfirmation` and `FirstRunPrompt`, and the native About box, aren't subclasses; their own tests (Tasks 13, 16 and 11) check their text.
 - [ ] `MnemonicTests`, in every language in `LanguageList`:
   - No duplicate `&` letter in any menu level, or among the labels, buttons and checkboxes of one window or page.
   - Every button and checkbox has a mnemonic. The exception is stock buttons (`StandardId` Ok, Cancel, Apply and Close), whose labels come from wxWidgets.
@@ -775,11 +836,11 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - A label, button or checkbox narrower or shorter than its `BestSize`, which means its text is clipped.
   - A control of zero width or height.
 - [ ] `LayoutTests`: every window in `WindowCatalog`, shown at its initial size, has no `LayoutProblem`, in English, in German (the longest strings) and in Hebrew. A failure names the window, the control (its label or accessible name) and the problem.
-- [ ] `ScreenshotTests`, in a test category of their own (`Screenshots`) that CI doesn't run: each window in `WindowCatalog`, shown, is captured to `artifacts/screenshots/<language>/<Window>.png` in English and Hebrew. The run is `dotnet test --project tests/Ondine.Tests -- --filter-trait "Category=Screenshots"`. After any task that adds or changes a window, the agent runs it and looks at the images: alignment, spacing, nothing crowded or cut off.
+- [ ] `ScreenshotTests`, marked `[Trait("Category", "Screenshots")]`, which the test validation command and CI leave out with `--filter-not-trait "Category=Screenshots"`: each window in `WindowCatalog`, shown, is captured to `artifacts/screenshots/<language>/<Window>.png` in English and Hebrew. The run is `dotnet test --project tests/Ondine.Tests -- --filter-trait "Category=Screenshots"`. After any task that adds or changes a window, the agent runs it and looks at the images: alignment, spacing, nothing crowded or cut off.
 - [ ] Add both to `CLAUDE.md`: the layout rules, the screenshot command, and that screenshots are looked at before a UI change is finished.
 - [ ] All of these run in the GUI harness.
 
-### Task 17: Translate the interface
+### Task 18: Translate the interface
 
 #### Files
 - Modify: `src/Ondine/locale/Ondine.pot`, `src/Ondine/locale/{ru,uk,fr,he,de}/Ondine.po`
@@ -791,24 +852,26 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - Keep `{0}` placeholders and `\t` shortcuts.
   - Choose mnemonics that don't collide.
   - Use the plural forms from each catalog's header.
-- [ ] Write a glossary at `src/Ondine/help/glossaries/<code>.json` for the fixed terms (torrent, seed, peer, magnet link, kill switch, adapter, Blocked by VPN), for the manual to use later.
+- [ ] Write a glossary at `docs/glossaries/<code>.json` (outside `help/`, so the installer doesn't ship it) for the fixed terms (torrent, seed, peer, magnet link, kill switch, adapter, queued, metered network, Blocked by VPN), for the manual to use later.
 - [ ] Turn on the translated-string check in `CatalogLoadingTests` (a known menu string comes back in German).
 - [ ] `Check-Catalogs.ps1`, `MnemonicTests` and the build pass with no WXKIT warnings.
 
-### Task 18: Installer, file associations and the toast shortcut
+### Task 19: Installer, file associations and the toast shortcut
 
 #### Files
 - Create: `installer/ondine.iss`, `installer/Build-Installer.ps1`, `installer/signing.example.json`, `installer/deploy.example.json`, `installer/CodeDependencies.iss`
 - Create: `installer/Languages/Custom.{en,ru,uk,fr,he,de}.isl`
 - Create: `tests/Ondine.Tests/InstallerTests.cs`
+- Modify: `.gitignore` (`installer/signing.json`, `installer/deploy.json`, `installer/Output/`, if PlanCake's doesn't already cover them)
 
 #### Steps
 - [ ] Adapt PlanCake's installer files:
   - A new permanent `AppId`; `DefaultDirName={autopf}\Oire\Ondine`.
   - Dependencies: only the base **.NET 10 Runtime**. The app doesn't use WinForms or WPF, so it needs neither the Desktop Runtime nor WebView2.
   - `Build-Installer.ps1` without PlanCake's `Compile-Translations.ps1` step, since the build embeds the catalogs, and without the portable zip. PlanCake's `build-installer.bat` wrapper isn't copied: the script runs from PowerShell, and the repository stays LF-only.
-  - The `[Files]` list matching `$ShippedItems` in `Build-Installer.ps1`, including wxKit's native libraries next to the exe, `sounds\`, `help\` (from Task 20) and `THIRD-PARTY-NOTICES.txt`.
-  - Signing through the same Azure setup. The `-Appcast` and `-Deploy` switches come in Task 19.
+  - The `[Files]` list matching `$ShippedItems` in `Build-Installer.ps1`, including wxKit's native libraries next to the exe, `sounds\` and `THIRD-PARTY-NOTICES.txt`. Task 21 adds `help\`.
+  - The uninstaller removes the `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` value `Ondine` that `AutostartService` writes (`[UninstallDelete]` can't reach the registry, so `[Registry]` with `Flags: uninsdeletevalue dontcreatekey`).
+  - Signing through the same Azure setup. The `-Appcast` and `-Deploy` switches come in Task 20.
 - [ ] Create the Start-menu shortcut in `[Icons]` at `{autoprograms}\Oire\Ondine`, which matches `App.ToastShortcutPath`, with `AppUserModelID: "Oire.Ondine"`, which matches `App.AppUserModelId`.
 - [ ] Register file associations in `[Registry]`, after PlanCake's pattern:
   - The ProgID `Ondine.Torrent` (open verb `"{app}\ondine.exe" "%1"`), listed in `.torrent` `OpenWithProgids`.
@@ -822,7 +885,7 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - `[Files]` matches `$ShippedItems`.
   - The `[Icons]` shortcut path and `AppUserModelID` equal `App.ToastShortcutPath` and `App.AppUserModelId`.
 
-### Task 19: Automatic updates
+### Task 20: Automatic updates
 
 #### Files
 - Create: `src/Ondine/Services/UpdateService.cs`, `src/Ondine/Services/UpdateInfo.cs`, `src/Ondine/Ui/UpdateDialog.cs`
@@ -830,10 +893,10 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - Create: `tests/Ondine.Tests/Services/UpdateServiceTests.cs`, `tests/Ondine.Tests/Ui/UpdateDialogTests.cs`
 
 #### Steps
-- [ ] Add `NetSparkleUpdater.SparkleUpdater` (the core package only, not a UI package), pinned, with its `THIRD-PARTY-NOTICES.txt` entry. Generate an Ed25519 key pair with `netsparkle-generate-appcast --generate-keys --key-path keys` (the private key never leaves `keys/`, which is gitignored), and put the public key in `App.UpdatePublicKey`.
+- [ ] Add `NetSparkleUpdater.SparkleUpdater` (the core package only, not a UI package), pinned, with its `THIRD-PARTY-NOTICES.txt` entry. Generate a **development** Ed25519 key pair with `netsparkle-generate-appcast --generate-keys --key-path keys` (gitignored), and put its public key in `App.UpdatePublicKey` with a comment saying it's the development key. The real signing key is made once at release setup (Post-completion), backed up, and its public key replaces this one before the first release.
 - [ ] Write `UpdateService` over NetSparkle's `SparkleUpdater` with no UI factory and signature verification required:
   - `CheckAsync(bool userAsked)` returns an `UpdateInfo` (version, release notes as plain text, size) or none.
-  - `DownloadAndInstallAsync(UpdateInfo, IProgress<double>, CancellationToken)` downloads the installer, which NetSparkle verifies against the Ed25519 signature, then starts it and closes Ondine.
+  - `DownloadAndInstallAsync(UpdateInfo, IProgress<double>, CancellationToken)` downloads the installer, which NetSparkle verifies against the Ed25519 signature, then starts it and closes Ondine through the normal exit path (save `torrents.json`, stop and dispose the engine, the tray and the hotkey), never by killing the process.
   - A failed check is logged; when the user asked, it's also shown.
 - [ ] Write `UpdateDialog`: the new version, the release notes in a read-only multi-line text field with a label, "&Install now", "&Later" and, while downloading, a labeled progress gauge with its percentage announced every 25 %. Escape means Later.
 - [ ] Wire it:
@@ -841,24 +904,26 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - Help → Check for updates always shows a result: the dialog, or "Ondine is up to date" through `LiveRegion` and a message.
 - [ ] Extend `Build-Installer.ps1` with PlanCake's `-Appcast` (a signed appcast for `https://ondine.oire.dev/appcast.xml`, after Authenticode signing, since the Ed25519 signature covers the signed installer's bytes) and `-Deploy` (SCP to the host in `installer/deploy.json`, from `deploy.example.json`). Release notes per version in `changelogs/<version>.md`.
 - [ ] Add `UpdateDialog` to `WindowCatalog`, so the mnemonic, label, layout and screenshot checks cover it.
-- [ ] tests for `UpdateService`, with a local appcast file and a fake installer: an update found, none, a bad signature refused, and a failed check reported only when the user asked.
+- [ ] Enable Help → Check for updates.
+- [ ] tests for `UpdateService`, with a local appcast file and a fake installer: an update found, none (and "Ondine is up to date" shown only when the user asked), a bad signature refused, and a failed check reported only when the user asked.
 - [ ] GUI tests for `UpdateDialog`: the labels, the notes field's name, and Escape mapping to Later.
 
-### Task 20: The user manual and Help → User manual
+### Task 21: The user manual and Help → User manual
 
 #### Files
 - Create: `src/Ondine/Services/ManualLocator.cs`, `src/Ondine/help/<code>/manual.html` (six languages)
-- Modify: `src/Ondine/Ui/MainWindow.cs`, `src/Ondine/Ondine.csproj` (copy `help/` to the output), `installer/ondine.iss`
+- Modify: `src/Ondine/Ui/MainWindow.cs`, `src/Ondine/Ondine.csproj` (copy `help/` to the output), `installer/ondine.iss`, `installer/Build-Installer.ps1`
 - Create: `tests/Ondine.Tests/Services/ManualLocatorTests.cs`
 
 #### Steps
-- [ ] Write `ManualLocator.Find(appFolder, language)`: `help\<culture>\manual.html`, then the two-letter code, then English, as SIC! resolves its manual.
-- [ ] Help → User manual (F1) opens it in the default browser through `Desktop.Open`; a missing manual shows an error.
-- [ ] Write the manual with the `write-manual` skill (run it from the main session if a task agent can't), in all six languages, using the glossaries from Task 17. It covers adding torrents (Ctrl+V included, which has no menu item), the list and its keys, Details, Settings, the kill switch with the VPN list, TUN mode, the DNS caveat and PPTP's weakness, reserving disk space, sounds and turning off Windows' own toast sound, the global hotkey, updates, and forwarding a port in the router by hand.
-- [ ] The installer ships `help\` and adds a Start-menu shortcut to the manual.
-- [ ] tests for `ManualLocator`: a full culture, a two-letter fallback, the English fallback, and a missing manual.
+- [ ] Write `ManualLocator.Find(appFolder, languageCode)`: `help\<code>\manual.html` for the resolved interface language (the two-letter code `InterfaceLanguage` actually applied, never "System"), then English.
+- [ ] Help → User manual (F1) opens it in the default browser through `Desktop.Open`, and the menu item is enabled; a missing manual shows an error.
+- [ ] **Main session step:** the manual is written with the `write-manual` skill, which a task agent can't run. The task agent finishes the rest of this task with a one-page placeholder `manual.html` per language, then stops and reports that the main session must run the skill. The main session writes the manual in all six languages, using the glossaries from Task 18. It covers adding torrents (Ctrl+V included, which has no menu item), the list and its keys, Details, Settings, the kill switch with the VPN list, TUN mode, the DNS caveat and PPTP's weakness, reserving disk space, sounds and turning off Windows' own toast sound, the global hotkey, updates, and forwarding a port in the router by hand.
+  - The manual covers the queue limits, pausing on metered networks, and the View → Show filter too.
+- [ ] The installer ships `help\`: add it to `[Files]` and to `$ShippedItems` in `Build-Installer.ps1` together, and add a Start-menu shortcut to the English or interface-language manual.
+- [ ] tests for `ManualLocator`: a language with a manual, the English fallback, and a missing manual. `InstallerTests` still match `[Files]` and `$ShippedItems`.
 
-### Task 21: Update documentation
+### Task 22: Update documentation
 
 #### Files
 - Modify: `README.md`, `CLAUDE.md`, `CHANGELOG.md`
@@ -874,10 +939,11 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
     - The DNS caveat, and that PPTP is cryptographically broken.
   - Incoming connections: Ondine never opens router ports itself (no UPnP or NAT-PMP). Users without a VPN can forward the port in their router by hand and set it in Settings; with a VPN, use the provider's port forwarding where it exists.
   - Keyboard shortcuts.
+  - Active-torrent limits, pausing on metered networks, and the View → Show filter.
   - Building from source, including gettext.
   - License.
 - [ ] `CLAUDE.md`:
-  - The layering rule: `Ui/` vs `Engine/` and `KillSwitch/`, and `Engine/` options mapped from `Settings`.
+  - The layering rule: `Ui/` vs `Engine/` and `KillSwitch/`, and `Engine/` options mapped from `AppSettings`.
   - The threading rule: `Application.Post` in every `Ui/` handler of an engine or kill switch event.
   - Kill switch rules:
     - Stop first, and fail closed.
@@ -895,11 +961,11 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - **Cases:**
     - Disconnecting mid-download, and reconnecting with a new IP.
     - Sleep and wake, and switching Wi-Fi.
-    - Starting before the VPN.
+    - Starting before the VPN, and adding a magnet link before it connects (nothing may listen or send).
     - Turning the switch on while downloading.
   - **Passing:** no BitTorrent packets on the physical adapter, and ipleak.net never shows the real IP.
 - [ ] `CHANGELOG.md`: an Unreleased entry listing v1's features, and `changelogs/<version>.md` for the appcast when the version is set.
-- [ ] The manual: check that Task 20's manual still matches what shipped (every setting, menu item and key), and update it with the `write-manual` skill's update mode if not.
+- [ ] The manual: check that Task 21's manual still matches what shipped (every setting, menu item and key), and update it with the `write-manual` skill's update mode if not.
 
 ## Technical details
 
@@ -908,33 +974,37 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 ```
 src/Ondine/
   Program.cs
-  Engine/          TorrentService, TorrentInfo, TorrentStatus, StatusMapper, AddResult, AddOutcome,
-                   TorrentFileInfo, TorrentFileEntry, TorrentStorageService, SeedingGoal,
-                   SeedingGoalKind, EngineOptions, TorrentDetails (+ Tracker/File/PeerDetails),
-                   IEngineControl, ResumeResult, EngineBuilder, DiskSpaceChecker, IFreeSpaceSource
+  Engine/          TorrentService, ITorrentService, TorrentInfo, TorrentStatus, StatusMapper,
+                   AddResult, AddOutcome, TorrentFileInfo, TorrentFileEntry, TorrentStorageService,
+                   SeedingGoal, SeedingGoalKind, EngineOptions, TorrentDetails
+                   (+ Tracker/File/PeerDetails), IEngineControl, ResumeResult, EngineBuilder,
+                   DiskSpaceChecker, IFreeSpaceSource, RunPlanner, RunLimits, RunPlan, TorrentHolds
   Engine/Binding/  BindAddress, BindMode, BindingUnavailableException, BoundSocketConnector,
                    HttpHandlerHolder, BoundUdpTrackerConnection, NullPortForwarder,
                    NullLocalPeerDiscovery
   KillSwitch/      AdapterInfo, INetworkSource, WindowsNetworkSource, AdapterMatcher,
-                   KillSwitch, KillSwitchState, KillSwitchOptions
-  Services/        Settings/ (one record per file), SettingsService, SettingsJsonContext,
-                   SettingsMapper, AddRequest, InputParser, SingleInstanceService,
-                   AutostartService, NotificationFilter, SoundPlayer, SoundEvent, HotkeyService,
-                   ToastShortcut, UpdateService, UpdateInfo, ManualLocator
-  Ui/              MainWindow, TorrentListView, TorrentListModel, Columns, ColumnId,
-                   ColumnChoices, ColumnsDialog, Formatting, StatusBarText, AddFlow,
-                   AddTorrentDialog, TorrentActions, RemoveConfirmation, RemoveChoice,
-                   DetailsDialog, SettingsDialog, Settings/*Page, Settings/SettingsApplier,
-                   Settings/HotkeyField, TrayIcon, TrayTooltip, Notifier, FirstRunPrompt,
-                   UpdateDialog
+                   KillSwitchService, IKillSwitchState, KillSwitchState, KillSwitchOptions
+  Services/        Configuration/ (AppSettings and its section records), SettingsService,
+                   SettingsJsonContext, SettingsMapper, AddRequest, InputParser,
+                   SingleInstanceService, AutostartService, IAutostart, MeteredNetworkService,
+                   IMeteredState, IConnectionCostSource, WindowsConnectionCostSource,
+                   ConnectionCost, NotificationFilter, SoundPlayer, SoundEvent, HotkeyService,
+                   IHotkeyRegistrar, ToastShortcut, UpdateService, UpdateInfo, ManualLocator
+  Ui/              MainWindow, MainWindowHost, TorrentListView, TorrentListModel, ListFilter,
+                   SortDirection, Columns, ColumnId, ColumnChoices, ColumnsDialog, Formatting,
+                   StatusBarText, AboutInfo, AddFlow, AddTorrentDialog, TorrentActions,
+                   RemoveConfirmation, RemoveChoice, DetailsDialog, SettingsDialog,
+                   SettingsPages/*Page, SettingsPages/SettingsApplier, SettingsPages/HotkeyField,
+                   TrayIcon, TrayTooltip, Notifier, WindowToggle, WindowToggleAction,
+                   FirstRunPrompt, UpdateDialog
   Utils/           Constants/App, Constants/ExitCode, Constants/Logging, LanguageList,
                    InterfaceLanguage, Hotkey
   locale/          Ondine.pot, <code>/Ondine.po, scripts/Check-Catalogs.ps1
-  sounds/          finished.wav, vpn-lost.wav, vpn-back.wav, error.wav
-  help/            <code>/manual.html, glossaries/
+  sounds/          finished.wav, vpn-lost.wav, vpn-back.wav, error.wav, metered.wav
+  help/            <code>/manual.html
 tests/Ondine.Tests/  Program.cs, Gui.cs, plus folders mirroring src
 installer/, changelogs/
-docs/plans/, docs/leak-testing.md
+docs/plans/, docs/leak-testing.md, docs/glossaries/
 artifacts/screenshots/ (generated, gitignored)
 THIRD-PARTY-NOTICES.txt
 ```
@@ -957,15 +1027,19 @@ Everything lives in the data folder, `%APPDATA%\Oire\Ondine\`.
                "reserveDiskSpace": true, "showHideHotkey": "Ctrl+Alt+Shift+O",
                "checkForUpdatesOnStartup": true },
   "connection": { "port": 0, "maxConnections": 200, "downloadLimitKBps": 0, "uploadLimitKBps": 0,
+                  "maxActiveDownloads": 0, "maxActiveSeeds": 0, "pauseOnMetered": true,
                   "seedingGoal": { "kind": "Never", "ratio": 2.0, "hours": 24 } },
   "vpn": { "enabled": false, "adapterName": null, "adapterId": null, "autoResume": false,
            "firstRunPromptShown": false },
   "notifications": { "finished": true, "vpnLost": true, "vpnBack": true, "errors": true,
-                     "toasts": true, "sounds": true },
+                     "metered": true, "toasts": true, "sounds": true },
   "view": { "columns": ["Name", "Status", "Progress", "Size", "DownloadSpeed", "UploadSpeed",
-                        "Seeds", "Peers", "TimeLeft", "Ratio"], "sortBy": "Added" }
+                        "Seeds", "Peers", "TimeLeft", "Ratio"],
+            "sortBy": null, "sortDirection": "Ascending", "filter": "All" }
 }
 ```
+
+`sortBy` is null for added order, or a column name.
 
 ### `torrents.json` shape
 
@@ -975,7 +1049,8 @@ Everything lives in the data folder, `%APPDATA%\Oire\Ondine\`.
   "torrents": [
     { "id": "<info hash hex>", "source": { "kind": "Magnet", "value": "magnet:?xt=urn:btih:…" },
       "saveFolder": "C:\\Users\\<user>\\Downloads", "skippedFiles": [],
-      "userPaused": false, "pausedByBlock": false, "added": "2026-11-25T10:00:00Z",
+      "userPaused": false, "pausedByBlock": false, "pausedByMetered": false,
+      "noSpaceError": null, "added": "2026-11-25T10:00:00Z",
       "uploadedBytes": 0, "downloadedBytes": 0, "seedingSeconds": 0 }
   ]
 }
@@ -987,13 +1062,15 @@ For a `.torrent` file, the source is `{ "kind": "File", "value": "torrents\\<id>
 
 Each `Evaluate()` runs on an adapter change event, the 2-second timer or `Configure`, never two at once. Every change of `BindAddress` also swaps the HTTP handler.
 
+**At startup,** with the switch enabled in settings, `BindAddress` is created Blocked and the engine is built with no listener and no DHT, before the first `Evaluate()`. The engine object exists, but nothing listens or sends, and torrents added before the first check go into the block set unstarted. With the switch off, `BindAddress` starts as Any.
+
 - **Switch off:**
   - If it was on before: `BindAddress` is set to Any, then `RebindAsync(null, null)` ("any"), then `ResumeAfterBlockAsync()` if the block set isn't empty.
   - If the engine hasn't started: `StartAsync()`.
   - The state becomes Off.
 - **Switch on, adapter missing or without an IPv4 address:**
-  - If the engine is running or anything is bound: `BindAddress` is set to Blocked first, then `StopForBlockAsync()`.
-  - The engine is never started in this state.
+  - If the engine is running or anything is bound: `BindAddress` is set to Blocked first, then `StopForBlockAsync()`, which first removes the listener and DHT, then stops the torrents.
+  - The engine is never started in this state, and a torrent added now goes into the block set unstarted.
   - The state becomes Blocked, with the reason "<adapter> is not connected".
 - **Switch on, adapter present, both addresses unchanged:** nothing happens; the state stays Protected.
 - **Switch on, adapter present, an address is new or changed** (IPv4 or IPv6, or the switch was just turned on):
@@ -1016,7 +1093,7 @@ From MonoTorrent's `TorrentState` to Ondine's status. Every value of the enum mu
 - `Hashing` → Checking, and so does `HashingPaused` if the alpha has it.
 - `Downloading`, `Starting` → Downloading.
 - `Seeding` → Seeding.
-- `Stopped`, `Stopping` and `Paused` → Paused, or BlockedByVpn when the torrent is in the kill switch's block set.
+- `Stopped`, `Stopping` and `Paused` → by the torrent's holds and plan, in this order: Error when it has the `NoSpace` hold (with its text), BlockedByVpn with the `Vpn` hold, PausedMetered with the `Metered` hold, Paused with the `User` hold, Queued when the planner queued it, otherwise Paused.
 - `Error` → Error, with `ErrorText` from `Error.Exception.Message` in plain words. "Disk full", "Not enough disk space" and "Folder not found" are recognized from the exception types and from `DiskSpaceChecker`.
 
 ### Announcements
@@ -1024,13 +1101,14 @@ From MonoTorrent's `TorrentState` to Ondine's status. Every value of the enum mu
 User actions go to `LiveRegion`, at medium priority:
 - Added (with `_n`), already in the list, skipped items.
 - Paused, resumed, removed, and "Resume blocked, your VPN is off" when a resume is refused.
-- Peers refreshed, a column moved, the language changed.
+- Peers refreshed, a column moved, a sort or filter chosen, the language changed.
 
 Background events go to notifications (when on), Ondine's sounds (when on) and the status bar:
 - Download finished.
 - VPN lost: the warning icon, and a high-priority `LiveRegion` announcement when the window is in front.
 - VPN back.
 - Error, including "Not enough disk space" for a magnet link that turned out too big.
+- Paused for a metered network ("Paused: metered network"), and the resume when the network is unmetered again.
 
 ## Post-completion
 
@@ -1041,6 +1119,8 @@ Background events go to notifications (when on), Ondine's sounds (when on) and t
   - Every Settings tab, the hotkey field included, and the Columns dialog.
   - Changing the language: the window comes back in the new language with the same torrent focused.
   - The global hotkey from another app, and again to hide Ondine.
+  - View → Show and Sort by, and what the list's name and status bar say.
+  - Queued torrents with a download limit of 1, and pausing on a metered network (Windows Settings → Network → set the connection as metered).
   - F5 in the Details dialog's Peers list.
   - The list's name is announced.
   - The Update available dialog and its progress.
@@ -1049,7 +1129,7 @@ Background events go to notifications (when on), Ondine's sounds (when on) and t
 - **Toasts versus Do Not Disturb:** if the "VPN lost" toast is regularly missed, add Refractor back as the setting "Also speak VPN changes through the screen reader", using screen reader backends only.
 - **Leak test:** run `docs/leak-testing.md` across the VPN list before the first release.
 - **Icon:** an Ondine icon for the exe, the window, the tray and the installer; until then, a placeholder.
-- **Release setup:** Azure Artifact Signing, the update keys, `ondine.oire.dev` serving the appcast and installers, the winget manifest (`manifests/`), and the GitHub repository with a description and topics. Releases are built and published locally, as with PlanCake.
+- **Release setup:** Azure Artifact Signing; the real update signing key (made once, backed up outside the repository and the machine, and its public key put in `App.UpdatePublicKey` in place of the development key; losing it strands every installed copy); `ondine.oire.dev` serving the appcast and installers, the winget manifest (`manifests/`), and the GitHub repository with a description and topics. Releases are built and published locally, as with PlanCake.
 - **v2: incoming connections:**
   - UPnP and NAT-PMP when the kill switch is off. That means rebuilding the engine whenever the switch is toggled, because factories are fixed when the engine is built.
   - VPN-provider port forwarding while protected: Proton VPN's NAT-PMP through the tunnel, and AirVPN's forwarded ports, reported through `ReportedListenEndPoints`.
