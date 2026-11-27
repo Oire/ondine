@@ -1,3 +1,4 @@
+using Oire.Ondine.Engine;
 using Oire.Ondine.Ui;
 using Serilog;
 using Serilog.Formatting.Compact;
@@ -42,6 +43,9 @@ internal static class Program {
             Log.Error(e.Exception, "Unhandled exception on the GUI thread");
             e.Handled = true;
         };
+
+        // Engine/ doesn't reference wxKit, so its few interface strings are looked up through this.
+        EngineText.UseTranslator(Gettext._);
 
         try {
             Log.Information(

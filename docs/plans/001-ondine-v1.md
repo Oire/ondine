@@ -362,14 +362,14 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - Create: `tests/Ondine.Tests/Engine/TorrentServiceTests.cs`, `tests/Ondine.Tests/Engine/StatusMapperTests.cs`, `tests/Ondine.Tests/Engine/DiskSpaceCheckerTests.cs`
 
 #### Steps
-- [ ] Define the records `Ui/` will see; nothing outside `Engine/` touches MonoTorrent types:
+- [x] Define the records `Ui/` will see; nothing outside `Engine/` touches MonoTorrent types:
   - `TorrentInfo`: Id (info hash as hex), Name, Status, Progress, Size, DownloadRate, UploadRate, SeedsConnected, SeedsTotal, PeersConnected, PeersTotal, TimeLeft, Ratio, SavePath, ErrorText.
   - `TorrentStatus`: FetchingDetails, Checking, Queued, Downloading, Seeding, Paused, PausedMetered, BlockedByVpn, Error. Queued and PausedMetered are used from Task 8.
   - `AddResult`: an `AddOutcome` (Added, AlreadyPresent, Invalid, NotEnoughSpace) with the Id, or a reason; for NotEnoughSpace, the bytes needed and the bytes free.
   - `TorrentFileInfo`: the torrent's name, info hash, and its files (`TorrentFileEntry`: index, path relative to the torrent's folder, size).
-- [ ] Write `TorrentService` over a `ClientEngine` created by `EngineBuilder`, implementing `ITorrentService` (everything `Ui/` calls, and the events):
+- [x] Write `TorrentService` over a `ClientEngine` created by `EngineBuilder`, implementing `ITorrentService` (everything `Ui/` calls, and the events):
   - Adding:
-    - `ReadTorrentFileAsync(path)` returns a `TorrentFileInfo` without adding anything.
+    - `ReadTorrentFileAsync(path)` returns a `TorrentFileInfo` without adding anything. A file that can't be read gives a `TorrentFileInfo` whose `Reason` says why (`IsValid` false).
     - `AddMagnetAsync(string uri, string folder)`.
     - `AddTorrentFileAsync(string path, string folder, IReadOnlySet<int>? skippedFiles = null)` gives skipped files `Priority.DoNotDownload`.
     - Duplicates are detected by info hash.
@@ -380,27 +380,29 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
     - `TorrentAdded`.
     - `TorrentFinished`, only when `OldState == Downloading` and `NewState == Seeding`, so a restored complete torrent going Hashing → Seeding at startup stays silent.
     - `TorrentFailed`.
-- [ ] Write `StatusMapper`, following the status mapping in Technical details. ETA = remaining bytes divided by the download rate, unknown when the rate is 0. The ratio uses the cumulative byte counts Task 5 adds; until then, this session's.
-- [ ] Handle errors per torrent:
+  - **Interface strings in `Engine/`** (found in Task 4): `Engine/` can't reference wxKit, so its few user-facing strings (add refusals, error texts, the sizes in them) go through `EngineText._`, which `Program` points at wxKit's `Gettext._` at startup (`EngineText.UseTranslator`). wxKit's extractor finds calls named `_`, so these strings reach the catalogs too. `EngineText.Size` writes 1024-based sizes; `Ui/Formatting` (Task 11) can reuse it.
+  - The free space comes from `DriveFreeSpaceSource` (`DriveInfo.AvailableFreeSpace`); a drive Windows doesn't report on lets the torrent in. A shortage is a `DiskSpaceShortage` (bytes needed, bytes free, drive) whose `Describe()` is the error text.
+- [x] Write `StatusMapper`, following the status mapping in Technical details. ETA = remaining bytes divided by the download rate, unknown when the rate is 0. The ratio uses the cumulative byte counts Task 5 adds; until then, this session's.
+- [x] Handle errors per torrent:
   - A write failure (disk full, missing folder) stops only that torrent, with the reason in `ErrorText`.
   - An invalid magnet link or a broken `.torrent` returns `AddResult` with `Invalid` and a reason, never an exception. `ReadTorrentFileAsync` reports a broken file the same way.
-- [ ] Reserve disk space, when `EngineOptions.ReserveDiskSpace` is on (the setting "Reserve disk space when adding", on by default):
+- [x] Reserve disk space, when `EngineOptions.ReserveDiskSpace` is on (the setting "Reserve disk space when adding", on by default):
   - `EngineBuilder` sets `FileCreationOptions.PreferPreallocation`, so files take their full size on disk as soon as they're created; off, `PreferSparse`.
   - `DiskSpaceChecker` compares the bytes still to download (the files not skipped, minus what's already on disk) with the free space of the target folder's drive, read through `IFreeSpaceSource` (`DriveInfo.AvailableFreeSpace` in the app, a fake in tests).
   - A `.torrent` that doesn't fit is refused: `AddResult` with `NotEnoughSpace`, the bytes needed and the bytes free, and nothing is added.
   - A magnet link is checked when its metadata arrives (Metadata → any other state). If it doesn't fit, the torrent is stopped with the error "Not enough disk space: needs 18 GB, 7 GB free on D:", which raises `TorrentFailed`. MonoTorrent can't be put into its own Error state from outside, so this is Ondine's own `noSpace` hold with its error text, persisted in Task 5, so a restart doesn't start it again.
   - Every torrent whose metadata is known is also checked when it starts and when it's resumed, so one restored from the cache can't fill the disk; resuming one held for space checks again and is refused with the same message if it still doesn't fit.
   - Torrents added together are checked against the free space left after the ones before them.
-- [ ] tests for `StatusMapper`:
+- [x] tests for `StatusMapper`:
   - Walk `Enum.GetValues<TorrentState>()` and assert every value is mapped, so a state added by a MonoTorrent update fails the test.
   - ETA and ratio with a zero rate, a finished torrent, and a zero size.
-- [ ] tests for `TorrentService`:
+- [x] tests for `TorrentService`:
   - Duplicate detection.
   - `ReadTorrentFileAsync` lists the files, and skipped files get `DoNotDownload`.
   - `TorrentFinished` fires on Downloading → Seeding, but not on Hashing → Seeding.
   - Invalid magnet links, broken files and a missing folder.
-- [ ] tests for `DiskSpaceChecker` and the space rules: a torrent that fits, one that doesn't, skipped files left out of the count, two torrents that fit alone but not together, a magnet link stopped when its metadata shows it doesn't fit, the check on resume, and nothing checked with the setting off. `EngineBuilder` sets `PreferPreallocation` only with the setting on.
-- [ ] tests for `ApplyOptionsAsync`: a port change while bound keeps the bound address in the listen endpoints; while Blocked there are still none; the reserve-disk-space flag reaches `DiskSpaceChecker`.
+- [x] tests for `DiskSpaceChecker` and the space rules: a torrent that fits, one that doesn't, skipped files left out of the count, two torrents that fit alone but not together, a magnet link stopped when its metadata shows it doesn't fit, the check on resume, and nothing checked with the setting off. `EngineBuilder` sets `PreferPreallocation` only with the setting on.
+- [x] tests for `ApplyOptionsAsync`: a port change while bound keeps the bound address in the listen endpoints; while Blocked there are still none; the reserve-disk-space flag reaches `DiskSpaceChecker`.
 
 ### Task 5: Persist torrents, keep totals, enforce the seeding goal, and prove a real download
 

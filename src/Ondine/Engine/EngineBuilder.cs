@@ -4,6 +4,7 @@ using MonoTorrent;
 using MonoTorrent.Client;
 using MonoTorrent.Connections.Peer;
 using MonoTorrent.Connections.Tracker;
+using MonoTorrent.PieceWriter;
 using MonoTorrent.Trackers;
 using Oire.Ondine.Engine.Binding;
 using App = Oire.Ondine.Utils.Constants.App;
@@ -54,6 +55,11 @@ internal sealed class EngineBuilder: IDisposable {
             MaximumConnections = options.MaximumConnections,
             MaximumDownloadRate = options.MaximumDownloadRate,
             MaximumUploadRate = options.MaximumUploadRate,
+            // Reserving disk space means each file takes its full size as soon as it's created, so a
+            // torrent that fit when it was checked can't run out of space halfway.
+            FileCreationMode = options.ReserveDiskSpace
+                ? FileCreationOptions.PreferPreallocation
+                : FileCreationOptions.PreferSparse,
         };
 
         return Finish(builder, options);
