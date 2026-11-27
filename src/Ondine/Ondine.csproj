@@ -1,0 +1,78 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- The Windows TFM brings the WinRT Windows.Networking.Connectivity API that reports
+         metered connections. Windows x64 only in v1. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <!-- Native AOT is unverified for MonoTorrent, so Ondine runs on the regular runtime. -->
+    <PublishAot>false</PublishAot>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ondine</AssemblyName>
+    <RootNamespace>Oire.Ondine</RootNamespace>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <!-- Trims the satellite assemblies NuGet packages ship for languages Ondine does not serve.
+         Interface strings come from gettext catalogs under locale/, not from .resx; this lists
+         the languages Ondine ships a catalog for. -->
+    <SatelliteResourceLanguages>en;ru;uk;fr;he;de</SatelliteResourceLanguages>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- MSBuild warnings too: wxKit reports catalog problems (WXKIT1001-1005: accelerators and
+         shortcuts lost or added in a translation) and a missing msgfmt as MSBuild warnings, and
+         either must fail the build rather than ship a broken or English-only interface. -->
+    <MSBuildTreatWarningsAsErrors>true</MSBuildTreatWarningsAsErrors>
+    <!-- NuGet security advisories stay visible warnings, so an advisory on a dependency of the
+         alpha MonoTorrent pin does not block the build. -->
+    <WarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    <MSBuildWarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</MSBuildWarningsNotAsErrors>
+    <Product>Ondine</Product>
+    <!-- The FileDescription of the exe, which Task Manager, "Open with" and SmartScreen show;
+         without it they show the assembly name, ondine. -->
+    <AssemblyTitle>Ondine</AssemblyTitle>
+    <Description>An accessible BitTorrent client with a VPN kill switch</Description>
+    <Company>Oire Software</Company>
+    <Copyright>Copyright © 2026 Oire Software.</Copyright>
+    <!-- Version numbers come from GitVersion (see GitVersion.yml), never from a literal here.
+         The +sha suffix would otherwise end up in the informational version and in the About
+         box; GitVersion already encodes the commit distance in the fourth field. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <DebugSymbols>true</DebugSymbols>
+    <!-- Portable, not full: coverlet reads only portable PDBs. -->
+    <DebugType>portable</DebugType>
+    <Optimize>false</Optimize>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugSymbols>false</DebugSymbols>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The test project reaches into internal helpers (App.DataFolderFor and the like) so it
+         can point file paths at a temporary folder instead of the developer's %APPDATA%. -->
+    <InternalsVisibleTo Include="Ondine.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="GitVersion.MsBuild" Version="6.8.2">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="11.0.100" PrivateAssets="all" />
+    <!-- Both pins are exact on purpose: moving either is a deliberate change. MonoTorrent's
+         alpha targets net8.0, and the source to read is its tag release-v3.9.0-alpha-0000. -->
+    <PackageReference Include="MonoTorrent" Version="3.9.0-alpha.unstable.rev0000" />
+    <PackageReference Include="Serilog" Version="4.4.0" />
+    <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <PackageReference Include="WxKit" Version="0.1.1" />
+  </ItemGroup>
+
+</Project>

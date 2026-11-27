@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Ondine/Ondine.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/solution items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path="global.json" />
+    <File Path="GitVersion.yml" />
+    <File Path="README.md" />
+  </Folder>
+</Solution>

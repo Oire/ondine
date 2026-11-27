@@ -237,13 +237,13 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - Create: `src/Ondine/Utils/Constants/App.cs`, `src/Ondine/Utils/Constants/ExitCode.cs`, `src/Ondine/Utils/Constants/Logging.cs`
 
 #### Steps
-- [ ] Copy the UI-neutral files from PlanCake:
+- [x] Copy the UI-neutral files from PlanCake:
   - `.editorconfig`: drop the `[*.Designer.cs]` section and the `[*.{bat,cmd}]` CRLF section; keep 4-space indentation and `end_of_line = lf`.
   - `.gitattributes`: `* text=auto eol=lf` for everything, with no CRLF exception. PlanCake keeps `.bat` and `.cmd` files CRLF because cmd.exe misreads LF batch files, and Ondine has no batch files (Task 19 drops PlanCake's `build-installer.bat` wrapper). Keep the binary entries.
   - `.gitignore`, `GitVersion.yml`, `.github/dependabot.yml`, `.github/release.yml`.
   - `global.json`: PlanCake's SDK pin plus `"test": { "runner": "Microsoft.Testing.Platform" }`.
   - `LICENSE`: Apache 2.0, copyright Oire Software.
-- [ ] Create `src/Ondine/Ondine.csproj` (`WinExe`, `net10.0-windows10.0.19041.0`, `RuntimeIdentifier` `win-x64`, `RootNamespace` `Oire.Ondine`, `AssemblyName` `ondine`):
+- [x] Create `src/Ondine/Ondine.csproj` (`WinExe`, `net10.0-windows10.0.19041.0`, `RuntimeIdentifier` `win-x64`, `RootNamespace` `Oire.Ondine`, `AssemblyName` `ondine`):
   - `Nullable`, `ImplicitUsings`, `TreatWarningsAsErrors`, and `MSBuildTreatWarningsAsErrors` so wxKit's catalog warnings fail the build.
   - `WarningsNotAsErrors` and `MSBuildWarningsNotAsErrors` both `NU1901;NU1902;NU1903;NU1904`, so NuGet security advisories stay warnings. Check it: add a package version with a known advisory to a scratch copy of the project, build, and confirm the build passes with a warning; then remove it.
   - GitVersion.MsBuild with `IncludeSourceRevisionInInformationalVersion=false`.
@@ -251,7 +251,7 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - Packages: `WxKit` pinned to the released NuGet `0.1.1` (master only adds documentation since), `MonoTorrent` pinned to `3.9.0-alpha.unstable.rev0000`, and PlanCake's Serilog packages. Moving either is a deliberate change, never a floating version.
   - `InternalsVisibleTo` `Ondine.Tests`.
   - `PublishAot` false.
-- [ ] Port the constants from PlanCake:
+- [x] Port the constants from PlanCake:
   - **`App.cs`:**
     - `Name = "Ondine"`, used as the gettext domain, the folder and file names.
     - `AppUserModelId = "Oire.Ondine"`.
@@ -259,18 +259,18 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
     - `DataFolder`: `%APPDATA%\Oire\Ondine`, through a pure helper `DataFolderFor(string appData)` that tests can call, and `SettingsFileFor(string appData)` (`<data folder>\settings.json`). There's no portable mode.
     - `AppcastUrl = "https://ondine.oire.dev/appcast.xml"`; the Ed25519 public key comes in Task 20.
   - `ExitCode.cs` and `Logging.cs` (the log file name constants).
-- [ ] Write `Program.cs` following wxKit's template:
+- [x] Write `Program.cs` following wxKit's template:
   - The Serilog setup and the unhandled-exception handlers.
   - `Application.UnhandledException` logged and marked `Handled`.
   - `Application.Run` showing an empty `MainWindow` (a `Frame` titled "Ondine").
   - Translations come in Task 10.
-- [ ] Write `Ondine.slnx` with `/src/`, `/tests/` and solution-item folders.
-- [ ] Write `.github/workflows/dotnet.yml` from PlanCake's. It runs restore, format check and build only; Task 2 adds the test step, and Task 10 adds the pinned gettext download and the catalog check.
-- [ ] Write the first documents:
+- [x] Write `Ondine.slnx` with `/src/`, `/tests/` and solution-item folders.
+- [x] Write `.github/workflows/dotnet.yml` from PlanCake's. It runs restore, format check and build only; Task 2 adds the test step, and Task 10 adds the pinned gettext download and the catalog check.
+- [x] Write the first documents:
   - `README.md`: what Ondine is, building from source, license.
   - `CHANGELOG.md`: Keep a Changelog, with an Unreleased section.
   - `CLAUDE.md`: adapted from PlanCake's, with the accessibility, localization, threading, layering, one-type-per-file, naming, layout and public-repository rules from this plan's Context and Development approach. It stays under about 40,000 characters: when it grows past that, each area's details move to `docs/architecture/<area>.md`, and `CLAUDE.md` keeps a list of those files with one line each, saying to read an area's file before working on it.
-- [ ] `dotnet build Ondine.slnx` and the format check succeed, and the window opens and closes cleanly by hand.
+- [x] `dotnet build Ondine.slnx` and the format check succeed, and the window opens and closes cleanly by hand.
 
 ### Task 2: Set up the test project with wxKit's GUI-thread harness
 
