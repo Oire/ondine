@@ -179,7 +179,9 @@ run `dotnet format Ondine.slnx` before pushing.
   floating version. When moving MonoTorrent, check the settings API, `DhtEndPoint`, the copy of
   its UDP tracker connection in `Engine/Binding`, and the binding tests. `TorrentService.StopLockedAsync`
   works around two MonoTorrent stop races (a busy fast-resume file, and a finishing start that undoes a
-  stop); see whether a new version still has them.
+  stop); see whether a new version still has them. `Engine/FileCreatingPieceWriter` works around
+  `DiskWriter`'s race when it makes a sparse file, and does the preallocation itself, because `DiskWriter`
+  makes every data file sparse; check a new version for both.
 - Native AOT is off (`PublishAot` false): it's unverified for MonoTorrent.
 
 ## Structure

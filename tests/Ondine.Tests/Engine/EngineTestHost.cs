@@ -107,6 +107,13 @@ internal sealed class EngineTestHost: IAsyncDisposable {
         return service;
     }
 
+    /// <summary>The builder <paramref name="service"/>'s engine was built with.</summary>
+    public EngineBuilder BuilderOf(TorrentService service) {
+        lock (_created) {
+            return _created.Single(pair => pair.Service == service).Builder;
+        }
+    }
+
     /// <summary>Ends a service before the test does, as quitting Ondine would.</summary>
     public async Task ShutDownAsync(TorrentService service) {
         (EngineBuilder Builder, TorrentService Service) created;

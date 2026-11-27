@@ -1,3 +1,4 @@
+using Microsoft.Win32.SafeHandles;
 using MonoTorrent;
 using MonoTorrent.PieceWriter;
 using ReusableTasks;
@@ -5,7 +6,8 @@ using ReusableTasks;
 namespace Oire.Ondine.Engine;
 
 /// <summary>
-/// MonoTorrent's <see cref="DiskWriter"/>, with each file created once, before anything is written to it.
+/// MonoTorrent's <see cref="DiskWriter"/>, with each file created once, before anything is written to it, and
+/// given its full size on disk when space is to be reserved.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -16,12 +18,27 @@ namespace Oire.Ondine.Engine;
 /// torrent finishes and seeds with a block of zeros in a file.
 /// </para>
 /// <para>
-/// Here every write to a file waits for one creation of it (<see cref="DiskWriter.CreateAsync"/>, which makes
-/// the same sparse file and marks it as zeros), so no write ever runs while a file is being made. The creation
-/// is forgotten when the file is closed or moved, so a file deleted meanwhile is made again.
+/// Here every write to a file waits for one creation of it, so no write ever runs while a file is being made.
+/// The creation is forgotten when the file is closed or moved, so a file deleted meanwhile is made again, and
+/// when it failed, so the next write tries again.
+/// </para>
+/// <para>
+/// <see cref="DiskWriter"/> always makes a data file sparse: the engine's <see cref="FileCreationOptions"/> only
+/// reach files of zero length. So when <paramref name="preallocate"/> says so, asked as each file is created, the
+/// file is made here instead: a normal file whose length is set to its full size, which makes the file system
+/// allocate all of it at once. <see cref="DiskWriter"/> then finds the file there and opens it as it is. A file
+/// that doesn't fit fails the write with the file system's error, and is deleted. Otherwise the file is made by
+/// <see cref="DiskWriter.CreateAsync"/>, sparse and marked as zeros. A file that's already there is left alone.
+/// </para>
+/// <para>
+/// Windows writes the zeros of a preallocated file lazily: a write that lands past what was written so far first
+/// fills the gap, so the first write far into a big file takes longer.
 /// </para>
 /// </remarks>
-internal sealed class FileCreatingPieceWriter(IPieceWriter inner): IPieceWriter {
+/// <param name="inner">MonoTorrent's disk writer.</param>
+/// <param name="preallocate">Whether a file created now gets its full size on disk.</param>
+internal sealed class FileCreatingPieceWriter(IPieceWriter inner, Func<bool> preallocate): IPieceWriter {
+    private readonly Func<bool> _preallocate = preallocate ?? throw new ArgumentNullException(nameof(preallocate));
     private readonly Lock _lock = new();
     private readonly Dictionary<string, Task> _creations = new(StringComparer.OrdinalIgnoreCase);
 
@@ -68,8 +85,8 @@ internal sealed class FileCreatingPieceWriter(IPieceWriter inner): IPieceWriter 
     /// <summary>The one creation of <paramref name="file"/>, started by the first write to it.</summary>
     private Task CreationOf(ITorrentManagerFile file) {
         lock (_lock) {
-            if (!_creations.TryGetValue(file.FullPath, out var creation)) {
-                creation = CreateQuietlyAsync(file);
+            if (!_creations.TryGetValue(file.FullPath, out var creation) || creation.IsFaulted) {
+                creation = MakeAsync(file);
                 _creations[file.FullPath] = creation;
             }
 
@@ -77,15 +94,66 @@ internal sealed class FileCreatingPieceWriter(IPieceWriter inner): IPieceWriter 
         }
     }
 
+    /// <summary>Creates <paramref name="file"/> when it's missing, preallocated or sparse as asked now.</summary>
+    private async Task MakeAsync(ITorrentManagerFile file) {
+        if (_preallocate()) {
+            await Task.Run(() => Preallocate(file));
+        } else {
+            await CreateSparseQuietlyAsync(file);
+        }
+    }
+
     /// <summary>
-    /// Creates <paramref name="file"/> when it's missing. A file that can't be made isn't an error here: the write
-    /// that follows fails on it and reports why, and the torrent stops with that error.
+    /// Creates <paramref name="file"/> sparse when it's missing. A file that can't be made isn't an error here:
+    /// the write that follows fails on it and reports why, and the torrent stops with that error.
     /// </summary>
-    private async Task CreateQuietlyAsync(ITorrentManagerFile file) {
+    private async Task CreateSparseQuietlyAsync(ITorrentManagerFile file) {
         try {
             await inner.CreateAsync(file, FileCreationOptions.PreferSparse);
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
             // The write reports it.
+        }
+    }
+
+    /// <summary>
+    /// Creates <paramref name="file"/> at its full size when it's missing. The length of a normal file is
+    /// allocated as it's set, so a disk without the room fails here, and the half-made file is deleted.
+    /// </summary>
+    private static void Preallocate(ITorrentManagerFile file) {
+        var path = file.FullPath;
+
+        if (File.Exists(path)) {
+            return;
+        }
+
+        if (Path.GetDirectoryName(path) is { Length: > 0 } parent) {
+            Directory.CreateDirectory(parent);
+        }
+
+        SafeFileHandle handle;
+
+        try {
+            handle = File.OpenHandle(path, FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+        } catch (IOException) when (File.Exists(path)) {
+            // Made meanwhile by someone else: it's left alone like any file already there.
+            return;
+        }
+
+        try {
+            using (handle) {
+                RandomAccess.SetLength(handle, file.Length);
+            }
+        } catch {
+            DeleteQuietly(path);
+            throw;
+        }
+    }
+
+    private static void DeleteQuietly(string path) {
+        try {
+            File.Delete(path);
+        } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+            // The write's error says what went wrong; a file left behind is used as it is, unreserved.
         }
     }
 

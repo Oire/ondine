@@ -61,6 +61,8 @@ public sealed class LoopbackDownloadTests: IAsyncLifetime {
             foreach (var file in new[] { "one.bin", Path.Combine("sub", "two.bin") }) {
                 (await File.ReadAllBytesAsync(Path.Combine(leeched, file), timeout.Token))
                     .Should().Equal(await File.ReadAllBytesAsync(Path.Combine(torrent.DataFolder, file), timeout.Token), file);
+                FileAllocation.IsSparse(Path.Combine(leeched, file))
+                    .Should().BeFalse($"{file} was preallocated: reserving disk space is on by default");
             }
 
             var seeding = await EngineTestHost.WaitForAsync(

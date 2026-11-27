@@ -507,7 +507,7 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
 
         result.Outcome.Should().Be(AddOutcome.Added);
         _host.FreeSpace.Asked.Should().BeEmpty();
-        service.EngineSettings.FileCreationOptions.Should().Be(MonoTorrent.PieceWriter.FileCreationOptions.PreferSparse);
+        _host.BuilderOf(service).PreallocateFiles.Should().BeFalse();
     }
 
     [Fact]
@@ -542,12 +542,41 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
         await service.ApplyOptionsAsync(TestOptions with { ReserveDiskSpace = false });
 
         service.DiskSpace.Enabled.Should().BeFalse();
-        service.EngineSettings.FileCreationOptions.Should().Be(MonoTorrent.PieceWriter.FileCreationOptions.PreferSparse);
 
         await service.ApplyOptionsAsync(TestOptions);
 
         service.DiskSpace.Enabled.Should().BeTrue();
-        service.EngineSettings.FileCreationOptions.Should().Be(MonoTorrent.PieceWriter.FileCreationOptions.PreferPreallocation);
+    }
+
+    [Fact]
+    public async Task ApplyOptions_TheReserveDiskSpaceFlagDecidesHowTheNextFileIsCreated() {
+        // A writer from the factories the service's engine was built with, as the engine makes its own.
+        var service = CreateService();
+        using var writer = _host.BuilderOf(service).CreateFactories().CreatePieceWriter(maxOpenFiles: 10);
+        using var disk = new DiskThread();
+        const long length = 4L * 1024 * 1024;
+
+        async Task<string> CreateAsync(string name) {
+            var file = new FakeTorrentFile(Path.Combine(_host.Downloads, name), length);
+            await disk.RunAsync(async () => {
+                await writer.WriteAsync(file, 0, new byte[16 * 1024]);
+                await writer.CloseAsync(file);
+            });
+            return file.FullPath;
+        }
+
+        var reserved = await CreateAsync("reserved.bin");
+        await service.ApplyOptionsAsync(TestOptions with { ReserveDiskSpace = false });
+        var sparse = await CreateAsync("sparse.bin");
+        await service.ApplyOptionsAsync(TestOptions);
+        var reservedAgain = await CreateAsync("reserved-again.bin");
+
+        FileAllocation.IsSparse(reserved).Should().BeFalse();
+        FileAllocation.AllocatedSize(reserved).Should().BeGreaterThanOrEqualTo(length);
+        FileAllocation.IsSparse(sparse).Should().BeTrue();
+        FileAllocation.AllocatedSize(sparse).Should().BeLessThan(length);
+        FileAllocation.IsSparse(reservedAgain).Should().BeFalse();
+        FileAllocation.AllocatedSize(reservedAgain).Should().BeGreaterThanOrEqualTo(length);
     }
 
     private TorrentService CreateService(EngineOptions? options = null) => _host.CreateService(options);

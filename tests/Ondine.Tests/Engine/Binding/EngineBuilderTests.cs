@@ -194,6 +194,22 @@ public sealed class EngineBuilderTests: IDisposable {
         writer.MaximumOpenFiles.Should().Be(10);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Build_PreallocatesFilesOnlyWithReserveDiskSpaceOn(bool reserve) {
+        var builder = Builder(BindAddress.CreateFor(killSwitchEnabled: true));
+        builder.PreallocateFiles = !reserve;
+
+        using var engine = builder.Build(Options with { ReserveDiskSpace = reserve });
+
+        builder.PreallocateFiles.Should().Be(reserve);
+        engine.Settings.FileCreationOptions.Should().Be(
+            MonoTorrent.PieceWriter.FileCreationOptions.PreferSparse,
+            "MonoTorrent's own option only reaches zero-length files, so it's left at its default"
+        );
+    }
+
     [Fact]
     public void ToListenSettings_FollowsARebindAndKeepsTheOtherSettings() {
         var bindAddress = BindAddress.CreateFor(killSwitchEnabled: true);

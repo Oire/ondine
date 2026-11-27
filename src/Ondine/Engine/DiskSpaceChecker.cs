@@ -2,8 +2,8 @@ namespace Oire.Ondine.Engine;
 
 /// <summary>
 /// Decides whether a torrent's files fit in the free space of their drive, when "Reserve disk space when
-/// adding" is on. Files take their full size as soon as they're created then, so a torrent that doesn't
-/// fit would fill the disk.
+/// adding" is on. Files take their full size as soon as they're created then (see
+/// <see cref="FileCreatingPieceWriter"/>), so a torrent that doesn't fit would fill the disk.
 /// </summary>
 /// <remarks>Thread-safe: the only state is the on/off flag.</remarks>
 internal sealed class DiskSpaceChecker {

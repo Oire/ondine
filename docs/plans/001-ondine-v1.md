@@ -152,7 +152,7 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - `ListenEndPoints` (an `IDictionary<string, IPEndPoint>` keyed `"ipv4"`/`"ipv6"`) for the TCP listener; leave out `"ipv6"` when there's no IPv6.
   - `DhtEndPoint` for DHT (null turns DHT off).
   - `AllowPortForwarding` and `AllowLocalPeerDiscovery`.
-  - `FileCreationOptions`: `PreferSparse` (the default) or `PreferPreallocation`, which reserves each file's full size when it's created.
+  - `FileCreationOptions`: `PreferSparse` (the default) or `PreferPreallocation`, which reserves each file's full size when it's created. In this build it only reaches zero-length files; see Task 4's as-built note on reserving disk space.
   - `ClientEngine.UpdateSettingsAsync` rebinds the listeners and leaves running torrents alone.
 - **Factories:** `Factories` is immutable and fixed when the `ClientEngine` is built; each `WithXxx` returns a modified copy. Anything that depends on the current address has to be decided **at call time**, inside the creator, never when the engine is built.
   - **Outgoing peers:** `WithPeerConnectionCreator("ipv4", uri => new SocketPeerConnection(uri, boundConnector))`, and the same for `"ipv6"`, where the connector implements `ISocketConnector`. `WithSocketConnectorCreator` does **not** affect peer connections.
@@ -388,6 +388,7 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - An invalid magnet link or a broken `.torrent` returns `AddResult` with `Invalid` and a reason, never an exception. `ReadTorrentFileAsync` reports a broken file the same way.
 - [x] Reserve disk space, when `EngineOptions.ReserveDiskSpace` is on (the setting "Reserve disk space when adding", on by default):
   - `EngineBuilder` sets `FileCreationOptions.PreferPreallocation`, so files take their full size on disk as soon as they're created; off, `PreferSparse`.
+  - As built: `FileCreationOptions` only reaches zero-length files in this MonoTorrent build, because `DiskWriter` makes every data file sparse, so Ondine leaves it at its default and preallocates itself. `FileCreatingPieceWriter`, which wraps `DiskWriter` and creates each file once before the first write to it, reads `EngineBuilder.PreallocateFiles` as it creates each file. On, it makes a normal file and sets its length to the full size, which allocates all of it; `DiskWriter` then finds the file and opens it as it is. A file that doesn't fit fails the write with the file system's error and is deleted. Off, `DiskWriter.CreateAsync` makes it sparse. `Build` sets the flag from `ReserveDiskSpace` and `ApplyOptionsAsync` changes it, so a change applies to the next file created. A file already on disk (a resumed download) is left as it is.
   - `DiskSpaceChecker` compares the bytes still to download (the files not skipped, minus what's already on disk) with the free space of the target folder's drive, read through `IFreeSpaceSource` (`DriveInfo.AvailableFreeSpace` in the app, a fake in tests).
   - A `.torrent` that doesn't fit is refused: `AddResult` with `NotEnoughSpace`, the bytes needed and the bytes free, and nothing is added.
   - A magnet link is checked when its metadata arrives (Metadata → any other state). If it doesn't fit, the torrent is stopped with the error "Not enough disk space: needs 18 GB, 7 GB free on D:", which raises `TorrentFailed`. MonoTorrent can't be put into its own Error state from outside, so this is Ondine's own `noSpace` hold with its error text, persisted in Task 5, so a restart doesn't start it again.
@@ -402,6 +403,7 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - `TorrentFinished` fires on Downloading → Seeding, but not on Hashing → Seeding.
   - Invalid magnet links, broken files and a missing folder.
 - [x] tests for `DiskSpaceChecker` and the space rules: a torrent that fits, one that doesn't, skipped files left out of the count, two torrents that fit alone but not together, a magnet link stopped when its metadata shows it doesn't fit, the check on resume, and nothing checked with the setting off. `EngineBuilder` sets `PreferPreallocation` only with the setting on.
+  - As built: `EngineBuilder.Build` sets `PreallocateFiles` only with the setting on; `FileCreatingPieceWriterTests` show a new file fully allocated with it on, sparse with it off, the choice read as each file is created, a file already there left alone, and a file that doesn't fit failing the write. `TorrentServiceTests` show `ApplyOptionsAsync` deciding how the next file is created, and the loopback download checks its files aren't sparse.
 - [x] tests for `ApplyOptionsAsync`: a port change while bound keeps the bound address in the listen endpoints; while Blocked there are still none; the reserve-disk-space flag reaches `DiskSpaceChecker`.
 
 ### Task 5: Persist torrents, keep totals, enforce the seeding goal, and prove a real download

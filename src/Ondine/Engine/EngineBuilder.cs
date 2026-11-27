@@ -27,6 +27,7 @@ internal sealed class EngineBuilder: IDisposable {
 
     private readonly string _cacheDirectory;
     private readonly string _userAgent;
+    private volatile bool _preallocateFiles;
 
     /// <param name="bindAddress">The address every socket binds to; the kill switch changes it.</param>
     /// <param name="cacheDirectory">Where MonoTorrent keeps metadata, fast-resume data and the DHT cache.</param>
@@ -44,8 +45,31 @@ internal sealed class EngineBuilder: IDisposable {
     /// <summary>The HTTP handlers behind every tracker and web seed request.</summary>
     public HttpHandlerHolder HttpHandlers { get; }
 
-    /// <summary>A new engine with <see cref="CreateSettings"/> and <see cref="CreateFactories"/>.</summary>
-    public ClientEngine Build(EngineOptions options) => new(CreateSettings(options), CreateFactories());
+    /// <summary>
+    /// Whether each data file the engine creates from now on takes its full size on disk at once, as
+    /// "Reserve disk space when adding" asks, so a torrent that fit when it was checked can't run out of space
+    /// halfway. Off, files are sparse and grow as they're written. The piece writer reads it as it creates each
+    /// file, so a change applies to the next file without rebuilding the engine.
+    /// </summary>
+    /// <remarks>
+    /// MonoTorrent's own <see cref="EngineSettings.FileCreationOptions"/> isn't used: in this build it only
+    /// reaches files of zero length, and <see cref="DiskWriter"/> makes every other file sparse.
+    /// <see cref="FileCreatingPieceWriter"/> does the preallocation.
+    /// </remarks>
+    public bool PreallocateFiles {
+        get => _preallocateFiles;
+        set => _preallocateFiles = value;
+    }
+
+    /// <summary>
+    /// A new engine with <see cref="CreateSettings"/> and <see cref="CreateFactories"/>, preallocating files as
+    /// <see cref="EngineOptions.ReserveDiskSpace"/> says.
+    /// </summary>
+    public ClientEngine Build(EngineOptions options) {
+        ArgumentNullException.ThrowIfNull(options);
+        PreallocateFiles = options.ReserveDiskSpace;
+        return new ClientEngine(CreateSettings(options), CreateFactories());
+    }
 
     /// <summary>The engine settings for <paramref name="options"/> and the current bind address.</summary>
     public EngineSettings CreateSettings(EngineOptions options) {
@@ -55,11 +79,6 @@ internal sealed class EngineBuilder: IDisposable {
             MaximumConnections = options.MaximumConnections,
             MaximumDownloadRate = options.MaximumDownloadRate,
             MaximumUploadRate = options.MaximumUploadRate,
-            // Reserving disk space means each file takes its full size as soon as it's created, so a
-            // torrent that fit when it was checked can't run out of space halfway.
-            FileCreationMode = options.ReserveDiskSpace
-                ? FileCreationOptions.PreferPreallocation
-                : FileCreationOptions.PreferSparse,
         };
 
         return Finish(builder, options);
@@ -80,7 +99,8 @@ internal sealed class EngineBuilder: IDisposable {
     /// <summary>
     /// MonoTorrent's default factories, with every socket creator replaced by one that binds to
     /// <see cref="BindAddress"/>, port forwarding and local peer discovery replaced by no-ops, and the disk
-    /// writer in a <see cref="FileCreatingPieceWriter"/>, which keeps a file being made from wiping a write to it.
+    /// writer in a <see cref="FileCreatingPieceWriter"/>, which keeps a file being made from wiping a write to it
+    /// and preallocates the file while <see cref="PreallocateFiles"/> is on.
     /// </summary>
     public Factories CreateFactories() {
         var connector = new BoundSocketConnector(BindAddress);
@@ -95,7 +115,8 @@ internal sealed class EngineBuilder: IDisposable {
             .WithTrackerCreator("http", CreateHttpTracker)
             .WithTrackerCreator("https", CreateHttpTracker)
             .WithTrackerCreator("udp", CreateUdpTracker)
-            .WithPieceWriterCreator(maxOpenFiles => new FileCreatingPieceWriter(new DiskWriter(maxOpenFiles)))
+            .WithPieceWriterCreator(maxOpenFiles =>
+                new FileCreatingPieceWriter(new DiskWriter(maxOpenFiles), () => PreallocateFiles))
             .WithPortForwarderCreator(() => new NullPortForwarder())
             .WithLocalPeerDiscoveryCreator(() => new NullLocalPeerDiscovery());
     }

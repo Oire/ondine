@@ -376,6 +376,8 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
             await _engine.UpdateSettingsAsync(_builder.CreateSettings(options)).ConfigureAwait(false);
             _options = options;
             DiskSpace.Enabled = options.ReserveDiskSpace;
+            // Read as each file is created, so the next file is reserved or sparse as asked now.
+            _builder.PreallocateFiles = options.ReserveDiskSpace;
         } finally {
             _lock.Release();
         }

@@ -1,14 +1,11 @@
 using AwesomeAssertions;
-using MonoTorrent.PieceWriter;
 using Oire.Ondine.Engine;
-using Oire.Ondine.Engine.Binding;
 
 namespace Oire.Ondine.Tests.Engine;
 
 /// <summary>
-/// <see cref="DiskSpaceChecker"/>'s arithmetic and message, and the file creation mode
-/// <see cref="EngineBuilder"/> picks. The rules as torrents are added and resumed are in
-/// <see cref="TorrentServiceTests"/>.
+/// <see cref="DiskSpaceChecker"/>'s arithmetic and message. The rules as torrents are added and resumed are in
+/// <see cref="TorrentServiceTests"/>, and the preallocation in <see cref="FileCreatingPieceWriterTests"/>.
 /// </summary>
 public sealed class DiskSpaceCheckerTests {
     private const long Megabyte = 1024 * 1024;
@@ -117,15 +114,5 @@ public sealed class DiskSpaceCheckerTests {
         } finally {
             EngineText.ResetTranslator();
         }
-    }
-
-    [Theory]
-    [InlineData(true, FileCreationOptions.PreferPreallocation)]
-    [InlineData(false, FileCreationOptions.PreferSparse)]
-    public void EngineBuilder_PreallocatesOnlyWithTheSettingOn(bool reserve, FileCreationOptions expected) {
-        var cache = Path.Combine(Path.GetTempPath(), "OndineTests", Guid.NewGuid().ToString("N"));
-        using var builder = new EngineBuilder(BindAddress.CreateFor(killSwitchEnabled: true), cache);
-
-        builder.CreateSettings(new EngineOptions { ReserveDiskSpace = reserve }).FileCreationOptions.Should().Be(expected);
     }
 }
