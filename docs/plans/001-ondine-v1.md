@@ -568,22 +568,26 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - Create: `src/Ondine/Services/AddRequest.cs`, `src/Ondine/Services/InputParser.cs`, `src/Ondine/Services/SingleInstanceService.cs`, `src/Ondine/Services/AutostartService.cs`, `src/Ondine/Services/IAutostart.cs`
 - Modify: `src/Ondine/Program.cs`
 - Create: `tests/Ondine.Tests/Services/InputParserTests.cs`, `tests/Ondine.Tests/Services/AutostartServiceTests.cs`, `tests/Ondine.Tests/Services/SingleInstanceServiceTests.cs`
+- As built: also `src/Ondine/Services/AddRequestKind.cs` (Magnet, TorrentFile), `ParsedInput.cs` (the requests, the ignored count and `StartMinimized`) and `ArgumentsReceivedEventArgs.cs`; `src/Ondine/Ui/MainWindow.cs` gained `BringToFront()` (restore, show, raise), tested in `MainWindowTests`.
 
 #### Steps
-- [ ] Write `InputParser`, which turns text or a list of paths into add requests:
+- [x] Write `InputParser`, which turns text or a list of paths into add requests:
   - Input: command-line arguments, clipboard text, a clipboard file list, or dropped files.
   - Output: `AddRequest`s (magnet link or `.torrent` path) plus a count of ignored items.
   - Accepts `magnet:?xt=urn:btih:` and `urn:btmh:` links, several links separated by line breaks, and `.torrent` files by extension. Anything else is ignored.
   - Ondine's own switches (`--minimized`) are taken out first and never counted as ignored items.
-- [ ] Write `SingleInstanceService`, around wxKit's `SingleInstance.Claim(App.AppUserModelId, args)`:
+  - As built: `ParseArguments(args, baseFolder)` (magnet links and `.torrent` files, relative paths made full), `ParseText(text)` (magnet links only, one per line; each other non-blank line counts as ignored), `ParsePaths(paths)` (`.torrent` files only) and `IsMagnetLink` (an `xt` or `xt.N` parameter with `urn:btih:` or `urn:btmh:` and a value, percent-encoding allowed). Surrounding spaces and quotes are trimmed. Files aren't checked for existence and duplicates aren't removed; `TorrentService` reports both when they're added.
+- [x] Write `SingleInstanceService`, around wxKit's `SingleInstance.Claim(App.AppUserModelId, args)`:
   - The second copy forwards its arguments and exits with `ExitCode.Success`.
   - The first copy parses forwarded arguments and raises an `ArgumentsReceived` event with the `AddRequest`s; Task 12 wires it to the add flow.
   - It also raises `ActivationRequested`, so the window comes to the front.
   - The first copy's own arguments (Ondine started by opening a `.torrent` while it wasn't running) are kept as `InitialRequests`; Task 12 adds them once the window is shown and the kill switch has made its first check.
-- [ ] Write `AutostartService` (implementing `IAutostart`): the `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` value `Ondine` = `"<exe>" --minimized`, written or removed to match the setting. `--minimized` starts in the tray when close to tray is on, otherwise minimized.
-- [ ] tests for `InputParser`: one magnet link, several links, text with no magnet link, a mixed file list, `.torrent` names in upper case, an empty clipboard, and `--minimized` neither added nor counted.
-- [ ] tests for `SingleInstanceService`: with a unique instance name per test, a second claim forwards its arguments, the first raises `ArgumentsReceived` with the parsed requests and `ActivationRequested`, and the first copy's own arguments land in `InitialRequests`.
-- [ ] tests for `AutostartService`, against a test registry key: write, remove, and an exe path that contains spaces.
+  - As built: `SingleInstanceService.Claim(name, args, currentFolder)` returns null in the second copy. The second copy makes relative paths full before forwarding them, as wxKit asks. The events are raised only after `Listen()`, which `Program` calls in `Application.Run`'s start-up action once the handlers are added; copies started before then wait (wxKit can't post to the GUI thread before `Run`). `ActivationRequested` is raised for every forwarded message except one holding only `--minimized`, so an autostart while Ondine already runs doesn't pop the window up; `ArgumentsReceived` only when there is something to add or report. `Program` claims before it configures logging, so a second copy doesn't open the first copy's log files (a claim that fails is logged and exits with `ExitCode.Error`); for now `ActivationRequested` calls `MainWindow.BringToFront`, and `--minimized` minimizes the window before it's shown (the tray part is Task 15's).
+- [x] Write `AutostartService` (implementing `IAutostart`): the `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` value `Ondine` = `"<exe>" --minimized`, written or removed to match the setting. `--minimized` starts in the tray when close to tray is on, otherwise minimized.
+  - As built: `AutostartService(exePath, keyPath)` for tests, `AutostartService()` for the running copy; `Apply(enabled)` returns false and logs when Windows refuses, and rewrites a value that points at another folder. `Program` calls `Apply(settings.General.StartWithWindows)` at startup, so the entry follows the installed program.
+- [x] tests for `InputParser`: one magnet link, several links, text with no magnet link, a mixed file list, `.torrent` names in upper case, an empty clipboard, and `--minimized` neither added nor counted.
+- [x] tests for `SingleInstanceService`: with a unique instance name per test, a second claim forwards its arguments, the first raises `ArgumentsReceived` with the parsed requests and `ActivationRequested`, and the first copy's own arguments land in `InitialRequests`.
+- [x] tests for `AutostartService`, against a test registry key: write, remove, and an exe path that contains spaces.
 
 ### Task 10: Localization pipeline and language switching
 
@@ -779,6 +783,7 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - The tooltip text comes from `TrayTooltip`, plain logic: "Ondine: <VPN state>, <n> downloading" while the kill switch is on, and "Ondine: <n> downloading" while it's off.
   - A double click shows the window (`MainWindowHost.Current`).
   - **Close to tray** is owned here: when the setting is on, closing the main window hides it to the tray instead of exiting; Exit in the File or tray menu always exits.
+  - Started with `--minimized` (`SingleInstanceService.StartMinimized`, Task 9) and close to tray on, Ondine starts hidden in the tray instead of minimized; Task 9's `Program` only minimizes it.
   - The icon is disposed on exit.
   - `SetCloseToTray(bool)` and `RebuildMenu()` are what Settings calls (Task 16).
 - [ ] tests:

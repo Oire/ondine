@@ -24,7 +24,31 @@ internal static class Program {
     /// The main entry point for the application.
     /// </summary>
     [STAThread]
-    private static int Main() {
+    private static int Main(string[] args) {
+        // First of all: a second copy hands its arguments to the one that runs and exits, without building an
+        // engine, touching torrents.json or opening the log files the first copy writes.
+        SingleInstanceService? instance;
+        try {
+            instance = SingleInstanceService.Claim(App.AppUserModelId, args, Environment.CurrentDirectory);
+        } catch (Exception ex) {
+            ConfigureLogging();
+            Log.Fatal(ex, "App startup: another copy of Ondine is running but couldn't be reached");
+            Log.CloseAndFlush();
+
+            return ExitCode.Error;
+        }
+
+        if (instance is null) {
+            return ExitCode.Success;
+        }
+
+        using (instance) {
+            return Run(instance);
+        }
+    }
+
+    /// <summary>Runs Ondine as the one running copy.</summary>
+    private static int Run(SingleInstanceService instance) {
         ConfigureLogging();
 
         // Exceptions on a background thread or in a dropped Task do not reach the try/catch
@@ -57,6 +81,13 @@ internal static class Program {
             );
 
             var settings = new SettingsService().Load();
+
+            // Keeps the Run entry pointing at this copy, as after Ondine was installed in another folder.
+            new AutostartService().Apply(settings.General.StartWithWindows);
+            if (instance.InitialRequests.Count > 0) {
+                Log.Information("App startup: started with {Count} torrent(s) to add", instance.InitialRequests.Count);
+            }
+
             var storage = new TorrentStorageService(App.DataFolder);
 
             // With the kill switch on, the engine is built blocked: nothing listens or sends until the
@@ -90,7 +121,21 @@ internal static class Program {
             try {
                 exitCode = Application.Run(() => {
                     var mainWindow = new MainWindow();
+                    instance.ActivationRequested += (_, _) => {
+                        if (!mainWindow.IsDestroyed) {
+                            mainWindow.BringToFront();
+                        }
+                    };
+
+                    // Started by the Run entry: minimized before it's shown, so it doesn't flash up first.
+                    if (instance.StartMinimized) {
+                        mainWindow.Iconize();
+                    }
+
                     mainWindow.Show();
+
+                    // Copies started before this point have waited; their arguments arrive now.
+                    instance.Listen();
                 });
             } finally {
                 // Saves the list with this session's totals, so ratio and seeding time survive the restart.

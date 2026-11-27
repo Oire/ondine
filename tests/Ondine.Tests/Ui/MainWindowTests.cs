@@ -37,6 +37,41 @@ public class MainWindowTests {
     });
 
     [Fact]
+    public Task BringToFront_ShowsAndRestoresAMinimizedWindow() => Gui.Run(async () => {
+        var window = new MainWindow();
+        try {
+            window.Iconize();
+            window.Show();
+            window.IsIconized.Should().BeTrue("a copy started with --minimized opens minimized");
+
+            window.BringToFront();
+
+            window.IsShown.Should().BeTrue();
+            window.IsIconized.Should().BeFalse();
+        } finally {
+            window.Destroy();
+        }
+
+        await Gui.WaitUntil(() => window.IsDestroyed);
+    });
+
+    [Fact]
+    public Task BringToFront_ShowsAHiddenWindow() => Gui.Run(async () => {
+        var window = new MainWindow();
+        try {
+            window.IsShown.Should().BeFalse();
+
+            window.BringToFront();
+
+            window.IsShown.Should().BeTrue();
+        } finally {
+            window.Destroy();
+        }
+
+        await Gui.WaitUntil(() => window.IsDestroyed);
+    });
+
+    [Fact]
     public async Task MainWindow_CannotBeBuiltOffTheGuiThread() {
         var building = () => new MainWindow();
 

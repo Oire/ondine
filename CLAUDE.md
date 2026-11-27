@@ -214,6 +214,10 @@ an event handler on the GUI thread) is logged and marked `Handled`, so the event
 Utility classes log and degrade; they don't show dialogs and don't call `Application.Exit`.
 Deciding to stop is `Program`'s job.
 
+The single-instance claim comes first, before logging, settings or the engine: a second copy
+forwards its arguments (paths made full) and exits with `ExitCode.Success`, without touching
+the first copy's files.
+
 ## Versioning
 
 GitVersion owns every version number (`GitVersion.yml`). **Never write a `<Version>` literal

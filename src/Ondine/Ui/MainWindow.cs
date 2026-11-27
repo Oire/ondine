@@ -18,4 +18,17 @@ internal sealed class MainWindow: Frame {
         Size = FromDip(InitialSize);
         Center();
     }
+
+    /// <summary>
+    /// Shows the window, restores it if it's minimized and brings it to the front, as when another copy of Ondine
+    /// was started.
+    /// </summary>
+    public void BringToFront() {
+        if (IsIconized) {
+            Restore();
+        }
+
+        _ = Show();
+        Raise();
+    }
 }
