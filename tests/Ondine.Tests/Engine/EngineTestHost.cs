@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
+using MonoTorrent;
+using MonoTorrent.Client;
 using Oire.Ondine.Engine;
 using Oire.Ondine.Engine.Binding;
 
@@ -169,6 +171,60 @@ internal sealed class EngineTestHost: IAsyncDisposable {
         } catch (OperationCanceledException) {
             throw new TimeoutException($"The fast-resume file {path} stayed in use for {WaitTimeout}");
         }
+    }
+
+    /// <summary>
+    /// A stop for <see cref="TorrentService.StopManager"/> that meets MonoTorrent's two stop races at once, the
+    /// first time: the torrent stops, then runs again, as a start that finishes after the stop runs it, and the
+    /// stop fails with the <see cref="IOException"/> of its fast-resume write meeting the start's. Every later
+    /// stop is a real one. <paramref name="stopping"/> is called before each stop.
+    /// </summary>
+    /// <remarks>
+    /// A torrent that has just started may still be writing its fast-resume file; wait for that write with
+    /// <see cref="WaitForFastResumeWriteAsync"/> first, or the start made here can fail on the file.
+    /// </remarks>
+    public static Func<TorrentManager, TimeSpan, Task> StopUndoneOnce(Action<TorrentManager> stopping) {
+        var undone = 0;
+
+        return async (manager, timeout) => {
+            stopping(manager);
+
+            if (Interlocked.Exchange(ref undone, 1) != 0) {
+                await manager.StopAsync(timeout);
+                return;
+            }
+
+            try {
+                await manager.StopAsync(timeout);
+            } catch (IOException) when (manager.State == TorrentState.Stopped) {
+                // MonoTorrent's own write of the file, from the torrent's start, met this one; it stopped all the same.
+            }
+
+            await manager.StartAsync();
+            await WaitForStateAsync(manager, state => state is TorrentState.Downloading or TorrentState.Seeding);
+            throw new IOException("The fast-resume file is being written by the torrent's start");
+        };
+    }
+
+    /// <summary>Waits until a torrent's MonoTorrent state meets <paramref name="condition"/>.</summary>
+    /// <exception cref="TimeoutException">It didn't within <see cref="WaitTimeout"/>.</exception>
+    public static async Task WaitForStateAsync(TorrentManager manager, Func<TorrentState, bool> condition) {
+        using var cancellation = new CancellationTokenSource(WaitTimeout);
+
+        try {
+            while (!condition(manager.State)) {
+                await Task.Delay(10, cancellation.Token);
+            }
+        } catch (OperationCanceledException) {
+            throw new TimeoutException($"Torrent {manager.Name} stayed {manager.State} for {WaitTimeout}");
+        }
+    }
+
+    /// <summary>Waits until MonoTorrent's write of a torrent's fast-resume file, from its start, is done.</summary>
+    /// <exception cref="TimeoutException">The file stayed in use for <see cref="WaitTimeout"/>.</exception>
+    public static async Task WaitForFastResumeWriteAsync(TorrentService service, string id) {
+        var held = await HoldFastResumeFileAsync(service, id);
+        await held.DisposeAsync();
     }
 
     /// <summary>A TCP port on 127.0.0.1 that's free right now.</summary>

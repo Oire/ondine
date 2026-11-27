@@ -67,6 +67,36 @@ public sealed class BlockSetTests: IAsyncLifetime {
     }
 
     [Fact]
+    public async Task StopForBlock_StillStopsATorrentThatAFinishingStartRunsAgain() {
+        var service = _host.CreateService();
+        var undone = await SeedingAsync(service, "Undone");
+        var other = await SeedingAsync(service, "Other");
+        await EngineTestHost.WaitForFastResumeWriteAsync(service, undone);
+        var undoneManager = service.EntryOf(undone)!.Manager;
+        var stops = new List<(string Name, BindMode Mode, TorrentState UndoneState)>();
+        service.StopManager = EngineTestHost.StopUndoneOnce(manager => {
+            lock (stops) {
+                stops.Add((manager.Name, _host.BindAddress.Mode, undoneManager.State));
+            }
+        });
+
+        await service.StopForBlockAsync();
+
+        // The torrents stop in the order they were added, and the undone stop is made again before the next one.
+        stops.Select(stop => stop.Name).Should().StartWith(["Undone", "Undone", "Other"]);
+        stops[2].UndoneState.Should().Be(TorrentState.Stopped, "the undone stop was made again at once");
+        stops.Select(stop => stop.Mode).Should().AllBeEquivalentTo(BindMode.Blocked, "sockets are blocked first");
+
+        foreach (var id in new[] { undone, other }) {
+            service.EntryOf(id)!.Manager.State.Should().Be(TorrentState.Stopped, id);
+            service.GetInfo(id)!.Status.Should().Be(TorrentStatus.BlockedByVpn);
+        }
+
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        service.EntryOf(undone)!.Manager.State.Should().Be(TorrentState.Stopped, "nothing runs it again");
+    }
+
+    [Fact]
     public async Task Resume_IsRefusedWhileBlocked() {
         var service = _host.CreateService();
         var id = await SeedingAsync(service, "Refused");

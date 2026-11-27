@@ -300,6 +300,30 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
     }
 
     [Fact]
+    public async Task Pause_StillStops_WhenAFinishingStartRunsTheTorrentAgainAndTheFastResumeFileIsBusy() {
+        // MonoTorrent's start writes the fast-resume file and then runs the torrent, even when a stop came in
+        // meanwhile; the stop's own write of the file then fails, and the torrent isn't stopped.
+        var service = CreateService();
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Undone", ("u.bin", 20_000));
+        await service.AddTorrentFileAsync(torrent.TorrentPath, torrent.SeedFolder);
+        await WaitForAsync(service, torrent.Id, info => info.Status == TorrentStatus.Seeding);
+        await EngineTestHost.WaitForFastResumeWriteAsync(service, torrent.Id);
+        var stops = 0;
+        service.StopManager = EngineTestHost.StopUndoneOnce(_ => Interlocked.Increment(ref stops));
+
+        await service.PauseAsync(torrent.Id);
+
+        stops.Should().Be(2, "the stop the start undid is made again");
+        var manager = service.EntryOf(torrent.Id)!.Manager;
+        manager.State.Should().Be(TorrentState.Stopped);
+        service.GetInfo(torrent.Id)!.Status.Should().Be(TorrentStatus.Paused);
+        service.EntryOf(torrent.Id)!.UserPaused.Should().BeTrue();
+
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        manager.State.Should().Be(TorrentState.Stopped, "nothing runs it again");
+    }
+
+    [Fact]
     public async Task PauseAllAndResumeAll_ActOnEveryTorrent() {
         var service = CreateService();
 

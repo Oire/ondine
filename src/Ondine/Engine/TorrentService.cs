@@ -52,6 +52,9 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
     /// <summary>How many times a stop is tried when a start that is still finishing undoes it.</summary>
     private const int StopAttempts = 3;
 
+    /// <summary>How long a stop that a finishing start undid waits for it to settle before it's made again.</summary>
+    private static readonly TimeSpan StopRetryDelay = TimeSpan.FromMilliseconds(50);
+
     private readonly EngineBuilder _builder;
     private readonly ClientEngine _engine;
     private readonly TorrentStorageService _storage;
@@ -117,6 +120,13 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
 
     /// <summary>Called with each torrent <see cref="StopForBlockAsync"/> is about to stop; for tests.</summary>
     internal Action<TorrentEntry>? StoppingForBlock { get; set; }
+
+    /// <summary>
+    /// How a torrent is stopped: <see cref="TorrentManager.StopAsync(TimeSpan)"/>. Tests put MonoTorrent's stop
+    /// races in its place, which timing alone can't make happen every time.
+    /// </summary>
+    internal Func<TorrentManager, TimeSpan, Task> StopManager { get; set; } =
+        static (manager, timeout) => manager.StopAsync(timeout);
 
     /// <summary>
     /// Whether the kill switch is blocking. <see cref="BindAddress"/> is blocked exactly while it is, so the
@@ -1155,9 +1165,12 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
     /// <para>
     /// A start that is still finishing (writing its fast-resume data after the check) sets the torrent's next mode
     /// without looking whether a stop came in meanwhile, so it can undo the stop: the torrent runs on, and the
-    /// stop fails with an <see cref="ObjectDisposedException"/>. The stop is then made again. Should such a start
-    /// undo a stop that did finish, the state change it causes plans again, and the plan stops the torrent once
-    /// more, since it has a hold or no slot.
+    /// stop fails with an <see cref="ObjectDisposedException"/>. The two can also meet: the start writes its
+    /// fast-resume data while the stop writes its own, and runs the torrent again once that write is done, so the
+    /// stop's write fails with an <see cref="IOException"/> and the torrent isn't stopped. Either way, the stop
+    /// waits a moment for that start to settle and is then made again. Should such a start undo a stop that did
+    /// finish, the state change it causes plans again, and the plan stops the torrent once more, since it has a
+    /// hold or no slot.
     /// </para>
     /// </remarks>
     private async Task StopLockedAsync(TorrentEntry entry) {
@@ -1171,14 +1184,16 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
             entry.Fold(Now);
 
             try {
-                await manager.StopAsync(StopTimeout).ConfigureAwait(false);
+                await StopManager(manager, StopTimeout).ConfigureAwait(false);
                 return;
             } catch (IOException ex) when (manager.State == TorrentState.Stopped) {
                 Logger.Warning(ex, "Torrent {Id} stopped, but its fast-resume data wasn't written", entry.Id);
                 return;
-            } catch (ObjectDisposedException ex) when (attempt < StopAttempts) {
+            } catch (Exception ex) when ((ex is IOException or ObjectDisposedException) && attempt < StopAttempts) {
                 Logger.Warning(ex, "Torrent {Id} was started again while it stopped; stopping it again", entry.Id);
             }
+
+            await Task.Delay(StopRetryDelay).ConfigureAwait(false);
         }
     }
 
