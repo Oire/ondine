@@ -75,4 +75,14 @@
     <PackageReference Include="WxKit" Version="0.1.1" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The licenses of everything ondine.exe carries; ThirdPartyNoticesTests checks it names every
+         runtime package. -->
+    <None Include="..\..\THIRD-PARTY-NOTICES.txt">
+      <Link>THIRD-PARTY-NOTICES.txt</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </None>
+  </ItemGroup>
+
 </Project>

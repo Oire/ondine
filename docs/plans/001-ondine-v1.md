@@ -31,7 +31,7 @@ plan and shares no code.
 - [ ] Pause/resume (Ctrl+P), remove with or without files (Delete), Details (Enter on a row), and opening the download folder (Ctrl+E) work from the keyboard and from menus, and the user's own actions are announced through `LiveRegion`
 - [ ] With the kill switch on, every socket (listener, outgoing peers, DHT, HTTP and UDP trackers, web seeds) is bound to the chosen adapter's address. Tests prove it two ways: loopback test servers record the source address of every TCP, HTTP and UDP connection the engine's connectors make, and a socket bound to 127.0.0.1 can't reach one of the machine's own non-loopback addresses, while an unbound socket can
 - [ ] With the kill switch on, the engine never starts without the adapter and stops before anything else happens when the adapter's address disappears or changes. Torrents paused by a block resume by themselves only when automatic resume is on. Resume is refused while blocked, with the announcement "Resume blocked, your VPN is off"
-- [ ] UPnP, NAT-PMP and local peer discovery are always off in v1, whatever the kill switch setting
+- [x] UPnP, NAT-PMP and local peer discovery are always off in v1, whatever the kill switch setting
 - [ ] With the kill switch on and the VPN not connected, nothing listens and nothing is sent: the engine has no listener and no DHT, and torrents added in that state wait as Blocked by VPN
 - [ ] With "Reserve disk space when adding" on (the default), a torrent bigger than the free space on its drive is refused when it's added, with a message giving both sizes; a magnet link is checked when its details arrive, and stopped with the error "Not enough disk space" if it doesn't fit, which survives a restart. The files are preallocated
 - [ ] "Maximum active downloads" and "Maximum active seeds" (0 = no limit, the default) keep the rest Queued, and a queued torrent starts as soon as a slot frees up
@@ -157,6 +157,7 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - **Factories:** `Factories` is immutable and fixed when the `ClientEngine` is built; each `WithXxx` returns a modified copy. Anything that depends on the current address has to be decided **at call time**, inside the creator, never when the engine is built.
   - **Outgoing peers:** `WithPeerConnectionCreator("ipv4", uri => new SocketPeerConnection(uri, boundConnector))`, and the same for `"ipv6"`, where the connector implements `ISocketConnector`. `WithSocketConnectorCreator` does **not** affect peer connections.
   - **HTTP trackers and web seeds:** `WithHttpClientCreator(family => new HttpClient(handler, disposeHandler: false))`. MonoTorrent disposes the client after every request, so the handler must not go with it.
+    - **HTTP trackers need their own creators** (found in Task 3): MonoTorrent's default `"http"` and `"https"` tracker creators call the HTTP client creator of `Factories.Default`, the instance that built them, not the copy `WithHttpClientCreator` returns. So `EngineBuilder` also registers `WithTrackerCreator("http"/"https", uri => new Tracker(new HttpTrackerConnection(uri, creator, family), ...))`; `BindingTests` fails without it. Web seeds do use `WithHttpClientCreator`.
   - **UDP trackers:** `UdpTrackerConnection` creates an unbound `UdpClient`, so Ondine registers its own copy of that class (MIT) through `WithTrackerCreator("udp", uri => new Tracker(new BoundUdpTrackerConnection(uri)))`.
   - **Removing a scheme:** passing null to `WithPeerConnectionCreator` or `WithTrackerCreator` restores the default instead of removing it. A creator that throws makes the engine treat the scheme as unknown.
   - **Port forwarding and local peer discovery:** v1 never uses them. Both settings are always false, and `WithPortForwarderCreator` and `WithLocalPeerDiscoveryCreator` are always registered with no-ops, so neither can start even by mistake.
@@ -307,52 +308,52 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - Create: `tests/Ondine.Tests/Engine/Binding/LoopbackServers.cs`, `tests/Ondine.Tests/Engine/Binding/BindingTests.cs`, `tests/Ondine.Tests/Engine/Binding/EngineBuilderTests.cs`, `tests/Ondine.Tests/ThirdPartyNoticesTests.cs`
 
 #### Steps
-- [ ] Write `BindAddress`, a thread-safe holder with three modes:
+- [x] Write `BindAddress`, a thread-safe holder with three modes:
   - **Any:** the kill switch is off.
   - **Bound:** an IPv4 address and an optional IPv6 address. Only a global unicast IPv6 address is accepted, never link-local `fe80::`. Temporary IPv6 addresses can't be told apart from an `IPAddress`, so `WindowsNetworkSource` (Task 7) filters them out (`SuffixOrigin.Random`) before they get here.
   - **Blocked.** `BindAddress` is created Blocked when the kill switch is enabled in settings, and Any otherwise, before the engine is built, so there's never a moment of "any address" with the switch on.
   - `For(AddressFamily)` returns the address to bind for that family, `IPAddress.Any`/`IPv6Any` when the mode is Any, and throws `BindingUnavailableException` when blocked or when there's no address for that family.
   - A `Changed` event.
-- [ ] Write `BoundSocketConnector` (`ISocketConnector`). For each connection it:
+- [x] Write `BoundSocketConnector` (`ISocketConnector`). For each connection it:
   - Reads `BindAddress.For(remote.AddressFamily)` at call time.
   - Creates the socket and binds it to `(address, 0)`.
   - Connects with the caller's cancellation token.
   - Fails closed: an exception from `BindAddress` stops it before any socket is opened.
-- [ ] Write `HttpHandlerHolder`:
+- [x] Write `HttpHandlerHolder`:
   - It owns the current `SocketsHttpHandler`, whose `ConnectCallback` binds to `BindAddress.For(...)` before connecting. `PooledConnectionLifetime` is 1 minute as a safety net.
   - On every `BindAddress.Changed` (block, rebind, switch on or off), it swaps in a fresh handler and disposes the old one, so no pooled connection outlives a rebind.
   - The HTTP client creator reads `holder.Current` on every call.
-- [ ] Write `BoundUdpTrackerConnection`: a copy of MonoTorrent's `UdpTrackerConnection` from tag `release-v3.9.0-alpha-0000`, changed to create `new UdpClient(new IPEndPoint(BindAddress.For(family), 0))` per request. Credit MonoTorrent (MIT) in `THIRD-PARTY-NOTICES.txt` and in a header comment.
-- [ ] Write `EngineOptions` (port, maximum connections, download and upload limits, `EnableDht` (true by default; tests turn it off), and `ReserveDiskSpace`, used from Task 4) and `EngineBuilder`. The builder creates `EngineSettings` and `Factories` from `EngineOptions` and `BindAddress`:
+- [x] Write `BoundUdpTrackerConnection`: a copy of MonoTorrent's `UdpTrackerConnection` from tag `release-v3.9.0-alpha-0000`, changed to create `new UdpClient(new IPEndPoint(BindAddress.For(family), 0))` per request. Credit MonoTorrent (MIT) in `THIRD-PARTY-NOTICES.txt` and in a header comment.
+- [x] Write `EngineOptions` (port, maximum connections, download and upload limits, `EnableDht` (true by default; tests turn it off), and `ReserveDiskSpace`, used from Task 4) and `EngineBuilder`. The builder creates `EngineSettings` and `Factories` from `EngineOptions` and `BindAddress`:
   - `ListenEndPoints` and `DhtEndPoint` on the bound addresses, with no `"ipv6"` entry when there's no IPv6 address.
   - **While Blocked:** no `ListenEndPoints` entries at all and `DhtEndPoint = null`, so nothing listens and DHT sends nothing. The builder never calls `BindAddress.For` in this mode.
   - Peer connection creators for `"ipv4"` and `"ipv6"`, both using `BoundSocketConnector`.
   - `WithHttpClientCreator(family => new HttpClient(holder.Current, disposeHandler: false))` and the UDP tracker creator.
   - `AllowPortForwarding` and `AllowLocalPeerDiscovery` always false, with the null port forwarder and null local peer discovery always registered.
   - `ToListenSettings()` for rebinding later through `UpdateSettingsAsync`.
-- [ ] Write `LoopbackServers`, test servers that need no admin rights. Each records the source address of what reaches it:
+- [x] Write `LoopbackServers`, test servers that need no admin rights. Each records the source address of what reaches it:
   - A `TcpListener` on 127.0.0.1 that records each accepted connection's `RemoteEndPoint`.
   - A `TcpListener` that answers a minimal `HTTP/1.1 200 OK` response and records the client address. Not `HttpListener`, which needs admin rights.
   - A `UdpClient` on 127.0.0.1 that records each sender.
-- [ ] Positive tests: with `BindAddress` bound to 127.0.0.2, each path's connection arrives from 127.0.0.2:
+- [x] Positive tests: with `BindAddress` bound to 127.0.0.2, each path's connection arrives from 127.0.0.2:
   - `BoundSocketConnector`.
   - An `HttpClient` from the engine's factory.
   - `BoundUdpTrackerConnection`.
   - After a rebind to 127.0.0.3, the next HTTP request arrives from 127.0.0.3, which proves the handler swap.
   - Every attempt has a 5-second cancellation timeout.
-- [ ] Negative tests, against one of the machine's own non-loopback IPv4 addresses, with a server listening on `IPAddress.Any`. If the machine has none, the test is skipped with that reason. Windows may deliver traffic to its own addresses internally, so a socket bound to 127.0.0.1 might still reach the machine's own LAN address. If the control and the bound case both connect, that's local delivery, not a leak, and it must not trigger the go/no-go stop: the test then skips with that reason, and the positive tests (the recorded source address) are the proof.
+- [x] Negative tests, against one of the machine's own non-loopback IPv4 addresses, with a server listening on `IPAddress.Any`. If the machine has none, the test is skipped with that reason. Windows may deliver traffic to its own addresses internally, so a socket bound to 127.0.0.1 might still reach the machine's own LAN address. If the control and the bound case both connect, that's local delivery, not a leak, and it must not trigger the go/no-go stop: the test then skips with that reason, and the positive tests (the recorded source address) are the proof.
   - **Control:** an unbound socket reaches the server.
   - **Bound to 127.0.0.1:**
     - TCP and HTTP fail within 2 seconds, with a socket error from a small allowed set (address not available, network or host unreachable).
     - UDP never reaches the server within 2 seconds.
   - **Blocked:** all three connectors throw `BindingUnavailableException` without opening a socket.
-- [ ] tests for `EngineBuilder` and the notices:
+- [x] tests for `EngineBuilder` and the notices:
   - There are no IPv6 entries when there's no IPv6 address, and IPv6 connections throw.
   - With a global IPv6 address (a documentation address such as `2001:db8::1`), `For(InterNetworkV6)` returns it and the builder's `"ipv6"` endpoint uses it; a link-local address is refused. No real IPv6 connection is attempted, since most CI machines have no IPv6.
   - While Blocked, the settings have no listen endpoints and no DHT endpoint.
   - Port forwarding and local peer discovery are off with the switch both on and off.
   - `ThirdPartyNoticesTests`, after PlanCake's: every package reference and the copied MonoTorrent file has an entry in `THIRD-PARTY-NOTICES.txt`, and the file is copied to the output.
-- [ ] If any path can't be bound without forking, stop here: mark this task "⚠️" and ask the user. Otherwise the validation commands pass.
+- [x] If any path can't be bound without forking, stop here: mark this task "⚠️" and ask the user. Otherwise the validation commands pass.
 
 ### Task 4: Wrap MonoTorrent in a torrent service with Ondine's own records
 
