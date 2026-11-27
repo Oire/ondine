@@ -1,10 +1,8 @@
 using System.Net;
-using System.Net.Sockets;
 using AwesomeAssertions;
 using MonoTorrent;
 using MonoTorrent.Client;
 using Oire.Ondine.Engine;
-using Oire.Ondine.Engine.Binding;
 
 namespace Oire.Ondine.Tests.Engine;
 
@@ -17,44 +15,21 @@ namespace Oire.Ondine.Tests.Engine;
 /// <c>Gui.Run</c>.
 /// </remarks>
 public sealed class TorrentServiceTests: IAsyncLifetime {
-    private const long Plenty = 1024L * 1024 * 1024;
-    private static readonly TimeSpan WaitTimeout = TimeSpan.FromSeconds(20);
-    private static readonly EngineOptions TestOptions = new() { EnableDht = false };
+    private const long Plenty = EngineTestHost.Plenty;
+    private static readonly EngineOptions TestOptions = EngineTestHost.TestOptions;
 
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "OndineTests", Guid.NewGuid().ToString("N"));
-    private readonly string _sources;
-    private readonly string _downloads;
-    private readonly BindAddress _bindAddress = BindAddress.CreateFor(killSwitchEnabled: true);
-    private readonly FakeFreeSpaceSource _freeSpace = new(Plenty);
-    private readonly List<(EngineBuilder Builder, TorrentService Service)> _created = [];
-    private readonly List<TorrentInfo> _added = [];
-    private readonly List<TorrentInfo> _finished = [];
-    private readonly List<TorrentInfo> _failed = [];
-
-    public TorrentServiceTests() {
-        _sources = Path.Combine(_root, "sources");
-        _downloads = Path.Combine(_root, "downloads");
-        Directory.CreateDirectory(_sources);
-        _bindAddress.SetBound(IPAddress.Loopback, null);
-    }
+    private readonly EngineTestHost _host = new();
 
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
-    public async ValueTask DisposeAsync() {
-        foreach (var (builder, service) in _created) {
-            await service.DisposeAsync();
-            builder.Dispose();
-        }
-
-        DeleteRoot();
-    }
+    public ValueTask DisposeAsync() => _host.DisposeAsync();
 
     [Fact]
     public async Task AddTorrentFile_AddsStartsAndListsIt() {
         var service = CreateService();
-        var torrent = await TestTorrents.CreateAsync(_sources, "Alpha", ("alpha.bin", 40_000));
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Alpha", ("alpha.bin", 40_000));
 
-        var result = await service.AddTorrentFileAsync(torrent.TorrentPath, _downloads);
+        var result = await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Downloads);
 
         result.Outcome.Should().Be(AddOutcome.Added);
         result.Id.Should().Be(torrent.Id);
@@ -62,19 +37,19 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
         var info = await WaitForAsync(service, torrent.Id, info => info.Status == TorrentStatus.Downloading);
         info.Name.Should().Be("Alpha");
         info.Size.Should().Be(40_000);
-        info.SavePath.Should().Be(Path.GetFullPath(_downloads));
+        info.SavePath.Should().Be(Path.GetFullPath(_host.Downloads));
         info.IsComplete.Should().BeFalse();
         info.TimeLeft.Should().BeNull("nothing is downloading, so the time left is unknown");
         info.ErrorText.Should().BeNull();
-        _added.Select(added => added.Id).Should().Equal(torrent.Id);
+        _host.Added.Select(added => added.Id).Should().Equal(torrent.Id);
     }
 
     [Fact]
     public async Task AddMagnet_AddsItWhileItsDetailsAreUnknown() {
         var service = CreateService();
-        var torrent = await TestTorrents.CreateAsync(_sources, "Magnetic", ("m.bin", 20_000));
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Magnetic", ("m.bin", 20_000));
 
-        var result = await service.AddMagnetAsync(torrent.MagnetLink, _downloads);
+        var result = await service.AddMagnetAsync(torrent.MagnetLink, _host.Downloads);
 
         result.Outcome.Should().Be(AddOutcome.Added);
         result.Id.Should().Be(torrent.Id);
@@ -88,27 +63,27 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
     [Fact]
     public async Task Duplicates_AreFoundByInfoHash() {
         var service = CreateService();
-        var torrent = await TestTorrents.CreateAsync(_sources, "Twice", ("t.bin", 20_000));
-        await service.AddTorrentFileAsync(torrent.TorrentPath, _downloads);
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Twice", ("t.bin", 20_000));
+        await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Downloads);
 
-        var file = await service.AddTorrentFileAsync(torrent.TorrentPath, _downloads);
-        var magnet = await service.AddMagnetAsync(torrent.MagnetLink, _downloads);
+        var file = await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Downloads);
+        var magnet = await service.AddMagnetAsync(torrent.MagnetLink, _host.Downloads);
 
         file.Outcome.Should().Be(AddOutcome.AlreadyPresent);
         file.Id.Should().Be(torrent.Id);
         file.Name.Should().Be("Twice");
         magnet.Outcome.Should().Be(AddOutcome.AlreadyPresent, "a magnet link to a torrent already in the list is a duplicate");
         service.GetSnapshot().Should().ContainSingle();
-        _added.Should().ContainSingle();
+        _host.Added.Should().ContainSingle();
     }
 
     [Fact]
     public async Task DuplicateMagnet_IsAlreadyPresent() {
         var service = CreateService();
-        var torrent = await TestTorrents.CreateAsync(_sources, "MagnetTwice", ("m.bin", 20_000));
-        await service.AddMagnetAsync(torrent.MagnetLink, _downloads);
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "MagnetTwice", ("m.bin", 20_000));
+        await service.AddMagnetAsync(torrent.MagnetLink, _host.Downloads);
 
-        var again = await service.AddMagnetAsync(torrent.MagnetLink, _downloads);
+        var again = await service.AddMagnetAsync(torrent.MagnetLink, _host.Downloads);
 
         again.Outcome.Should().Be(AddOutcome.AlreadyPresent);
         again.Id.Should().Be(torrent.Id);
@@ -120,8 +95,8 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
         var ids = new List<string>();
 
         foreach (var name in new[] { "Charlie", "Alpha", "Bravo" }) {
-            var torrent = await TestTorrents.CreateAsync(_sources, name, ("f.bin", 20_000));
-            await service.AddTorrentFileAsync(torrent.TorrentPath, _downloads);
+            var torrent = await TestTorrents.CreateAsync(_host.Sources, name, ("f.bin", 20_000));
+            await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Downloads);
             ids.Add(torrent.Id);
         }
 
@@ -132,7 +107,7 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
     public async Task ReadTorrentFile_ListsTheFilesAndAddsNothing() {
         var service = CreateService();
         var torrent = await TestTorrents.CreateAsync(
-            _sources, "Season", ("Episode 1.mkv", 30_000), (Path.Combine("Extras", "Interview.mkv"), 10_000)
+            _host.Sources, "Season", ("Episode 1.mkv", 30_000), (Path.Combine("Extras", "Interview.mkv"), 10_000)
         );
 
         var info = await service.ReadTorrentFileAsync(torrent.TorrentPath);
@@ -145,17 +120,17 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
         );
         info.Files.Select(file => file.Index).Should().Equal(Enumerable.Range(0, info.Files.Count));
         service.GetSnapshot().Should().BeEmpty();
-        _added.Should().BeEmpty();
+        _host.Added.Should().BeEmpty();
     }
 
     [Fact]
     public async Task ReadTorrentFile_ABrokenOrMissingFile_GivesAReason() {
         var service = CreateService();
-        var broken = Path.Combine(_sources, "broken.torrent");
+        var broken = Path.Combine(_host.Sources, "broken.torrent");
         await File.WriteAllTextAsync(broken, "this is not bencoded", TestContext.Current.CancellationToken);
 
         var brokenInfo = await service.ReadTorrentFileAsync(broken);
-        var missingInfo = await service.ReadTorrentFileAsync(Path.Combine(_sources, "missing.torrent"));
+        var missingInfo = await service.ReadTorrentFileAsync(Path.Combine(_host.Sources, "missing.torrent"));
 
         brokenInfo.IsValid.Should().BeFalse();
         brokenInfo.Reason.Should().Be("broken.torrent isn't a valid torrent file.");
@@ -165,11 +140,11 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
     [Fact]
     public async Task AddTorrentFile_SkippedFilesAreNotDownloaded() {
         var service = CreateService();
-        var torrent = await TestTorrents.CreateAsync(_sources, "Choice", ("big.bin", 64_000), ("small.bin", 8_000));
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Choice", ("big.bin", 64_000), ("small.bin", 8_000));
         var files = (await service.ReadTorrentFileAsync(torrent.TorrentPath)).Files;
         var big = files.Single(file => file.Path == "big.bin").Index;
 
-        var result = await service.AddTorrentFileAsync(torrent.TorrentPath, _downloads, new HashSet<int> { big });
+        var result = await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Downloads, new HashSet<int> { big });
 
         result.Outcome.Should().Be(AddOutcome.Added);
         var manager = service.EntryOf(torrent.Id)!.Manager;
@@ -181,31 +156,31 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
     [Fact]
     public async Task ACompleteTorrentGoingFromHashingToSeeding_DoesNotRaiseFinished() {
         var service = CreateService();
-        var torrent = await TestTorrents.CreateAsync(_sources, "Restored", ("r1.bin", 40_000), ("r2.bin", 5_000));
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Restored", ("r1.bin", 40_000), ("r2.bin", 5_000));
 
         // The data is already in place, as for a torrent restored at startup: it's checked, then seeds.
-        await service.AddTorrentFileAsync(torrent.TorrentPath, _sources);
+        await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Sources);
         var info = await WaitForAsync(service, torrent.Id, info => info.Status == TorrentStatus.Seeding);
 
         info.IsComplete.Should().BeTrue();
         info.Progress.Should().Be(1);
         info.TimeLeft.Should().Be(TimeSpan.Zero);
-        _finished.Should().BeEmpty("a torrent that was already complete hasn't just finished");
+        _host.Finished.Should().BeEmpty("a torrent that was already complete hasn't just finished");
     }
 
     [Fact]
     public async Task HandleStateChanged_RaisesFinishedOnlyForDownloadingToSeeding() {
         var service = CreateService();
-        var torrent = await TestTorrents.CreateAsync(_sources, "Done", ("d.bin", 20_000));
-        await service.AddTorrentFileAsync(torrent.TorrentPath, _downloads);
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Done", ("d.bin", 20_000));
+        await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Downloads);
         var entry = service.EntryOf(torrent.Id)!;
 
         await service.HandleStateChangedAsync(entry, TorrentState.Hashing, TorrentState.Seeding);
         await service.HandleStateChangedAsync(entry, TorrentState.Starting, TorrentState.Seeding);
-        _finished.Should().BeEmpty();
+        _host.Finished.Should().BeEmpty();
 
         await service.HandleStateChangedAsync(entry, TorrentState.Downloading, TorrentState.Seeding);
-        _finished.Should().ContainSingle().Which.Id.Should().Be(torrent.Id);
+        _host.Finished.Should().ContainSingle().Which.Id.Should().Be(torrent.Id);
     }
 
     [Theory]
@@ -217,21 +192,21 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
     public async Task AddMagnet_AnInvalidLink_IsRefusedWithAReason(string uri) {
         var service = CreateService();
 
-        var result = await service.AddMagnetAsync(uri, _downloads);
+        var result = await service.AddMagnetAsync(uri, _host.Downloads);
 
         result.Outcome.Should().Be(AddOutcome.Invalid);
         result.Reason.Should().Be("This isn't a valid magnet link.");
         service.GetSnapshot().Should().BeEmpty();
-        _added.Should().BeEmpty();
+        _host.Added.Should().BeEmpty();
     }
 
     [Fact]
     public async Task AddTorrentFile_ABrokenFile_IsRefusedWithAReason() {
         var service = CreateService();
-        var broken = Path.Combine(_sources, "broken.torrent");
+        var broken = Path.Combine(_host.Sources, "broken.torrent");
         await File.WriteAllBytesAsync(broken, [0x64, 0x34, 0x3a], TestContext.Current.CancellationToken);
 
-        var result = await service.AddTorrentFileAsync(broken, _downloads);
+        var result = await service.AddTorrentFileAsync(broken, _host.Downloads);
 
         result.Outcome.Should().Be(AddOutcome.Invalid);
         result.Reason.Should().Be("broken.torrent isn't a valid torrent file.");
@@ -241,8 +216,8 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
     [Fact]
     public async Task AFolderThatCanBeCreated_IsCreated() {
         var service = CreateService();
-        var torrent = await TestTorrents.CreateAsync(_sources, "Fresh", ("f.bin", 20_000));
-        var folder = Path.Combine(_root, "new", "nested");
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Fresh", ("f.bin", 20_000));
+        var folder = Path.Combine(_host.Root, "new", "nested");
 
         var result = await service.AddTorrentFileAsync(torrent.TorrentPath, folder);
 
@@ -253,8 +228,8 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
     [Fact]
     public async Task AFolderThatCannotBeCreated_IsRefusedWithAReason() {
         var service = CreateService();
-        var torrent = await TestTorrents.CreateAsync(_sources, "Nowhere", ("n.bin", 20_000));
-        var file = Path.Combine(_root, "a-file");
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Nowhere", ("n.bin", 20_000));
+        var file = Path.Combine(_host.Root, "a-file");
         await File.WriteAllTextAsync(file, "in the way", TestContext.Current.CancellationToken);
         var folder = Path.Combine(file, "downloads");
 
@@ -270,8 +245,8 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
     [Fact]
     public async Task PauseAndResume_StopAndStartTheTorrent() {
         var service = CreateService();
-        var torrent = await TestTorrents.CreateAsync(_sources, "Pausable", ("p.bin", 20_000));
-        await service.AddTorrentFileAsync(torrent.TorrentPath, _downloads);
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Pausable", ("p.bin", 20_000));
+        await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Downloads);
         await WaitForAsync(service, torrent.Id, info => info.Status == TorrentStatus.Downloading);
 
         await service.PauseAsync(torrent.Id);
@@ -288,8 +263,8 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
         var service = CreateService();
 
         foreach (var name in new[] { "One", "Two" }) {
-            var torrent = await TestTorrents.CreateAsync(_sources, name, ("f.bin", 20_000));
-            await service.AddTorrentFileAsync(torrent.TorrentPath, _downloads);
+            var torrent = await TestTorrents.CreateAsync(_host.Sources, name, ("f.bin", 20_000));
+            await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Downloads);
         }
 
         await service.PauseAllAsync();
@@ -316,8 +291,8 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
     [Fact]
     public async Task Remove_KeepingFiles_LeavesTheDataAndForgetsTheTorrent() {
         var service = CreateService();
-        var torrent = await TestTorrents.CreateAsync(_sources, "Keep", ("k.bin", 20_000));
-        await service.AddTorrentFileAsync(torrent.TorrentPath, _sources);
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Keep", ("k.bin", 20_000));
+        await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Sources);
         var metadataPath = MetadataPath(service, torrent);
 
         await service.RemoveAsync(torrent.Id, deleteFiles: false);
@@ -325,7 +300,7 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
         service.GetSnapshot().Should().BeEmpty();
         File.Exists(Path.Combine(torrent.DataFolder, "k.bin")).Should().BeTrue();
         File.Exists(metadataPath).Should().BeFalse("the cache entries go with the torrent");
-        (await service.AddTorrentFileAsync(torrent.TorrentPath, _sources)).Outcome
+        (await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Sources)).Outcome
             .Should().Be(AddOutcome.Added, "a removed torrent can be added again");
     }
 
@@ -333,50 +308,50 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
     public async Task Remove_DeletingFiles_DeletesTheDataAndItsEmptyFolders() {
         var service = CreateService();
         var torrent = await TestTorrents.CreateAsync(
-            _sources, "Delete", ("d.bin", 20_000), (Path.Combine("sub", "e.bin"), 5_000)
+            _host.Sources, "Delete", ("d.bin", 20_000), (Path.Combine("sub", "e.bin"), 5_000)
         );
-        await service.AddTorrentFileAsync(torrent.TorrentPath, _sources);
+        await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Sources);
         await WaitForAsync(service, torrent.Id, info => info.Status == TorrentStatus.Seeding);
 
         await service.RemoveAsync(torrent.Id, deleteFiles: true);
 
         service.GetSnapshot().Should().BeEmpty();
         Directory.Exists(torrent.DataFolder).Should().BeFalse();
-        Directory.Exists(_sources).Should().BeTrue("the folder the torrent was saved in stays");
+        Directory.Exists(_host.Sources).Should().BeTrue("the folder the torrent was saved in stays");
         File.Exists(torrent.TorrentPath).Should().BeTrue();
     }
 
     [Fact]
     public async Task ATorrentFileThatDoesNotFit_IsRefusedAndNothingIsAdded() {
-        _freeSpace.BytesFree = 10_000;
+        _host.FreeSpace.BytesFree = 10_000;
         var service = CreateService();
-        var torrent = await TestTorrents.CreateAsync(_sources, "Huge", ("h.bin", 40_000));
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Huge", ("h.bin", 40_000));
 
-        var result = await service.AddTorrentFileAsync(torrent.TorrentPath, _downloads);
+        var result = await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Downloads);
 
         result.Outcome.Should().Be(AddOutcome.NotEnoughSpace);
         result.Name.Should().Be("Huge");
         result.BytesNeeded.Should().Be(40_000);
         result.BytesFree.Should().Be(10_000);
-        result.Drive.Should().Be(DiskSpaceChecker.DriveOf(_downloads));
+        result.Drive.Should().Be(DiskSpaceChecker.DriveOf(_host.Downloads));
         result.Reason.Should().Be(new DiskSpaceShortage(40_000, 10_000, result.Drive!).Describe());
         service.GetSnapshot().Should().BeEmpty();
-        _added.Should().BeEmpty();
+        _host.Added.Should().BeEmpty();
 
-        _freeSpace.BytesFree = Plenty;
-        (await service.AddTorrentFileAsync(torrent.TorrentPath, _downloads)).Outcome
+        _host.FreeSpace.BytesFree = Plenty;
+        (await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Downloads)).Outcome
             .Should().Be(AddOutcome.Added, "nothing of the refused torrent was left behind");
     }
 
     [Fact]
     public async Task SkippedFiles_AreLeftOutOfTheSpaceCheck() {
-        _freeSpace.BytesFree = 20_000;
+        _host.FreeSpace.BytesFree = 20_000;
         var service = CreateService();
-        var torrent = await TestTorrents.CreateAsync(_sources, "Partial", ("big.bin", 64_000), ("small.bin", 8_000));
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Partial", ("big.bin", 64_000), ("small.bin", 8_000));
         var big = (await service.ReadTorrentFileAsync(torrent.TorrentPath)).Files.Single(file => file.Path == "big.bin").Index;
 
-        var everything = await service.AddTorrentFileAsync(torrent.TorrentPath, _downloads);
-        var withoutBig = await service.AddTorrentFileAsync(torrent.TorrentPath, _downloads, new HashSet<int> { big });
+        var everything = await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Downloads);
+        var withoutBig = await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Downloads, new HashSet<int> { big });
 
         everything.Outcome.Should().Be(AddOutcome.NotEnoughSpace);
         everything.BytesNeeded.Should().Be(72_000);
@@ -385,13 +360,13 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
 
     [Fact]
     public async Task TwoTorrentsThatFitAloneButNotTogether_TheSecondIsRefused() {
-        _freeSpace.BytesFree = 100_000;
+        _host.FreeSpace.BytesFree = 100_000;
         var service = CreateService();
-        var first = await TestTorrents.CreateAsync(_sources, "First", ("a.bin", 60_000));
-        var second = await TestTorrents.CreateAsync(_sources, "Second", ("b.bin", 60_000));
+        var first = await TestTorrents.CreateAsync(_host.Sources, "First", ("a.bin", 60_000));
+        var second = await TestTorrents.CreateAsync(_host.Sources, "Second", ("b.bin", 60_000));
 
-        var firstResult = await service.AddTorrentFileAsync(first.TorrentPath, _downloads);
-        var secondResult = await service.AddTorrentFileAsync(second.TorrentPath, _downloads);
+        var firstResult = await service.AddTorrentFileAsync(first.TorrentPath, _host.Downloads);
+        var secondResult = await service.AddTorrentFileAsync(second.TorrentPath, _host.Downloads);
 
         firstResult.Outcome.Should().Be(AddOutcome.Added);
         secondResult.Outcome.Should().Be(AddOutcome.NotEnoughSpace);
@@ -401,30 +376,30 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
     [Fact]
     public async Task AMagnetLinkWhoseDetailsShowItDoesNotFit_IsStoppedWithTheError() {
         var service = CreateService();
-        var torrent = await TestTorrents.CreateAsync(_sources, "Surprise", ("s.bin", 40_000));
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Surprise", ("s.bin", 40_000));
         CacheMetadata(service, torrent);
-        await service.AddMagnetAsync(torrent.MagnetLink, _downloads);
+        await service.AddMagnetAsync(torrent.MagnetLink, _host.Downloads);
         var entry = service.EntryOf(torrent.Id)!;
 
         // The details "arrive" while the drive has filled up in the meantime.
-        _freeSpace.BytesFree = 1_000;
+        _host.FreeSpace.BytesFree = 1_000;
         await service.HandleStateChangedAsync(entry, TorrentState.Metadata, TorrentState.Starting);
 
-        var expected = new DiskSpaceShortage(40_000, 1_000, DiskSpaceChecker.DriveOf(_downloads)).Describe();
+        var expected = new DiskSpaceShortage(40_000, 1_000, DiskSpaceChecker.DriveOf(_host.Downloads)).Describe();
         var info = await WaitForAsync(service, torrent.Id, info => info.Status == TorrentStatus.Error);
         info.ErrorText.Should().Be(expected);
         entry.Manager.State.Should().Be(TorrentState.Stopped);
-        _failed.Should().ContainSingle().Which.ErrorText.Should().Be(expected);
+        _host.Failed.Should().ContainSingle().Which.ErrorText.Should().Be(expected);
     }
 
     [Fact]
     public async Task AMagnetLinkWhoseDetailsAreAlreadyKnown_IsCheckedWhenAdded() {
-        _freeSpace.BytesFree = 1_000;
+        _host.FreeSpace.BytesFree = 1_000;
         var service = CreateService();
-        var torrent = await TestTorrents.CreateAsync(_sources, "Known", ("k.bin", 40_000));
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Known", ("k.bin", 40_000));
         CacheMetadata(service, torrent);
 
-        var result = await service.AddMagnetAsync(torrent.MagnetLink, _downloads);
+        var result = await service.AddMagnetAsync(torrent.MagnetLink, _host.Downloads);
 
         result.Outcome.Should().Be(AddOutcome.NotEnoughSpace);
         service.GetSnapshot().Should().BeEmpty();
@@ -433,25 +408,25 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
     [Fact]
     public async Task Resume_ChecksTheSpaceAgain() {
         var service = CreateService();
-        var torrent = await TestTorrents.CreateAsync(_sources, "Later", ("l.bin", 40_000));
-        await service.AddTorrentFileAsync(torrent.TorrentPath, _downloads);
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Later", ("l.bin", 40_000));
+        await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Downloads);
         await service.PauseAsync(torrent.Id);
 
-        _freeSpace.BytesFree = 1_000;
+        _host.FreeSpace.BytesFree = 1_000;
         await service.ResumeAsync(torrent.Id);
 
         var refused = service.GetInfo(torrent.Id)!;
         refused.Status.Should().Be(TorrentStatus.Error);
         refused.ErrorText.Should().StartWith("Not enough disk space: needs ");
         service.EntryOf(torrent.Id)!.Manager.State.Should().Be(TorrentState.Stopped);
-        _failed.Should().ContainSingle();
+        _host.Failed.Should().ContainSingle();
 
         // Still too small: refused again with the same message.
         await service.ResumeAsync(torrent.Id);
         service.GetInfo(torrent.Id)!.ErrorText.Should().Be(refused.ErrorText);
-        _failed.Should().HaveCount(2);
+        _host.Failed.Should().HaveCount(2);
 
-        _freeSpace.BytesFree = Plenty;
+        _host.FreeSpace.BytesFree = Plenty;
         await service.ResumeAsync(torrent.Id);
         var resumed = await WaitForAsync(service, torrent.Id, info => info.Status == TorrentStatus.Downloading);
         resumed.ErrorText.Should().BeNull();
@@ -459,14 +434,14 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
 
     [Fact]
     public async Task WithTheSettingOff_NothingIsChecked() {
-        _freeSpace.BytesFree = 0;
+        _host.FreeSpace.BytesFree = 0;
         var service = CreateService(TestOptions with { ReserveDiskSpace = false });
-        var torrent = await TestTorrents.CreateAsync(_sources, "Unchecked", ("u.bin", 40_000));
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Unchecked", ("u.bin", 40_000));
 
-        var result = await service.AddTorrentFileAsync(torrent.TorrentPath, _downloads);
+        var result = await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Downloads);
 
         result.Outcome.Should().Be(AddOutcome.Added);
-        _freeSpace.Asked.Should().BeEmpty();
+        _host.FreeSpace.Asked.Should().BeEmpty();
         service.EngineSettings.FileCreationOptions.Should().Be(MonoTorrent.PieceWriter.FileCreationOptions.PreferSparse);
     }
 
@@ -486,7 +461,7 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
     [Fact]
     public async Task ApplyOptions_WhileBlocked_StillHasNoListenerAndNoDht() {
         var service = CreateService();
-        _bindAddress.SetBlocked();
+        _host.BindAddress.SetBlocked();
 
         await service.ApplyOptionsAsync(TestOptions with { Port = FreePort(), EnableDht = true });
 
@@ -510,15 +485,7 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
         service.EngineSettings.FileCreationOptions.Should().Be(MonoTorrent.PieceWriter.FileCreationOptions.PreferPreallocation);
     }
 
-    private TorrentService CreateService(EngineOptions? options = null) {
-        var builder = new EngineBuilder(_bindAddress, Path.Combine(_root, "cache" + _created.Count));
-        var service = new TorrentService(builder, options ?? TestOptions, _freeSpace);
-        service.TorrentAdded += (_, info) => Record(_added, info);
-        service.TorrentFinished += (_, info) => Record(_finished, info);
-        service.TorrentFailed += (_, info) => Record(_failed, info);
-        _created.Add((builder, service));
-        return service;
-    }
+    private TorrentService CreateService(EngineOptions? options = null) => _host.CreateService(options);
 
     /// <summary>Puts a torrent's metadata where the engine looks for a magnet link's details.</summary>
     private static void CacheMetadata(TorrentService service, TestTorrent torrent) {
@@ -533,46 +500,8 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
         Torrent.Load(torrent.Metadata).InfoHashes.V1OrV2.ToHex() + ".torrent"
     );
 
-    private static void Record(List<TorrentInfo> list, TorrentInfo info) {
-        lock (list) {
-            list.Add(info);
-        }
-    }
+    private static Task<TorrentInfo> WaitForAsync(TorrentService service, string id, Func<TorrentInfo, bool> condition) =>
+        EngineTestHost.WaitForAsync(service, id, condition);
 
-    private static async Task<TorrentInfo> WaitForAsync(TorrentService service, string id, Func<TorrentInfo, bool> condition) {
-        using var timeout = new CancellationTokenSource(WaitTimeout);
-        TorrentInfo? last = null;
-
-        try {
-            while (true) {
-                last = service.GetInfo(id);
-
-                if (last is not null && condition(last)) {
-                    return last;
-                }
-
-                await Task.Delay(50, timeout.Token);
-            }
-        } catch (OperationCanceledException) {
-            throw new TimeoutException($"Torrent {id} didn't get there in {WaitTimeout}; last seen: {last}");
-        }
-    }
-
-    private static int FreePort() {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
-    }
-
-    private void DeleteRoot() {
-        for (var attempt = 0; attempt < 5 && Directory.Exists(_root); attempt++) {
-            try {
-                Directory.Delete(_root, recursive: true);
-            } catch (IOException) {
-                Thread.Sleep(200);
-            } catch (UnauthorizedAccessException) {
-                Thread.Sleep(200);
-            }
-        }
-    }
+    private static int FreePort() => EngineTestHost.FreePort();
 }

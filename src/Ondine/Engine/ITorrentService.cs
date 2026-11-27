@@ -50,4 +50,10 @@ internal interface ITorrentService {
 
     /// <summary>Applies changed settings to the running engine; the only way settings reach it.</summary>
     Task ApplyOptionsAsync(EngineOptions options);
+
+    /// <summary>
+    /// Sets when finished torrents stop seeding. A torrent that reaches the goal is paused, and seeds on once
+    /// the user resumes it.
+    /// </summary>
+    void SetSeedingGoal(SeedingGoal goal);
 }

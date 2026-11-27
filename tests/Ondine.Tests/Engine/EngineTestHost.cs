@@ -1,0 +1,164 @@
+using System.Net;
+using System.Net.Sockets;
+using Oire.Ondine.Engine;
+using Oire.Ondine.Engine.Binding;
+
+namespace Oire.Ondine.Tests.Engine;
+
+/// <summary>
+/// What the tests that drive a real <see cref="TorrentService"/> share: a temporary folder, a bind address on
+/// 127.0.0.1, fake free space and a fake clock, and the services they create, disposed at the end along with
+/// the folder. DHT is off and the test torrents have no trackers, so nothing leaves the machine.
+/// </summary>
+/// <remarks>
+/// These tests drive the engine, so they run on the runner's thread with their own timeouts, never inside
+/// <c>Gui.Run</c>.
+/// </remarks>
+internal sealed class EngineTestHost: IAsyncDisposable {
+    /// <summary>More free space than any test torrent needs.</summary>
+    public const long Plenty = 1024L * 1024 * 1024;
+
+    /// <summary>How long a test waits for a torrent to get somewhere.</summary>
+    public static readonly TimeSpan WaitTimeout = TimeSpan.FromSeconds(20);
+
+    /// <summary>The engine options of the tests: DHT off, everything else the default.</summary>
+    public static readonly EngineOptions TestOptions = new() { EnableDht = false };
+
+    private readonly List<(EngineBuilder Builder, TorrentService Service)> _created = [];
+    private int _storageCount;
+
+    public EngineTestHost() {
+        Root = Path.Combine(Path.GetTempPath(), "OndineTests", Guid.NewGuid().ToString("N"));
+        Sources = Path.Combine(Root, "sources");
+        Downloads = Path.Combine(Root, "downloads");
+        Directory.CreateDirectory(Sources);
+        BindAddress.SetBound(IPAddress.Loopback, null);
+    }
+
+    /// <summary>The temporary folder everything goes in.</summary>
+    public string Root { get; }
+
+    /// <summary>Where test torrents and their complete data are made.</summary>
+    public string Sources { get; }
+
+    /// <summary>An empty download folder.</summary>
+    public string Downloads { get; }
+
+    /// <summary>The bind address of every service created here, bound to 127.0.0.1.</summary>
+    public BindAddress BindAddress { get; } = BindAddress.CreateFor(killSwitchEnabled: true);
+
+    public FakeFreeSpaceSource FreeSpace { get; } = new(Plenty);
+
+    public FakeTimeProvider Time { get; } = new();
+
+    /// <summary>Every torrent the services reported added, finished and failed, in order.</summary>
+    public List<TorrentInfo> Added { get; } = [];
+
+    public List<TorrentInfo> Finished { get; } = [];
+
+    public List<TorrentInfo> Failed { get; } = [];
+
+    /// <summary>A new data folder for a service.</summary>
+    public TorrentStorageService CreateStorage() =>
+        new(Path.Combine(Root, "data" + Interlocked.Increment(ref _storageCount)));
+
+    /// <summary>
+    /// A service on <paramref name="storage"/> (a new data folder when null), whose events are recorded in
+    /// <see cref="Added"/>, <see cref="Finished"/> and <see cref="Failed"/>.
+    /// </summary>
+    public TorrentService CreateService(EngineOptions? options = null, TorrentStorageService? storage = null) {
+        storage ??= CreateStorage();
+        var builder = new EngineBuilder(BindAddress, storage.CacheDirectory);
+        var service = new TorrentService(builder, options ?? TestOptions, FreeSpace, storage, Time);
+        service.TorrentAdded += (_, info) => Record(Added, info);
+        service.TorrentFinished += (_, info) => Record(Finished, info);
+        service.TorrentFailed += (_, info) => Record(Failed, info);
+
+        lock (_created) {
+            _created.Add((builder, service));
+        }
+
+        return service;
+    }
+
+    /// <summary>Ends a service before the test does, as quitting Ondine would.</summary>
+    public async Task ShutDownAsync(TorrentService service) {
+        (EngineBuilder Builder, TorrentService Service) created;
+
+        lock (_created) {
+            created = _created.Single(pair => pair.Service == service);
+            _created.Remove(created);
+        }
+
+        await service.DisposeAsync();
+        created.Builder.Dispose();
+    }
+
+    /// <summary>Waits until the torrent's snapshot meets <paramref name="condition"/>.</summary>
+    /// <exception cref="TimeoutException">It didn't within <see cref="WaitTimeout"/>.</exception>
+    public static async Task<TorrentInfo> WaitForAsync(
+        TorrentService service,
+        string id,
+        Func<TorrentInfo, bool> condition,
+        TimeSpan? timeout = null
+    ) {
+        var limit = timeout ?? WaitTimeout;
+        using var cancellation = new CancellationTokenSource(limit);
+        TorrentInfo? last = null;
+
+        try {
+            while (true) {
+                last = service.GetInfo(id);
+
+                if (last is not null && condition(last)) {
+                    return last;
+                }
+
+                await Task.Delay(50, cancellation.Token);
+            }
+        } catch (OperationCanceledException) {
+            throw new TimeoutException($"Torrent {id} didn't get there in {limit}; last seen: {last}");
+        }
+    }
+
+    /// <summary>A TCP port on 127.0.0.1 that's free right now.</summary>
+    public static int FreePort() {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
+    public async ValueTask DisposeAsync() {
+        (EngineBuilder Builder, TorrentService Service)[] created;
+
+        lock (_created) {
+            created = [.. _created];
+            _created.Clear();
+        }
+
+        foreach (var (builder, service) in created) {
+            await service.DisposeAsync();
+            builder.Dispose();
+        }
+
+        DeleteRoot();
+    }
+
+    private static void Record(List<TorrentInfo> list, TorrentInfo info) {
+        lock (list) {
+            list.Add(info);
+        }
+    }
+
+    private void DeleteRoot() {
+        for (var attempt = 0; attempt < 5 && Directory.Exists(Root); attempt++) {
+            try {
+                Directory.Delete(Root, recursive: true);
+            } catch (IOException) {
+                Thread.Sleep(200);
+            } catch (UnauthorizedAccessException) {
+                Thread.Sleep(200);
+            }
+        }
+    }
+}

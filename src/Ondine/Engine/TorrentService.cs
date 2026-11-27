@@ -11,15 +11,25 @@ namespace Oire.Ondine.Engine;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every change (adding, pausing, resuming, removing, new settings, a magnet link's details arriving) runs
-/// under one lock, so two changes never interleave and torrents added together are checked for disk space
-/// one after another. Snapshots don't take that lock.
+/// Every change (adding, pausing, resuming, removing, new settings, a magnet link's details arriving, a
+/// seeding goal reached) runs under one lock, so two changes never interleave and torrents added together are
+/// checked for disk space one after another. Snapshots don't take that lock.
+/// </para>
+/// <para>
+/// The list is kept in <see cref="TorrentStorageService"/>: saved on every add, remove, pause or resume, every
+/// five minutes, and on exit, with each torrent's cumulative totals.
 /// </para>
 /// <para>
 /// Events are raised on the thread the change happens on, outside the lock, so a handler may call back in.
 /// </para>
 /// </remarks>
 internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
+    /// <summary>How often seeding goals are checked.</summary>
+    internal static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(1);
+
+    /// <summary>How many <see cref="CheckInterval"/>s pass between two timed saves: five minutes.</summary>
+    internal const int ChecksPerSave = 5;
+
     private static readonly ILogger Logger = Log.ForContext<TorrentService>();
 
     /// <summary>How long a torrent may take to stop before MonoTorrent gives up on its tracker announces.</summary>
@@ -27,20 +37,36 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
 
     private readonly EngineBuilder _builder;
     private readonly ClientEngine _engine;
+    private readonly TorrentStorageService _storage;
+    private readonly TimeProvider _time;
+    private readonly ITimer _timer;
     private readonly SemaphoreSlim _lock = new(1, 1);
     private readonly Lock _entriesLock = new();
     private readonly List<TorrentEntry> _entries = [];
-    private bool _disposed;
+    private volatile SeedingGoal _seedingGoal = SeedingGoal.Never;
+    private int _checks;
+    private volatile bool _disposed;
 
     /// <param name="builder">Builds the engine and, later, its settings with the current bind address.</param>
     /// <param name="options">The engine options from the user's settings.</param>
     /// <param name="freeSpace">Where free disk space is read from.</param>
-    public TorrentService(EngineBuilder builder, EngineOptions options, IFreeSpaceSource freeSpace) {
+    /// <param name="storage">Where the torrent list, the <c>.torrent</c> copies and the cache are kept.</param>
+    /// <param name="time">The clock for seeding time and the timed checks; the system's when null.</param>
+    public TorrentService(
+        EngineBuilder builder,
+        EngineOptions options,
+        IFreeSpaceSource freeSpace,
+        TorrentStorageService storage,
+        TimeProvider? time = null
+    ) {
         _builder = builder ?? throw new ArgumentNullException(nameof(builder));
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(freeSpace);
+        _storage = storage ?? throw new ArgumentNullException(nameof(storage));
+        _time = time ?? TimeProvider.System;
         DiskSpace = new DiskSpaceChecker(freeSpace, options.ReserveDiskSpace);
         _engine = builder.Build(options);
+        _timer = _time.CreateTimer(OnTimer, null, CheckInterval, CheckInterval);
     }
 
     public event EventHandler<TorrentInfo>? TorrentAdded;
@@ -55,15 +81,12 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
     /// <summary>The settings the engine runs with now.</summary>
     internal EngineSettings EngineSettings => _engine.Settings;
 
-    public IReadOnlyList<TorrentInfo> GetSnapshot() {
-        TorrentEntry[] entries;
+    /// <summary>The seeding goal in force.</summary>
+    internal SeedingGoal SeedingGoal => _seedingGoal;
 
-        lock (_entriesLock) {
-            entries = [.. _entries];
-        }
+    private DateTimeOffset Now => _time.GetUtcNow();
 
-        return [.. entries.Select(ToInfo)];
-    }
+    public IReadOnlyList<TorrentInfo> GetSnapshot() => [.. Entries().Select(ToInfo)];
 
     /// <summary>The entry of one torrent, or null when there's no torrent with that Id; for tests.</summary>
     internal TorrentEntry? EntryOf(string id) => Find(id);
@@ -71,8 +94,34 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
     /// <summary>The snapshot of one torrent, or null when there's no torrent with that Id.</summary>
     internal TorrentInfo? GetInfo(string id) => Find(id) is { } entry ? ToInfo(entry) : null;
 
+    /// <summary>
+    /// Adds the torrents of the last session from <see cref="TorrentStorageService"/>, in the order they were
+    /// added, with their holds and totals, and starts those nothing holds. A torrent that no longer fits on its
+    /// drive stays stopped with the lack-of-space error, and <see cref="TorrentFailed"/> is raised for it.
+    /// </summary>
+    public async Task RestoreAsync() {
+        var failed = new List<TorrentInfo>();
+        await _lock.WaitAsync().ConfigureAwait(false);
+
+        try {
+            foreach (var stored in _storage.Load()) {
+                if (await RestoreLockedAsync(stored).ConfigureAwait(false) is { } info) {
+                    failed.Add(info);
+                }
+            }
+
+            SaveLocked();
+        } finally {
+            _lock.Release();
+        }
+
+        foreach (var info in failed) {
+            Raise(TorrentFailed, info);
+        }
+    }
+
     public async Task<TorrentFileInfo> ReadTorrentFileAsync(string path) {
-        var (torrent, reason) = await LoadTorrentAsync(path).ConfigureAwait(false);
+        var (torrent, _, reason) = await LoadTorrentAsync(path).ConfigureAwait(false);
 
         if (torrent is null) {
             return TorrentFileInfo.Invalid(reason!);
@@ -94,11 +143,13 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
             return AddResult.Invalid(folderProblem);
         }
 
+        var source = TorrentSource.FromMagnet(uri.Trim());
         var (result, added) = await AddAsync(
             link.InfoHashes,
             link.Name ?? "",
             () => _engine.AddAsync(link, folder),
-            null
+            null,
+            _ => source
         ).ConfigureAwait(false);
 
         Raise(TorrentAdded, added);
@@ -106,7 +157,7 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
     }
 
     public async Task<AddResult> AddTorrentFileAsync(string path, string folder, IReadOnlySet<int>? skippedFiles = null) {
-        var (torrent, reason) = await LoadTorrentAsync(path).ConfigureAwait(false);
+        var (torrent, contents, reason) = await LoadTorrentAsync(path).ConfigureAwait(false);
 
         if (torrent is null) {
             return AddResult.Invalid(reason!);
@@ -120,7 +171,8 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
             torrent.InfoHashes,
             torrent.Name,
             () => _engine.AddAsync(torrent, folder),
-            skippedFiles
+            skippedFiles,
+            id => _storage.StoreTorrentFile(id, contents!)
         ).ConfigureAwait(false);
 
         Raise(TorrentAdded, added);
@@ -133,6 +185,7 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
         try {
             if (Find(id) is { } entry) {
                 await PauseLockedAsync(entry).ConfigureAwait(false);
+                SaveLocked();
             }
         } finally {
             _lock.Release();
@@ -146,6 +199,7 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
         try {
             if (Find(id) is { } entry) {
                 failed = await ResumeLockedAsync(entry).ConfigureAwait(false);
+                SaveLocked();
             }
         } finally {
             _lock.Release();
@@ -161,6 +215,8 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
             foreach (var entry in Entries()) {
                 await PauseLockedAsync(entry).ConfigureAwait(false);
             }
+
+            SaveLocked();
         } finally {
             _lock.Release();
         }
@@ -176,6 +232,8 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
                     failed.Add(info);
                 }
             }
+
+            SaveLocked();
         } finally {
             _lock.Release();
         }
@@ -194,7 +252,7 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
             }
 
             var manager = entry.Manager;
-            await StopLockedAsync(manager).ConfigureAwait(false);
+            await StopLockedAsync(entry).ConfigureAwait(false);
             Unregister(entry);
             await _engine.RemoveAsync(
                 manager,
@@ -205,6 +263,9 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
                 DeleteEmptyFolders(manager.ContainingDirectory, manager.SavePath);
             }
 
+            // The .torrent copy and every cache entry go, whether or not the downloaded files do.
+            _storage.Delete(entry.Id, manager.InfoHashes);
+            SaveLocked();
             Logger.Information("Removed torrent {Id}, files deleted: {DeleteFiles}", id, deleteFiles);
         } finally {
             _lock.Release();
@@ -225,32 +286,103 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
         }
     }
 
+    public void SetSeedingGoal(SeedingGoal goal) {
+        _seedingGoal = goal ?? throw new ArgumentNullException(nameof(goal));
+        Logger.Information("Seeding goal: {Goal}", goal);
+    }
+
     public async ValueTask DisposeAsync() {
         if (_disposed) {
             return;
         }
 
-        _disposed = true;
-
-        foreach (var entry in Entries()) {
-            entry.Manager.TorrentStateChanged -= OnTorrentStateChanged;
-        }
+        await _timer.DisposeAsync().ConfigureAwait(false);
+        await _lock.WaitAsync().ConfigureAwait(false);
 
         try {
-            await _engine.StopAllAsync(StopTimeout).ConfigureAwait(false);
-        } catch (Exception ex) when (ex is TorrentException or OperationCanceledException or IOException) {
-            Logger.Warning(ex, "The torrents didn't stop cleanly");
+            _disposed = true;
+            var now = Now;
+
+            // Folded before stopping: MonoTorrent sets a torrent's byte counters back to zero when it stops.
+            foreach (var entry in Entries()) {
+                entry.Manager.TorrentStateChanged -= OnTorrentStateChanged;
+                entry.Fold(now);
+            }
+
+            try {
+                await _engine.StopAllAsync(StopTimeout).ConfigureAwait(false);
+            } catch (Exception ex) when (ex is TorrentException or OperationCanceledException or IOException) {
+                Logger.Warning(ex, "The torrents didn't stop cleanly");
+            }
+
+            SaveLocked();
+            _engine.Dispose();
+        } finally {
+            _lock.Release();
         }
 
-        _engine.Dispose();
         _lock.Dispose();
     }
 
     /// <summary>
-    /// Handles one state change of a torrent: the space check when a magnet link's details arrive, and
-    /// the finished and failed events.
+    /// Stops every seeding torrent that has reached the seeding goal. It shows Paused and stays stopped after a
+    /// restart, until the user resumes it. Runs once a minute; tests call it directly.
+    /// </summary>
+    internal async Task CheckSeedingGoalsAsync() {
+        await _lock.WaitAsync().ConfigureAwait(false);
+
+        try {
+            if (_disposed) {
+                return;
+            }
+
+            var goal = _seedingGoal;
+            var now = Now;
+            var stopped = false;
+
+            foreach (var entry in Entries()) {
+                entry.Fold(now);
+
+                if (goal.Kind == SeedingGoalKind.Never || entry.ResumedPastGoal
+                    || entry.Manager.State != TorrentState.Seeding || !HasReached(goal, entry, now)) {
+                    continue;
+                }
+
+                entry.UserPaused = true;
+                await StopLockedAsync(entry).ConfigureAwait(false);
+                Logger.Information("Torrent {Id} reached its seeding goal and stopped", entry.Id);
+                stopped = true;
+            }
+
+            if (stopped) {
+                SaveLocked();
+            }
+        } finally {
+            _lock.Release();
+        }
+    }
+
+    /// <summary>Saves the list with the totals up to now; the five-minute save, and for tests.</summary>
+    internal async Task SaveAsync() {
+        await _lock.WaitAsync().ConfigureAwait(false);
+
+        try {
+            if (!_disposed) {
+                SaveLocked();
+            }
+        } finally {
+            _lock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Handles one state change of a torrent: the totals, the space check when a magnet link's details arrive,
+    /// and the finished and failed events.
     /// </summary>
     internal async Task HandleStateChangedAsync(TorrentEntry entry, TorrentState oldState, TorrentState newState) {
+        // Seeding time starts and ends with these changes, and a stop is about to reset the byte counters.
+        entry.Fold(Now);
+
         // Metadata → Starting (or Hashing) is a magnet link's details arriving; Metadata → Stopping is a pause.
         var detailsArrived = oldState == TorrentState.Metadata
             && newState is not (TorrentState.Metadata or TorrentState.Stopping or TorrentState.Stopped)
@@ -288,11 +420,20 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
     /// <summary>The Id of a torrent: its info hash in lower-case hexadecimal.</summary>
     internal static string IdOf(InfoHashes hashes) => hashes.V1OrV2.ToHex().ToLowerInvariant();
 
+    /// <param name="hashes">The torrent's info hashes, to find a duplicate.</param>
+    /// <param name="name">The torrent's name, for messages.</param>
+    /// <param name="add">Adds it to the engine.</param>
+    /// <param name="skippedFiles">The indexes of the files not to download.</param>
+    /// <param name="source">
+    /// Where it comes from, given its Id; called once it's accepted, so a <c>.torrent</c> copy is kept only for
+    /// a torrent that's added.
+    /// </param>
     private async Task<(AddResult Result, TorrentInfo? Added)> AddAsync(
         InfoHashes hashes,
         string name,
         Func<Task<TorrentManager>> add,
-        IReadOnlySet<int>? skippedFiles
+        IReadOnlySet<int>? skippedFiles,
+        Func<string, TorrentSource> source
     ) {
         await _lock.WaitAsync().ConfigureAwait(false);
 
@@ -310,22 +451,28 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
                 return (AddResult.Invalid(_("Can't add {0}: {1}", name, ex.Message)), null);
             }
 
-            var entry = Register(manager);
+            var skipped = await SkipFilesAsync(manager, skippedFiles ?? new HashSet<int>()).ConfigureAwait(false);
+            var id = IdOf(manager.InfoHashes);
 
-            if (skippedFiles is { Count: > 0 } && manager.HasMetadata) {
-                foreach (var index in skippedFiles.Where(index => index >= 0 && index < manager.Files.Count)) {
-                    await manager.SetFilePriorityAsync(manager.Files[index], Priority.DoNotDownload).ConfigureAwait(false);
-                }
-            }
-
-            if (CheckSpace(entry) is { } shortage) {
-                Unregister(entry);
+            if (CheckSpace(manager) is { } shortage) {
                 await _engine.RemoveAsync(manager, RemoveMode.CacheDataOnly).ConfigureAwait(false);
-                Logger.Information("Refused torrent {Id}: {Reason}", entry.Id, shortage.Describe());
+                Logger.Information("Refused torrent {Id}: {Reason}", id, shortage.Describe());
                 return (AddResult.NotEnoughSpace(manager.Name, shortage), null);
             }
 
+            TorrentSource kept;
+
+            try {
+                kept = source(id);
+            } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+                Logger.Warning(ex, "Couldn't keep a copy of torrent {Id}", id);
+                await _engine.RemoveAsync(manager, RemoveMode.CacheDataOnly).ConfigureAwait(false);
+                return (AddResult.Invalid(_("Can't add {0}: {1}", name, ex.Message)), null);
+            }
+
+            var entry = Register(manager, kept, Now, skipped, new TransferTotals());
             await manager.StartAsync().ConfigureAwait(false);
+            SaveLocked();
             Logger.Information("Added torrent {Id} to {Folder}", entry.Id, manager.SavePath);
             return (AddResult.Added(entry.Id, manager.Name), ToInfo(entry));
         } finally {
@@ -333,31 +480,126 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
         }
     }
 
-    /// <summary>Stops a torrent for the user; it stays paused until resumed.</summary>
-    private static async Task PauseLockedAsync(TorrentEntry entry) {
-        entry.UserPaused = true;
-        await StopLockedAsync(entry.Manager).ConfigureAwait(false);
+    /// <summary>
+    /// Adds one torrent of the last session to the engine, with its holds and totals, and starts it when
+    /// nothing holds it.
+    /// </summary>
+    /// <returns>The torrent's snapshot when it was held for lack of space, to raise as failed.</returns>
+    private async Task<TorrentInfo?> RestoreLockedAsync(StoredTorrent stored) {
+        var source = stored.Source!;
+        TorrentManager manager;
+
+        try {
+            if (source.Kind == TorrentSourceKind.Magnet) {
+                if (!MagnetLink.TryParse(source.Value, out var link)) {
+                    Logger.Warning("Skipped stored torrent {Id}: its magnet link isn't valid", stored.Id);
+                    return null;
+                }
+
+                if (Find(link.InfoHashes) is not null) {
+                    return null;
+                }
+
+                manager = await _engine.AddAsync(link, stored.SaveFolder).ConfigureAwait(false);
+            } else {
+                var (torrent, _, reason) = await LoadTorrentAsync(_storage.PathOf(source)).ConfigureAwait(false);
+
+                if (torrent is null) {
+                    Logger.Warning("Skipped stored torrent {Id}: {Reason}", stored.Id, reason);
+                    return null;
+                }
+
+                if (Find(torrent.InfoHashes) is not null) {
+                    return null;
+                }
+
+                manager = await _engine.AddAsync(torrent, stored.SaveFolder).ConfigureAwait(false);
+            }
+        } catch (Exception ex) when (ex is TorrentException or IOException or UnauthorizedAccessException
+                                         or ArgumentException) {
+            Logger.Warning(ex, "Couldn't restore torrent {Id}", stored.Id);
+            return null;
+        }
+
+        var skipped = await SkipFilesAsync(manager, stored.SkippedFiles.ToHashSet()).ConfigureAwait(false);
+        var totals = new TransferTotals(
+            stored.UploadedBytes,
+            stored.DownloadedBytes,
+            TimeSpan.FromSeconds(Math.Max(stored.SeedingSeconds, 0))
+        );
+        var entry = Register(manager, source, AsUtc(stored.Added), skipped, totals);
+        entry.UserPaused = stored.UserPaused;
+        entry.PausedByBlock = stored.PausedByBlock;
+        entry.PausedByMetered = stored.PausedByMetered;
+        entry.NoSpaceError = stored.NoSpaceError;
+        entry.ResumedPastGoal = stored.ResumedPastGoal;
+
+        if (entry.IsHeld) {
+            return null;
+        }
+
+        // A torrent restored from the cache is checked too, so it can't fill the drive.
+        if (CheckSpace(manager) is { } shortage) {
+            entry.NoSpaceError = shortage.Describe();
+            Logger.Information("Restored torrent {Id} not started: {Reason}", entry.Id, entry.NoSpaceError);
+            return ToInfo(entry);
+        }
+
+        await manager.StartAsync().ConfigureAwait(false);
+        return null;
     }
 
     /// <summary>
-    /// Starts a torrent the user resumes, checking its disk space again first.
+    /// Gives the files in <paramref name="indexes"/> <see cref="Priority.DoNotDownload"/>, when the details are
+    /// known.
+    /// </summary>
+    /// <returns>The indexes that name a file of the torrent, in order, to keep.</returns>
+    private static async Task<IReadOnlyList<int>> SkipFilesAsync(TorrentManager manager, IReadOnlySet<int> indexes) {
+        if (indexes.Count == 0 || !manager.HasMetadata) {
+            return [.. indexes.Order()];
+        }
+
+        var valid = indexes.Where(index => index >= 0 && index < manager.Files.Count).Order().ToArray();
+
+        foreach (var index in valid) {
+            await manager.SetFilePriorityAsync(manager.Files[index], Priority.DoNotDownload).ConfigureAwait(false);
+        }
+
+        return valid;
+    }
+
+    /// <summary>Stops a torrent for the user; it stays paused until resumed.</summary>
+    private async Task PauseLockedAsync(TorrentEntry entry) {
+        entry.UserPaused = true;
+        await StopLockedAsync(entry).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Starts a torrent the user resumes, checking its disk space again first. A torrent past its seeding goal
+    /// seeds on: the goal doesn't stop it again.
     /// </summary>
     /// <returns>The torrent's snapshot when it was refused for lack of space, to raise as failed.</returns>
     private async Task<TorrentInfo?> ResumeLockedAsync(TorrentEntry entry) {
         var manager = entry.Manager;
+        var now = Now;
+        entry.Fold(now);
         entry.UserPaused = false;
 
         if (manager.State is not (TorrentState.Stopped or TorrentState.Paused or TorrentState.Error)) {
             return null;
         }
 
-        if (CheckSpace(entry) is { } shortage) {
+        if (CheckSpace(manager) is { } shortage) {
             entry.NoSpaceError = shortage.Describe();
             Logger.Information("Resume of torrent {Id} refused: {Reason}", entry.Id, entry.NoSpaceError);
             return ToInfo(entry);
         }
 
         entry.NoSpaceError = null;
+
+        if (_seedingGoal.Kind != SeedingGoalKind.Never && HasReached(_seedingGoal, entry, now)) {
+            entry.ResumedPastGoal = true;
+        }
 
         if (manager.State == TorrentState.Error) {
             // Stopping clears MonoTorrent's error, so the torrent starts afresh.
@@ -377,13 +619,14 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
         await _lock.WaitAsync().ConfigureAwait(false);
 
         try {
-            if (Find(entry.Id) != entry || CheckSpace(entry) is not { } shortage) {
+            if (_disposed || Find(entry.Id) != entry || CheckSpace(entry.Manager) is not { } shortage) {
                 return null;
             }
 
             entry.NoSpaceError = shortage.Describe();
             Logger.Information("Stopped torrent {Id}: {Reason}", entry.Id, entry.NoSpaceError);
-            await StopLockedAsync(entry.Manager).ConfigureAwait(false);
+            await StopLockedAsync(entry).ConfigureAwait(false);
+            SaveLocked();
             return ToInfo(entry);
         } finally {
             _lock.Release();
@@ -391,35 +634,58 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
     }
 
     /// <summary>
-    /// Whether <paramref name="entry"/> fits on its drive, after what the other torrents Ondine means to run
-    /// on the same drive still need. Torrents whose details aren't known yet always fit.
+    /// Whether <paramref name="manager"/>'s torrent fits on its drive, after what the other torrents Ondine
+    /// means to run on the same drive still need. Torrents whose details aren't known yet always fit.
     /// </summary>
-    private DiskSpaceShortage? CheckSpace(TorrentEntry entry) {
-        var manager = entry.Manager;
-
+    private DiskSpaceShortage? CheckSpace(TorrentManager manager) {
         if (!DiskSpace.Enabled || !manager.HasMetadata) {
             return null;
         }
 
         var drive = DiskSpaceChecker.DriveOf(manager.SavePath);
         var reserved = Entries()
-            .Where(other => other != entry && other.WantsToRun && other.Manager.HasMetadata)
+            .Where(other => other.Manager != manager && other.WantsToRun && other.Manager.HasMetadata)
             .Where(other => DiskSpaceChecker.DriveOf(other.Manager.SavePath).Equals(drive, StringComparison.OrdinalIgnoreCase))
             .Sum(other => BytesStillNeeded(other.Manager));
 
         return DiskSpace.Check(manager.SavePath, BytesStillNeeded(manager), reserved);
     }
 
-    private static async Task StopLockedAsync(TorrentManager manager) {
+    /// <summary>Whether <paramref name="entry"/> has reached <paramref name="goal"/> on its cumulative totals.</summary>
+    private static bool HasReached(SeedingGoal goal, TorrentEntry entry, DateTimeOffset now) {
+        var (uploaded, downloaded, seedingTime) = entry.CurrentTotals(now);
+        var (size, remaining) = Wanted(entry.Manager);
+        var complete = entry.Manager.HasMetadata && remaining == 0;
+
+        return complete && goal.IsReachedBy(StatusMapper.Ratio(uploaded, downloaded, size, complete), seedingTime);
+    }
+
+    /// <summary>Stops a torrent, folding its totals first: MonoTorrent resets its byte counters when it stops.</summary>
+    private async Task StopLockedAsync(TorrentEntry entry) {
+        var manager = entry.Manager;
+
         if (manager.State is TorrentState.Stopped or TorrentState.Stopping) {
             return;
         }
 
+        entry.Fold(Now);
         await manager.StopAsync(StopTimeout).ConfigureAwait(false);
     }
 
-    private TorrentEntry Register(TorrentManager manager) {
-        var entry = new TorrentEntry(IdOf(manager.InfoHashes), manager, DateTimeOffset.UtcNow);
+    /// <summary>Writes the list with every torrent's totals folded up to now. Called under the lock.</summary>
+    private void SaveLocked() {
+        var now = Now;
+        _storage.Save(Entries().Select(entry => entry.ToStored(now)));
+    }
+
+    private TorrentEntry Register(
+        TorrentManager manager,
+        TorrentSource source,
+        DateTimeOffset added,
+        IReadOnlyList<int> skippedFiles,
+        TransferTotals totals
+    ) {
+        var entry = new TorrentEntry(IdOf(manager.InfoHashes), manager, source, added, skippedFiles, totals);
         manager.TorrentStateChanged += OnTorrentStateChanged;
 
         lock (_entriesLock) {
@@ -445,6 +711,22 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
             }
         } catch (Exception ex) {
             Logger.Error(ex, "Handling a torrent state change failed");
+        }
+    }
+
+    // The timer's callback, so async void; nothing may escape it, or the process ends.
+    private async void OnTimer(object? state) {
+        try {
+            var check = Interlocked.Increment(ref _checks);
+            await CheckSeedingGoalsAsync().ConfigureAwait(false);
+
+            if (check % ChecksPerSave == 0) {
+                await SaveAsync().ConfigureAwait(false);
+            }
+        } catch (ObjectDisposedException) {
+            // The service was disposed while the check waited; the exit path saved the list.
+        } catch (Exception ex) {
+            Logger.Error(ex, "The timed check of the torrents failed");
         }
     }
 
@@ -482,16 +764,13 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
         }
     }
 
-    private static TorrentInfo ToInfo(TorrentEntry entry) {
+    private TorrentInfo ToInfo(TorrentEntry entry) {
         var manager = entry.Manager;
-        var wanted = manager.HasMetadata
-            ? manager.Files.Where(file => file.Priority != Priority.DoNotDownload).ToArray()
-            : [];
-        var size = wanted.Sum(file => file.Length);
-        var remaining = wanted.Sum(file => Math.Max(file.Length - file.BytesDownloaded(), 0));
+        var (size, remaining) = Wanted(manager);
         var complete = manager.HasMetadata && remaining == 0;
         var status = StatusMapper.Map(manager.State, entry.NoSpaceError);
         var (seedsTotal, peersTotal) = SwarmTotals(manager);
+        var (uploaded, downloaded, _) = entry.CurrentTotals(Now);
 
         return new TorrentInfo {
             Id = entry.Id,
@@ -507,15 +786,23 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
             PeersConnected = manager.Peers.Leechs,
             PeersTotal = peersTotal,
             TimeLeft = manager.HasMetadata ? StatusMapper.TimeLeft(remaining, manager.Monitor.DownloadRate) : null,
-            Ratio = StatusMapper.Ratio(
-                manager.Monitor.DataBytesSent,
-                manager.Monitor.DataBytesReceived,
-                size,
-                complete
-            ),
+            Ratio = StatusMapper.Ratio(uploaded, downloaded, size, complete),
             SavePath = manager.SavePath,
             ErrorText = StatusMapper.ErrorText(status, manager.Error, entry.NoSpaceError),
         };
+    }
+
+    /// <summary>The size of the wanted files and the bytes of them still missing; both 0 without details.</summary>
+    private static (long Size, long Remaining) Wanted(TorrentManager manager) {
+        if (!manager.HasMetadata) {
+            return (0, 0);
+        }
+
+        var wanted = manager.Files.Where(file => file.Priority != Priority.DoNotDownload).ToArray();
+        return (
+            wanted.Sum(file => file.Length),
+            wanted.Sum(file => Math.Max(file.Length - file.BytesDownloaded(), 0))
+        );
     }
 
     /// <summary>The swarm's seeds and peers from the trackers' last scrapes: the largest any tier reported.</summary>
@@ -543,6 +830,12 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
         }
     }
 
+    /// <summary>A stored time as UTC; one without a zone is taken as UTC.</summary>
+    private static DateTimeOffset AsUtc(DateTime time) => time.Kind switch {
+        DateTimeKind.Local => new DateTimeOffset(time.ToUniversalTime(), TimeSpan.Zero),
+        _ => new DateTimeOffset(DateTime.SpecifyKind(time, DateTimeKind.Utc), TimeSpan.Zero),
+    };
+
     /// <summary>
     /// Makes sure <paramref name="folder"/> exists, creating it when it's missing.
     /// </summary>
@@ -562,25 +855,25 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
         }
     }
 
-    /// <summary>Reads a torrent file; a file that can't be read gives a reason instead.</summary>
-    private static async Task<(Torrent? Torrent, string? Reason)> LoadTorrentAsync(string path) {
+    /// <summary>Reads a torrent file and its bytes; a file that can't be read gives a reason instead.</summary>
+    private static async Task<(Torrent? Torrent, byte[]? Contents, string? Reason)> LoadTorrentAsync(string path) {
         if (String.IsNullOrWhiteSpace(path)) {
-            return (null, _("No torrent file was given."));
+            return (null, null, _("No torrent file was given."));
         }
 
         var name = Path.GetFileName(path);
 
         try {
             var bytes = await File.ReadAllBytesAsync(path).ConfigureAwait(false);
-            return (Torrent.Load(bytes), null);
+            return (Torrent.Load(bytes), bytes, null);
         } catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) {
-            return (null, _("The file {0} wasn't found.", name));
+            return (null, null, _("The file {0} wasn't found.", name));
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
             Logger.Warning(ex, "Can't read the torrent file {Path}", path);
-            return (null, _("Can't read the file {0}.", name));
+            return (null, null, _("Can't read the file {0}.", name));
         } catch (Exception ex) when (ex is not OutOfMemoryException) {
             Logger.Information(ex, "{Path} isn't a valid torrent file", path);
-            return (null, _("{0} isn't a valid torrent file.", name));
+            return (null, null, _("{0} isn't a valid torrent file.", name));
         }
     }
 

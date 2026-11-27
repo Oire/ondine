@@ -413,24 +413,27 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - Create: `tests/Ondine.Tests/Engine/TorrentStorageServiceTests.cs`, `tests/Ondine.Tests/Engine/SeedingGoalTests.cs`, `tests/Ondine.Tests/Engine/LoopbackDownloadTests.cs`
 
 #### Steps
-- [ ] Write `TorrentStorageService`, saved in the data folder:
+- [x] Write `TorrentStorageService`, saved in the data folder:
   - The torrent list, `torrents.json`. Shape in Technical details: Id, source (magnet link or stored `.torrent` copy), save folder, skipped files, the holds (`userPaused`, `pausedByBlock`, `pausedByMetered`, and `noSpaceError`, the text of a lack-of-space stop, or null), added date, cumulative uploaded and downloaded bytes, seeding seconds.
   - MonoTorrent's cache folder (`cache\`) for metadata and fast-resume data.
   - Removing a torrent deletes its `torrents\<id>.torrent` copy and its cache entries, whether or not its downloaded files are deleted.
   - Write through a temporary file. A damaged list is logged, kept as `torrents.json.bak`, and replaced by an empty one.
-- [ ] Keep the totals across restarts:
+- [x] Keep the totals across restarts:
   - Add this session's `DataBytesSent`/`DataBytesReceived` and the seconds spent seeding to the stored totals on every save and on exit.
   - Compute the ratio and the seeding-time goal from the totals.
   - Save on every add, remove, pause or resume, every 5 minutes, and on exit.
-- [ ] Write `SeedingGoal`, an `Engine/` record with its `SeedingGoalKind` enum: stop at a ratio, after a seeding time, or never. Never is the default: a finished torrent seeds for as long as Ondine runs, until the user pauses or removes it. `TorrentService.SetSeedingGoal(goal)` applies it, and the service checks once a minute. A torrent that reaches its goal stops seeding: its status becomes Paused, `userPaused` is set so it stays stopped after a restart, and the user can resume it to seed again.
-- [ ] tests for `TorrentStorageService`:
+  - **Found in Task 5:** MonoTorrent sets a torrent's `DataBytesSent`/`DataBytesReceived` back to zero whenever it stops (`StoppingMode`, `ErrorMode`). So `TransferTotals` folds in what the counters grew by since the last fold, treats lower counters as a reset, and `TorrentService` folds before every stop it makes and on every state change.
+  - `TorrentService.RestoreAsync()` adds the stored torrents in order with their holds and totals and starts those nothing holds (after the space check). Task 7 moves the starting into `StartAsync`.
+- [x] Write `SeedingGoal`, an `Engine/` record with its `SeedingGoalKind` enum: stop at a ratio, after a seeding time, or never. Never is the default: a finished torrent seeds for as long as Ondine runs, until the user pauses or removes it. `TorrentService.SetSeedingGoal(goal)` applies it, and the service checks once a minute. A torrent that reaches its goal stops seeding: its status becomes Paused, `userPaused` is set so it stays stopped after a restart, and the user can resume it to seed again.
+  - **Resuming past the goal** (decided in Task 5): resuming a torrent that has reached its goal sets `resumedPastGoal`, kept in `torrents.json`, so the next check a minute later doesn't stop it again, in this session or the next. Without it, "resume to seed again" would last at most a minute.
+- [x] tests for `TorrentStorageService`:
   - A round trip, including every hold and the totals; a `noSpaceError` survives it, so the torrent doesn't start after a restart.
   - Removing a torrent deletes its `.torrent` copy and cache entries.
   - A damaged file.
   - A missing `.torrent` copy: that entry is skipped and logged.
   - Totals keep growing across two simulated sessions.
-- [ ] tests for `SeedingGoal`: each kind, and the boundaries, measured on the cumulative totals. A torrent reaching its goal is stopped, shows Paused and has `userPaused` set; resuming it seeds again.
-- [ ] Integration test, after MonoTorrent's `IntegrationTests_RealPieceWriter.cs`. It runs on the runner's thread with a 60-second timeout, not inside `Gui.Run`:
+- [x] tests for `SeedingGoal`: each kind, and the boundaries, measured on the cumulative totals. A torrent reaching its goal is stopped, shows Paused and has `userPaused` set; resuming it seeds again.
+- [x] Integration test, after MonoTorrent's `IntegrationTests_RealPieceWriter.cs`. It runs on the runner's thread with a 60-second timeout, not inside `Gui.Run`:
   - `TorrentCreator` makes a small torrent.
   - `TrackerServer` runs on `TrackerListenerFactory.CreateUdp(IPAddress.Loopback, port)`.
   - Two `TorrentService` instances bound to 127.0.0.1, each with `EngineOptions.EnableDht` false and its own temp folder. One seeds and the other downloads to completion.
@@ -979,7 +982,9 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 src/Ondine/
   Program.cs
   Engine/          TorrentService, ITorrentService, TorrentInfo, TorrentStatus, StatusMapper,
-                   AddResult, AddOutcome, TorrentFileInfo, TorrentFileEntry, TorrentStorageService,
+                   AddResult, AddOutcome, TorrentFileInfo, TorrentFileEntry, TorrentStorageService
+                   (+ StoredTorrent, StoredTorrentList, TorrentSource, TorrentSourceKind,
+                   TorrentStorageJsonContext), TransferTotals,
                    SeedingGoal, SeedingGoalKind, EngineOptions, TorrentDetails
                    (+ Tracker/File/PeerDetails), IEngineControl, ResumeResult, EngineBuilder,
                    DiskSpaceChecker, IFreeSpaceSource, RunPlanner, RunLimits, RunPlan, TorrentHolds
@@ -1054,13 +1059,13 @@ Everything lives in the data folder, `%APPDATA%\Oire\Ondine\`.
     { "id": "<info hash hex>", "source": { "kind": "Magnet", "value": "magnet:?xt=urn:btih:…" },
       "saveFolder": "C:\\Users\\<user>\\Downloads", "skippedFiles": [],
       "userPaused": false, "pausedByBlock": false, "pausedByMetered": false,
-      "noSpaceError": null, "added": "2026-11-25T10:00:00Z",
+      "noSpaceError": null, "resumedPastGoal": false, "added": "2026-11-25T10:00:00Z",
       "uploadedBytes": 0, "downloadedBytes": 0, "seedingSeconds": 0 }
   ]
 }
 ```
 
-For a `.torrent` file, the source is `{ "kind": "File", "value": "torrents\\<id>.torrent" }`.
+For a `.torrent` file, the source is `{ "kind": "File", "value": "torrents\\<id>.torrent" }`. `resumedPastGoal` is set when the user resumes a torrent past its seeding goal, so the goal doesn't stop it again (Task 5).
 
 ### Kill switch flow
 

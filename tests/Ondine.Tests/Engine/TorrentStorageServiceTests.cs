@@ -1,0 +1,466 @@
+using System.Text.Json;
+using AwesomeAssertions;
+using MonoTorrent;
+using MonoTorrent.Client;
+using Oire.Ondine.Engine;
+using Serilog.Events;
+
+namespace Oire.Ondine.Tests.Engine;
+
+/// <summary>
+/// <see cref="TorrentStorageService"/> on its own, in a temporary data folder, and <see cref="TorrentService"/>
+/// saving to it and restoring from it across a simulated restart.
+/// </summary>
+public sealed class TorrentStorageServiceTests: IAsyncLifetime {
+    private const string MagnetLink = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Example";
+
+    private readonly EngineTestHost _host = new();
+
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
+
+    public ValueTask DisposeAsync() => _host.DisposeAsync();
+
+    [Fact]
+    public void Load_WithNoList_GivesNoTorrents() {
+        var storage = _host.CreateStorage();
+
+        storage.Load().Should().BeEmpty();
+        File.Exists(storage.ListFile).Should().BeFalse("loading alone writes nothing");
+    }
+
+    [Fact]
+    public void RoundTrip_KeepsEveryHoldAndTheTotals() {
+        var storage = _host.CreateStorage();
+        var copy = storage.StoreTorrentFile("aa11", [1, 2, 3]);
+        StoredTorrent[] torrents = [
+            new() {
+                Id = "aa11",
+                Source = copy,
+                SaveFolder = @"D:\Downloads",
+                SkippedFiles = [0, 3],
+                UserPaused = true,
+                PausedByBlock = true,
+                PausedByMetered = true,
+                NoSpaceError = "Not enough disk space: needs 18 GB, 7 GB free on D:",
+                ResumedPastGoal = true,
+                Added = new DateTime(2026, 11, 25, 10, 0, 0, DateTimeKind.Utc),
+                UploadedBytes = 12_345_678_901,
+                DownloadedBytes = 9_876_543_210,
+                SeedingSeconds = 86_400,
+            },
+            new() {
+                Id = "0123456789abcdef0123456789abcdef01234567",
+                Source = TorrentSource.FromMagnet(MagnetLink),
+                SaveFolder = @"C:\Users\Test\Downloads",
+                Added = new DateTime(2026, 11, 26, 8, 30, 0, DateTimeKind.Utc),
+            },
+        ];
+
+        storage.Save(torrents).Should().BeTrue();
+        var loaded = new TorrentStorageService(storage.DataFolder).Load();
+
+        loaded.Should().BeEquivalentTo(torrents, options => options.WithStrictOrdering());
+        loaded[0].Added.Kind.Should().Be(DateTimeKind.Utc);
+    }
+
+    [Fact]
+    public void Save_WritesTheDocumentedShape() {
+        var storage = _host.CreateStorage();
+
+        storage.Save([
+            new StoredTorrent {
+                Id = "abc",
+                Source = TorrentSource.FromMagnet(MagnetLink),
+                SaveFolder = @"C:\Downloads",
+                Added = new DateTime(2026, 11, 25, 10, 0, 0, DateTimeKind.Utc),
+            },
+        ]).Should().BeTrue();
+
+        using var document = JsonDocument.Parse(File.ReadAllText(storage.ListFile));
+        var root = document.RootElement;
+        root.GetProperty("version").GetInt32().Should().Be(1);
+        var torrent = root.GetProperty("torrents")[0];
+        torrent.GetProperty("id").GetString().Should().Be("abc");
+        torrent.GetProperty("source").GetProperty("kind").GetString().Should().Be("Magnet");
+        torrent.GetProperty("source").GetProperty("value").GetString().Should().Be(MagnetLink);
+        torrent.GetProperty("saveFolder").GetString().Should().Be(@"C:\Downloads");
+        torrent.GetProperty("skippedFiles").GetArrayLength().Should().Be(0);
+        torrent.GetProperty("noSpaceError").ValueKind.Should().Be(JsonValueKind.Null);
+        torrent.GetProperty("added").GetString().Should().Be("2026-11-25T10:00:00Z");
+
+        foreach (var name in new[] { "userPaused", "pausedByBlock", "pausedByMetered", "resumedPastGoal" }) {
+            torrent.GetProperty(name).GetBoolean().Should().BeFalse(name);
+        }
+
+        foreach (var name in new[] { "uploadedBytes", "downloadedBytes", "seedingSeconds" }) {
+            torrent.GetProperty(name).GetInt64().Should().Be(0, name);
+        }
+
+        Directory.GetFiles(storage.DataFolder, "*.tmp").Should().BeEmpty("the temporary file was moved into place");
+    }
+
+    [Fact]
+    public void Load_IgnoresUnknownPropertiesAndFillsInMissingOnes() {
+        var storage = _host.CreateStorage();
+        Directory.CreateDirectory(storage.DataFolder);
+        File.WriteAllText(storage.ListFile, $$"""
+            { "version": 1, "future": true,
+              "torrents": [ { "id": "abc", "source": { "kind": "Magnet", "value": "{{MagnetLink}}" },
+                              "saveFolder": "C:\\Downloads", "labels": ["later"], "skippedFiles": null } ] }
+            """);
+
+        var torrent = storage.Load().Should().ContainSingle().Subject;
+
+        torrent.Id.Should().Be("abc");
+        torrent.SkippedFiles.Should().BeEmpty();
+        torrent.UserPaused.Should().BeFalse();
+        torrent.NoSpaceError.Should().BeNull();
+        torrent.UploadedBytes.Should().Be(0);
+    }
+
+    [Fact]
+    public void Load_ADamagedList_IsKeptAsBakAndReplacedByAnEmptyOne() {
+        var (logger, sink) = CollectingSink.CreateLogger();
+        var storage = new TorrentStorageService(Path.Combine(_host.Root, "damaged"), logger);
+        Directory.CreateDirectory(storage.DataFolder);
+        const string damaged = "{ \"version\": 1, \"torrents\": [ { \"id\": ";
+        File.WriteAllText(storage.ListFile, damaged);
+
+        var loaded = storage.Load();
+
+        loaded.Should().BeEmpty();
+        File.ReadAllText(storage.ListFile + ".bak").Should().Be(damaged);
+        new TorrentStorageService(storage.DataFolder).Load().Should().BeEmpty();
+        JsonElement.Parse(File.ReadAllText(storage.ListFile)).GetProperty("torrents").GetArrayLength()
+            .Should().Be(0);
+        sink.Events.Should().Contain(logged => logged.Level == LogEventLevel.Error);
+        storage.Save([]).Should().BeTrue("a damaged list was set aside, so saving goes on");
+    }
+
+    [Fact]
+    public void Load_AMissingTorrentCopy_SkipsThatEntryAndLogsIt() {
+        var (logger, sink) = CollectingSink.CreateLogger();
+        var storage = new TorrentStorageService(Path.Combine(_host.Root, "missing"), logger);
+        var kept = storage.StoreTorrentFile("bb22", [4, 5, 6]);
+        storage.Save([
+            new StoredTorrent { Id = "aa11", Source = TorrentSource.FromFile(@"torrents\aa11.torrent"), SaveFolder = @"C:\D" },
+            new StoredTorrent { Id = "bb22", Source = kept, SaveFolder = @"C:\D" },
+        ]).Should().BeTrue();
+
+        var loaded = storage.Load();
+
+        loaded.Select(torrent => torrent.Id).Should().Equal("bb22");
+        sink.Events.Should().Contain(logged =>
+            logged.Level == LogEventLevel.Warning && logged.RenderMessage(null).Contains("aa11", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Load_SkipsEntriesWithoutIdSourceOrFolderAndDuplicates() {
+        var storage = _host.CreateStorage();
+        var magnet = TorrentSource.FromMagnet(MagnetLink);
+        storage.Save([
+            new StoredTorrent { Id = "", Source = magnet, SaveFolder = @"C:\D" },
+            new StoredTorrent { Id = "a", Source = null, SaveFolder = @"C:\D" },
+            new StoredTorrent { Id = "b", Source = magnet, SaveFolder = "" },
+            new StoredTorrent { Id = "c", Source = magnet, SaveFolder = @"C:\D" },
+            new StoredTorrent { Id = "C", Source = magnet, SaveFolder = @"C:\Other" },
+        ]);
+
+        storage.Load().Select(torrent => (torrent.Id, torrent.SaveFolder)).Should().Equal(("c", @"C:\D"));
+    }
+
+    [Fact]
+    public void Save_WhenTheFolderCannotBeWritten_ReturnsFalse() {
+        var blocker = Path.Combine(_host.Root, "a-file");
+        File.WriteAllText(blocker, "in the way");
+        var storage = new TorrentStorageService(Path.Combine(blocker, "data"), CollectingSink.CreateLogger().Logger);
+
+        storage.Save([]).Should().BeFalse();
+    }
+
+    [Fact]
+    public void StoreTorrentFile_KeepsACopyNamedAfterTheId() {
+        var storage = _host.CreateStorage();
+
+        var source = storage.StoreTorrentFile("cc33", [7, 8, 9]);
+
+        source.Kind.Should().Be(TorrentSourceKind.File);
+        source.Value.Should().Be(Path.Combine("torrents", "cc33.torrent"));
+        storage.PathOf(source).Should().Be(Path.Combine(storage.DataFolder, "torrents", "cc33.torrent"));
+        File.ReadAllBytes(storage.PathOf(source)).Should().Equal(7, 8, 9);
+    }
+
+    [Fact]
+    public async Task Delete_RemovesTheCopyAndEveryCacheEntryAndNothingElse() {
+        var storage = _host.CreateStorage();
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Gone", ("g.bin", 20_000));
+        var other = await TestTorrents.CreateAsync(_host.Sources, "Stays", ("s.bin", 20_000));
+        var hashes = Torrent.Load(torrent.Metadata).InfoHashes;
+        var copy = storage.PathOf(storage.StoreTorrentFile(torrent.Id, torrent.Metadata));
+        var otherCopy = storage.PathOf(storage.StoreTorrentFile(other.Id, other.Metadata));
+        var cacheFiles = CacheFilesOf(storage, hashes);
+        var otherCache = CacheFilesOf(storage, Torrent.Load(other.Metadata).InfoHashes);
+
+        foreach (var path in cacheFiles.Concat(otherCache)) {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            await File.WriteAllBytesAsync(path, [1], TestContext.Current.CancellationToken);
+        }
+
+        storage.Delete(torrent.Id, hashes);
+
+        File.Exists(copy).Should().BeFalse();
+        cacheFiles.Should().AllSatisfy(path => File.Exists(path).Should().BeFalse(path));
+        File.Exists(otherCopy).Should().BeTrue();
+        otherCache.Should().AllSatisfy(path => File.Exists(path).Should().BeTrue(path));
+    }
+
+    [Fact]
+    public void Totals_KeepGrowingAcrossTwoSimulatedSessions() {
+        var storage = _host.CreateStorage();
+        var start = new DateTimeOffset(2026, 11, 25, 10, 0, 0, TimeSpan.Zero);
+
+        // Session one: 1,000 bytes down, then seeding for an hour while 3,000 go up.
+        var first = new TransferTotals();
+        first.Fold(sent: 0, received: 1_000, seeding: true, start);
+        first.Fold(sent: 3_000, received: 1_000, seeding: true, start.AddHours(1));
+        storage.Save([Stored(first, start.AddHours(1))]);
+
+        // Session two starts from what was saved; MonoTorrent's counters start from zero again.
+        var saved = storage.Load().Single();
+        var second = new TransferTotals(saved.UploadedBytes, saved.DownloadedBytes, TimeSpan.FromSeconds(saved.SeedingSeconds));
+        var later = start.AddDays(1);
+        second.Fold(sent: 0, received: 0, seeding: true, later);
+        second.Fold(sent: 500, received: 0, seeding: true, later.AddMinutes(30));
+        storage.Save([Stored(second, later.AddMinutes(30))]);
+
+        var final = storage.Load().Single();
+        final.UploadedBytes.Should().Be(3_500);
+        final.DownloadedBytes.Should().Be(1_000);
+        final.SeedingSeconds.Should().Be((long)TimeSpan.FromMinutes(90).TotalSeconds);
+    }
+
+    [Fact]
+    public void Totals_ACounterResetWithinASession_IsNotLost() {
+        var now = new DateTimeOffset(2026, 11, 25, 10, 0, 0, TimeSpan.Zero);
+        var totals = new TransferTotals(uploaded: 100);
+
+        totals.Fold(sent: 4_000, received: 2_000, seeding: false, now);
+        // The torrent stopped (counters back to zero) and started again.
+        totals.Fold(sent: 1_500, received: 0, seeding: false, now);
+
+        totals.Peek(sent: 1_500, received: 0, now).Should().Be((5_600L, 2_000L, TimeSpan.Zero));
+        totals.Peek(sent: 1_700, received: 50, now).Should().Be((5_800L, 2_050L, TimeSpan.Zero),
+            "Peek counts what grew since the last fold without folding it");
+    }
+
+    [Fact]
+    public void Totals_SeedingTimeCountsOnlyWhileSeeding() {
+        var now = new DateTimeOffset(2026, 11, 25, 10, 0, 0, TimeSpan.Zero);
+        var totals = new TransferTotals(seedingTime: TimeSpan.FromMinutes(5));
+
+        totals.Fold(0, 0, seeding: false, now);
+        totals.Fold(0, 0, seeding: true, now.AddMinutes(10));
+        totals.Fold(0, 0, seeding: false, now.AddMinutes(25));
+        totals.Fold(0, 0, seeding: false, now.AddMinutes(60));
+
+        totals.Peek(0, 0, now.AddMinutes(90)).SeedingTime.Should().Be(TimeSpan.FromMinutes(20));
+    }
+
+    [Fact]
+    public async Task TheService_SavesOnAddAndRestoresAfterARestart() {
+        var storage = _host.CreateStorage();
+        var service = _host.CreateService(storage: storage);
+        var complete = await TestTorrents.CreateAsync(_host.Sources, "Complete", ("c.bin", 40_000));
+        var magnet = await TestTorrents.CreateAsync(_host.Sources, "Magnet", ("m.bin", 20_000));
+        await service.AddTorrentFileAsync(complete.TorrentPath, complete.SeedFolder);
+        await service.AddMagnetAsync(magnet.MagnetLink, _host.Downloads);
+
+        var saved = storage.Load();
+        saved.Select(torrent => torrent.Id).Should().Equal(complete.Id, magnet.Id);
+        saved[0].Source!.Kind.Should().Be(TorrentSourceKind.File);
+        File.ReadAllBytes(storage.PathOf(saved[0].Source!)).Should().Equal(complete.Metadata);
+        saved[1].Source.Should().Be(TorrentSource.FromMagnet(magnet.MagnetLink));
+        saved[1].SaveFolder.Should().Be(Path.GetFullPath(_host.Downloads));
+        saved.Select(torrent => torrent.Added).Should().AllBeEquivalentTo(_host.Time.GetUtcNow().UtcDateTime);
+
+        await EngineTestHost.WaitForAsync(service, complete.Id, info => info.Status == TorrentStatus.Seeding);
+        await service.PauseAsync(magnet.Id);
+        storage.Load()[1].UserPaused.Should().BeTrue("a pause is saved at once");
+        await _host.ShutDownAsync(service);
+
+        var restarted = _host.CreateService(storage: storage);
+        await restarted.RestoreAsync();
+
+        restarted.GetSnapshot().Select(info => info.Id).Should().Equal(complete.Id, magnet.Id);
+        await EngineTestHost.WaitForAsync(restarted, complete.Id, info => info.Status == TorrentStatus.Seeding);
+        restarted.GetInfo(magnet.Id)!.Status.Should().Be(TorrentStatus.Paused);
+        restarted.EntryOf(magnet.Id)!.UserPaused.Should().BeTrue();
+        restarted.EntryOf(magnet.Id)!.Manager.State.Should().Be(TorrentState.Stopped);
+        _host.Added.Should().HaveCount(2, "restoring isn't adding");
+        _host.Finished.Should().BeEmpty("a torrent that was already seeding hasn't just finished");
+    }
+
+    [Fact]
+    public async Task TheService_AfterARestart_KeepsSkippedFiles() {
+        var storage = _host.CreateStorage();
+        var service = _host.CreateService(storage: storage);
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Picky", ("big.bin", 64_000), ("small.bin", 8_000));
+        var big = (await service.ReadTorrentFileAsync(torrent.TorrentPath)).Files.Single(file => file.Path == "big.bin").Index;
+        await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Downloads, new HashSet<int> { big });
+        await _host.ShutDownAsync(service);
+
+        var restarted = _host.CreateService(storage: storage);
+        await restarted.RestoreAsync();
+
+        var manager = restarted.EntryOf(torrent.Id)!.Manager;
+        manager.Files.Single(file => file.Path == "big.bin").Priority.Should().Be(Priority.DoNotDownload);
+        restarted.GetInfo(torrent.Id)!.Size.Should().Be(8_000);
+    }
+
+    [Fact]
+    public async Task TheService_ANoSpaceErrorSurvivesARestart_SoTheTorrentDoesNotStart() {
+        var storage = _host.CreateStorage();
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "TooBig", ("t.bin", 40_000));
+        const string error = "Not enough disk space: needs 39.06 KB, 1000 bytes free on C:";
+        storage.Save([
+            new StoredTorrent {
+                Id = torrent.Id,
+                Source = storage.StoreTorrentFile(torrent.Id, torrent.Metadata),
+                SaveFolder = _host.Downloads,
+                NoSpaceError = error,
+            },
+        ]);
+        var service = _host.CreateService(storage: storage);
+
+        await service.RestoreAsync();
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+
+        var info = service.GetInfo(torrent.Id)!;
+        info.Status.Should().Be(TorrentStatus.Error);
+        info.ErrorText.Should().Be(error);
+        service.EntryOf(torrent.Id)!.Manager.State.Should().Be(TorrentState.Stopped);
+        storage.Load().Single().NoSpaceError.Should().Be(error, "it's saved again with the hold");
+    }
+
+    [Fact]
+    public async Task TheService_TorrentsHeldByTheKillSwitchOrAMeteredNetwork_DoNotStartAfterARestart() {
+        var storage = _host.CreateStorage();
+        var blocked = await TestTorrents.CreateAsync(_host.Sources, "Blocked", ("b.bin", 20_000));
+        var metered = await TestTorrents.CreateAsync(_host.Sources, "Metered", ("m.bin", 20_000));
+        storage.Save([
+            new StoredTorrent {
+                Id = blocked.Id, Source = storage.StoreTorrentFile(blocked.Id, blocked.Metadata),
+                SaveFolder = _host.Downloads, PausedByBlock = true,
+            },
+            new StoredTorrent {
+                Id = metered.Id, Source = storage.StoreTorrentFile(metered.Id, metered.Metadata),
+                SaveFolder = _host.Downloads, PausedByMetered = true,
+            },
+        ]);
+        var service = _host.CreateService(storage: storage);
+
+        await service.RestoreAsync();
+
+        service.EntryOf(blocked.Id)!.Manager.State.Should().Be(TorrentState.Stopped);
+        service.EntryOf(metered.Id)!.Manager.State.Should().Be(TorrentState.Stopped);
+        var saved = storage.Load();
+        saved.Single(torrent => torrent.Id == blocked.Id).PausedByBlock.Should().BeTrue();
+        saved.Single(torrent => torrent.Id == metered.Id).PausedByMetered.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task TheService_ARestoredTorrentThatNoLongerFits_IsHeldWithTheError() {
+        var storage = _host.CreateStorage();
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Grown", ("g.bin", 40_000));
+        storage.Save([
+            new StoredTorrent {
+                Id = torrent.Id, Source = storage.StoreTorrentFile(torrent.Id, torrent.Metadata),
+                SaveFolder = _host.Downloads,
+            },
+        ]);
+        _host.FreeSpace.BytesFree = 1_000;
+        var service = _host.CreateService(storage: storage);
+
+        await service.RestoreAsync();
+
+        var info = service.GetInfo(torrent.Id)!;
+        info.Status.Should().Be(TorrentStatus.Error);
+        info.ErrorText.Should().StartWith("Not enough disk space: needs ");
+        _host.Failed.Should().ContainSingle().Which.Id.Should().Be(torrent.Id);
+        storage.Load().Single().NoSpaceError.Should().Be(info.ErrorText);
+    }
+
+    [Fact]
+    public async Task TheService_RatioAndSeedingTimeSurviveARestart() {
+        var storage = _host.CreateStorage();
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Shared", ("s.bin", 40_000));
+        storage.Save([
+            new StoredTorrent {
+                Id = torrent.Id, Source = storage.StoreTorrentFile(torrent.Id, torrent.Metadata),
+                SaveFolder = torrent.SeedFolder, UploadedBytes = 100_000, DownloadedBytes = 40_000, SeedingSeconds = 3_600,
+            },
+        ]);
+        var service = _host.CreateService(storage: storage);
+
+        await service.RestoreAsync();
+        var info = await EngineTestHost.WaitForAsync(service, torrent.Id, info => info.Status == TorrentStatus.Seeding);
+
+        info.Ratio.Should().Be(2.5);
+        await service.SaveAsync();
+        _host.Time.Advance(TimeSpan.FromMinutes(10));
+        await _host.ShutDownAsync(service);
+
+        var saved = storage.Load().Single();
+        saved.UploadedBytes.Should().BeGreaterThanOrEqualTo(100_000);
+        saved.DownloadedBytes.Should().Be(40_000, "nothing was downloaded this session");
+        saved.SeedingSeconds.Should().Be(3_600 + 600);
+        _host.Finished.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task TheService_RemovingATorrent_DeletesItsCopyAndCacheEntries() {
+        var storage = _host.CreateStorage();
+        var service = _host.CreateService(storage: storage);
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Removed", ("r.bin", 20_000));
+        var other = await TestTorrents.CreateAsync(_host.Sources, "Kept", ("k.bin", 20_000));
+        await service.AddTorrentFileAsync(torrent.TorrentPath, torrent.SeedFolder);
+        await service.AddTorrentFileAsync(other.TorrentPath, other.SeedFolder);
+        await EngineTestHost.WaitForAsync(service, torrent.Id, info => info.Status == TorrentStatus.Seeding);
+        var hashes = Torrent.Load(torrent.Metadata).InfoHashes;
+        var cacheFiles = CacheFilesOf(storage, hashes);
+
+        foreach (var path in cacheFiles.Where(path => !File.Exists(path))) {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            await File.WriteAllBytesAsync(path, [1], TestContext.Current.CancellationToken);
+        }
+
+        await service.RemoveAsync(torrent.Id, deleteFiles: false);
+
+        File.Exists(Path.Combine(storage.TorrentsFolder, torrent.Id + ".torrent")).Should().BeFalse();
+        cacheFiles.Should().AllSatisfy(path => File.Exists(path).Should().BeFalse(path));
+        File.Exists(Path.Combine(torrent.DataFolder, "r.bin")).Should().BeTrue("the downloaded files were kept");
+        File.Exists(Path.Combine(storage.TorrentsFolder, other.Id + ".torrent")).Should().BeTrue();
+        storage.Load().Select(stored => stored.Id).Should().Equal(other.Id);
+    }
+
+    /// <summary>The files MonoTorrent keeps in the cache for a torrent with these hashes.</summary>
+    private static string[] CacheFilesOf(TorrentStorageService storage, InfoHashes hashes) {
+        var hex = hashes.V1OrV2.ToHex();
+        return [
+            Path.Combine(storage.CacheDirectory, "metadata", hex + ".torrent"),
+            Path.Combine(storage.CacheDirectory, "fastresume", hex + ".fresume"),
+        ];
+    }
+
+    private static StoredTorrent Stored(TransferTotals totals, DateTimeOffset now) {
+        var (uploaded, downloaded, seedingTime) = totals.Peek(0, 0, now);
+        return new StoredTorrent {
+            Id = "dd44",
+            Source = TorrentSource.FromMagnet(MagnetLink),
+            SaveFolder = @"C:\D",
+            UploadedBytes = uploaded,
+            DownloadedBytes = downloaded,
+            SeedingSeconds = (long)seedingTime.TotalSeconds,
+        };
+    }
+}
