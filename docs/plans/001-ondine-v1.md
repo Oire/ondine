@@ -37,7 +37,7 @@ plan and shares no code.
 - [ ] "Maximum active downloads" and "Maximum active seeds" (0 = no limit, the default) keep the rest Queued, and a queued torrent starts as soon as a slot frees up
 - [ ] With "Pause on metered networks" on (the default), torrents pause while Windows reports the connection as metered and resume when it isn't; the user can still resume one by hand
 - [ ] View → Show filters the list (All, Downloading, Seeding, Paused, With errors); the choice is remembered, and the list's name and the status bar say what's shown
-- [ ] Ratio and seeding time survive a restart, and restarting doesn't announce "finished" for torrents that were already seeding
+- [x] Ratio and seeding time survive a restart, and restarting doesn't announce "finished" for torrents that were already seeding
 - [ ] Finished downloads, VPN lost, VPN back and errors raise Windows toasts and play Ondine's own sounds; each event, and the sounds, can be turned off in Settings
 - [ ] A global hotkey (Ctrl+Alt+Shift+O by default, changeable or off in Settings) shows Ondine from anywhere, and hides it when it's in front
 - [ ] Settings (General, Connection, VPN protection, Notifications) are saved to `%APPDATA%\Oire\Ondine\settings.json` and survive a missing or damaged file
@@ -443,26 +443,31 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 
 #### Files
 - Create: `src/Ondine/Services/Configuration/AppSettings.cs`, `GeneralSettings.cs`, `ConnectionSettings.cs`, `SeedingGoalSettings.cs`, `VpnSettings.cs`, `NotificationSettings.cs`, `ViewSettings.cs` (one record per file, in that folder)
-- Create: `src/Ondine/Services/SettingsService.cs`, `src/Ondine/Services/SettingsJsonContext.cs`, `src/Ondine/Services/SettingsMapper.cs`
+- Create: `src/Ondine/Services/SettingsService.cs`, `src/Ondine/Services/SettingsJsonContext.cs`, `src/Ondine/Services/SettingsMapper.cs`, `src/Ondine/Services/SettingsChangedEventArgs.cs`
+- Create: `src/Ondine/Utils/KnownFolders.cs` (the Downloads folder)
+- Create: `src/Ondine/Ui/ColumnId.cs`, `src/Ondine/Ui/SortDirection.cs`, `src/Ondine/Ui/ListFilter.cs` (done in Task 6: `ViewSettings` keeps them typed, so the enums exist before Task 11, which gives them their behavior)
 - Modify: `src/Ondine/Program.cs`
-- Create: `tests/Ondine.Tests/Services/SettingsServiceTests.cs`, `tests/Ondine.Tests/Services/SettingsMapperTests.cs`
+- Create: `tests/Ondine.Tests/Services/SettingsServiceTests.cs`, `tests/Ondine.Tests/Services/SettingsMapperTests.cs`, `tests/Ondine.Tests/Services/FolderWriteDenial.cs`
 
 #### Steps
-- [ ] Define the `AppSettings` records with defaults (shape in Technical details):
+- [x] Define the `AppSettings` records with defaults (shape in Technical details):
   - `General`: interface language "System", start with Windows off, close to tray off, download folder = the user's Downloads folder (`SHGetKnownFolderPath(FOLDERID_Downloads)`, falling back to `%USERPROFILE%\Downloads`), ask before adding off, reserve disk space when adding on, show/hide hotkey "Ctrl+Alt+Shift+O" (empty = none), check for updates on startup on.
   - `Connection`: port 0 (random), maximum connections 200, speed limits 0 (unlimited), maximum active downloads 0 and maximum active seeds 0 (no limit), pause on metered networks on, seeding goal Never (with a ratio of 2.0 and 24 hours kept for when the user picks those).
   - `Vpn`: off, no adapter, automatic resume off, first-run prompt not shown yet.
   - `Notifications`: every event on, toasts on, sounds on.
   - `View`: every column visible in the default order, sorted by added order (`sortBy` null), ascending, and the Show filter All.
-- [ ] Write `SettingsService`:
+  - **Found in Task 6:** the records' properties are `{ get; set; }`, not `init`. System.Text.Json's source generator sets every `init` property when it creates a record, so a property missing from the file got `false` or null instead of its default. Changes are still made with `with` and handed to `SettingsService.Update`.
+- [x] Write `SettingsService`:
   - `Load()`: a missing file gives the defaults and writes them. A damaged file is logged, kept as `settings.json.bak`, and replaced by the defaults.
   - `Save()` writes through a temporary file and returns whether it succeeded.
   - `Changed` event.
   - `OverrideFilePath` for tests.
-- [ ] Use a source-generated `JsonSerializerContext` with `JsonSourceGenerationOptions` for camelCase names, indented output and enums as strings (`UseStringEnumConverter`), so the file reads `"kind": "Never"`. Unknown properties are ignored and missing ones take defaults, so later versions can add settings.
-- [ ] Write `SettingsMapper`: `Connection` and the reserve-disk-space flag → `EngineOptions`, `Connection` → `SeedingGoal` and the run limits (Task 8). `Program` loads settings and passes the mapped records to `EngineBuilder` and `TorrentService`.
-- [ ] tests for `SettingsService`: round trip, missing file, damaged file, missing properties, unknown properties, enums written as names, and `Save()` returning false when the folder can't be written (a read-only temp folder).
-- [ ] tests for `SettingsMapper`: each seeding-goal kind and unlimited speeds.
+  - As built: `Current` holds the settings in force, `Update(settings)` puts new ones in force, saves them and raises `Changed` with the previous and the new settings (`SettingsChangedEventArgs`). A null section, a number out of range or an enum value no member has is put back to its default and logged; a file that exists but can't be read is never overwritten in that session. The file is written with a relaxed encoder, so it reads `"Ctrl+Alt+Shift+O"` and non-ASCII folder names as they are.
+- [x] Use a source-generated `JsonSerializerContext` with `JsonSourceGenerationOptions` for camelCase names, indented output and enums as strings (`UseStringEnumConverter`), so the file reads `"kind": "Never"`. Unknown properties are ignored and missing ones take defaults, so later versions can add settings.
+- [x] Write `SettingsMapper`: `Connection` and the reserve-disk-space flag → `EngineOptions`, `Connection` → `SeedingGoal` and the run limits (Task 8). `Program` loads settings and passes the mapped records to `EngineBuilder` and `TorrentService`.
+  - As built: `ToEngineOptions` and `ToSeedingGoal`; the run limits are mapped in Task 8, which creates `RunLimits`. `Program` builds the engine from the settings (blocked when the kill switch is on), restores the stored torrents, applies the seeding goal, and on exit stops and saves them.
+- [x] tests for `SettingsService`: round trip, missing file, damaged file, missing properties, unknown properties, enums written as names, and `Save()` returning false when the folder can't be written (a read-only temp folder).
+- [x] tests for `SettingsMapper`: each seeding-goal kind and unlimited speeds.
 
 ### Task 7: The kill switch
 

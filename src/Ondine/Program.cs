@@ -1,4 +1,6 @@
 using Oire.Ondine.Engine;
+using Oire.Ondine.Engine.Binding;
+using Oire.Ondine.Services;
 using Oire.Ondine.Ui;
 using Serilog;
 using Serilog.Formatting.Compact;
@@ -53,10 +55,31 @@ internal static class Program {
                 typeof(Program).Assembly.GetName().Version, App.DataFolder
             );
 
-            var exitCode = Application.Run(() => {
-                var mainWindow = new MainWindow();
-                mainWindow.Show();
-            });
+            var settings = new SettingsService().Load();
+            var storage = new TorrentStorageService(App.DataFolder);
+
+            // With the kill switch on, the engine is built blocked: nothing listens or sends until the
+            // kill switch finds the adapter.
+            using var builder = new EngineBuilder(BindAddress.CreateFor(settings.Vpn.Enabled), storage.CacheDirectory);
+            var torrents = new TorrentService(
+                builder,
+                SettingsMapper.ToEngineOptions(settings),
+                new DriveFreeSpaceSource(),
+                storage
+            );
+            torrents.SetSeedingGoal(SettingsMapper.ToSeedingGoal(settings.Connection));
+            var restore = RestoreTorrentsAsync(torrents);
+            int exitCode;
+
+            try {
+                exitCode = Application.Run(() => {
+                    var mainWindow = new MainWindow();
+                    mainWindow.Show();
+                });
+            } finally {
+                // Saves the list with this session's totals, so ratio and seeding time survive the restart.
+                ShutDownTorrentsAsync(torrents, restore).GetAwaiter().GetResult();
+            }
 
             Log.Information("App shutdown: exit code {ExitCode}", exitCode);
 
@@ -67,6 +90,26 @@ internal static class Program {
             return ExitCode.Error;
         } finally {
             Log.CloseAndFlush();
+        }
+    }
+
+    /// <summary>Adds the torrents of the last session; a failure is logged and Ondine starts without them.</summary>
+    private static async Task RestoreTorrentsAsync(TorrentService torrents) {
+        try {
+            await torrents.RestoreAsync().ConfigureAwait(false);
+        } catch (Exception ex) {
+            Log.Error(ex, "App startup: the torrents of the last session couldn't be restored");
+        }
+    }
+
+    /// <summary>Waits for the restore to end, then stops the torrents and saves them.</summary>
+    private static async Task ShutDownTorrentsAsync(TorrentService torrents, Task restore) {
+        await restore.ConfigureAwait(false);
+
+        try {
+            await torrents.DisposeAsync().ConfigureAwait(false);
+        } catch (Exception ex) {
+            Log.Error(ex, "App shutdown: the torrents didn't stop cleanly");
         }
     }
 

@@ -1,0 +1,46 @@
+using Oire.Ondine.Engine;
+using Oire.Ondine.Services.Configuration;
+
+namespace Oire.Ondine.Services;
+
+/// <summary>
+/// Maps the user's settings onto the engine's own records, so nothing in <c>Engine/</c> depends on how settings
+/// are stored.
+/// </summary>
+internal static class SettingsMapper {
+    /// <summary>Bytes in a KB, as the limits in Settings count them.</summary>
+    internal const int BytesPerKB = 1024;
+
+    /// <summary>
+    /// The engine options for <paramref name="settings"/>: the Connection page, and "Reserve disk space when
+    /// adding" from the General page.
+    /// </summary>
+    public static EngineOptions ToEngineOptions(AppSettings settings) {
+        ArgumentNullException.ThrowIfNull(settings);
+        var connection = settings.Connection;
+
+        return new EngineOptions {
+            Port = connection.Port,
+            MaximumConnections = connection.MaxConnections,
+            MaximumDownloadRate = ToBytesPerSecond(connection.DownloadLimitKBps),
+            MaximumUploadRate = ToBytesPerSecond(connection.UploadLimitKBps),
+            ReserveDiskSpace = settings.General.ReserveDiskSpace,
+        };
+    }
+
+    /// <summary>The seeding goal chosen on the Connection page.</summary>
+    public static SeedingGoal ToSeedingGoal(ConnectionSettings connection) {
+        ArgumentNullException.ThrowIfNull(connection);
+        var goal = connection.SeedingGoal;
+
+        return goal.Kind switch {
+            SeedingGoalKind.Ratio => SeedingGoal.AtRatio(goal.Ratio),
+            SeedingGoalKind.SeedingTime => SeedingGoal.After(TimeSpan.FromHours(goal.Hours)),
+            _ => SeedingGoal.Never,
+        };
+    }
+
+    /// <summary>A limit in KB/s as bytes per second; 0 stays 0, unlimited, and a huge one stops at the most.</summary>
+    internal static int ToBytesPerSecond(int kilobytesPerSecond) =>
+        (int)Math.Clamp((long)kilobytesPerSecond * BytesPerKB, 0, Int32.MaxValue);
+}
