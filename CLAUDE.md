@@ -55,10 +55,16 @@ UI decision. The target is WCAG 2.2 AA, read through WCAG2ICT, with JAWS and NVD
 - The WXKIT1001–1005 catalog warnings (accelerators and shortcuts lost or added in a
   translation) are errors here, through `MSBuildTreatWarningsAsErrors`.
 - **Menu mnemonics are unique per menu level in every catalog.**
-- `Translations.Use(App.Name, language)` runs before any window is created;
-  `Translations.Current.IsLoaded(domain)` says whether a catalog was found.
-- **Right to left:** set `Application.LayoutDirection` after `Translations.Use` and before
-  creating windows. Open windows keep their direction until they're rebuilt.
+- `Utils/InterfaceLanguage.Apply(setting)` puts the interface in a language, before any window
+  is created: the catalogs (what `Translations.Use(App.Name, language)` does, but read from
+  `ondine.dll` rather than the entry assembly, so tests load them too), then
+  `Application.LayoutDirection`, then the four `CultureInfo` cultures. Never call
+  `Translations.Use` directly. `Translations.Current.IsLoaded(App.Name)` says whether a catalog
+  was found. For "System", the loaded catalog's `Language` header says which language won;
+  `GetBestTranslation` leaves English out and would name the next preferred language.
+- **Right to left:** open windows keep their direction until they're rebuilt.
+- wxWidgets has no Hebrew catalog of its own, so its stock text (button labels) stays English in
+  Hebrew.
 - **Changing the language** applies at once: the main window is rebuilt (as SIC!'s
   `MainWindow.ApplyLocalization` re-translates its window).
 - `UILocale` can't be set to a language, so number and date formats follow .NET's

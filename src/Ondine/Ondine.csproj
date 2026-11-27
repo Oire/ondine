@@ -41,6 +41,10 @@
          The +sha suffix would otherwise end up in the informational version and in the About
          box; GitVersion already encodes the commit distance in the fourth field. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- The gettext domain is App.Name; wxKit's default would be the assembly name, ondine. -->
+    <WxKitTranslationDomain>Ondine</WxKitTranslationDomain>
+    <WxKitPoDirectory>locale</WxKitPoDirectory>
+    <WxKitTranslationTemplate>locale/Ondine.pot</WxKitTranslationTemplate>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
@@ -73,6 +77,17 @@
     <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
     <PackageReference Include="WxKit" Version="0.1.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- One catalog per language, in Oire's locale/<code>/<App.Name>.po layout. The build compiles each with
+         msgfmt and embeds it as locale/<code>/Ondine.mo, with wxWidgets' own catalog for the same language.
+         The same list as SatelliteResourceLanguages above and LanguageList.SupportedCodes. -->
+    <WxKitCatalog Include="locale/ru/Ondine.po" Language="ru" />
+    <WxKitCatalog Include="locale/uk/Ondine.po" Language="uk" />
+    <WxKitCatalog Include="locale/fr/Ondine.po" Language="fr" />
+    <WxKitCatalog Include="locale/he/Ondine.po" Language="he" />
+    <WxKitCatalog Include="locale/de/Ondine.po" Language="de" />
   </ItemGroup>
 
   <ItemGroup>

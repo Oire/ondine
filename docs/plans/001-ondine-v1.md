@@ -597,24 +597,27 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - Create: `src/Ondine/Utils/LanguageList.cs`, `src/Ondine/Utils/InterfaceLanguage.cs`
 - Modify: `src/Ondine/Ondine.csproj`, `src/Ondine/Program.cs`, `.github/workflows/dotnet.yml`
 - Create: `tests/Ondine.Tests/Localization/TranslationCatalogTests.cs`, `tests/Ondine.Tests/Localization/PoCatalog.cs`, `tests/Ondine.Tests/Localization/LanguageListTests.cs`, `tests/Ondine.Tests/Localization/CatalogLoadingTests.cs`
+- As built: also `tests/Ondine.Tests/Localization/PoEntry.cs`, `PoEntryBuilder.cs` and `InterfaceLanguageScope.cs` (puts the translations, direction and cultures back after a test); `CLAUDE.md`'s localization section.
 
 #### Steps
-- [ ] In the project file:
+- [x] In the project file:
   - `<WxKitTranslationDomain>Ondine</WxKitTranslationDomain>`, so the embedded catalogs are named after `App.Name`, not the assembly name `ondine`.
   - `WxKitPoDirectory`/`WxKitTranslationTemplate` set to `locale` and `locale/Ondine.pot`.
   - One `WxKitCatalog` item per language (`locale/<code>/Ondine.po`).
-- [ ] Generate the catalogs: first `dotnet build -t:WxKitExtract` writes `locale/Ondine.pot`, then `msginit` makes each language's `.po` from it, with no translations yet. They're filled in Task 18.
-- [ ] Write `LanguageList` (the supported codes en, ru, uk, fr, he, de and their native names via `LanguageInfo.Find`).
-- [ ] Write `Utils/InterfaceLanguage.cs` with `Apply(string language)`, used at startup and again when Settings changes the language (Task 16):
+- [x] Generate the catalogs: first `dotnet build -t:WxKitExtract` writes `locale/Ondine.pot`, then `msginit` makes each language's `.po` from it, with no translations yet. They're filled in Task 18.
+- [x] Write `LanguageList` (the supported codes en, ru, uk, fr, he, de and their native names via `LanguageInfo.Find`).
+- [x] Write `Utils/InterfaceLanguage.cs` with `Apply(string language)`, used at startup and again when Settings changes the language (Task 16):
   - Call `Translations.Use(App.Name, language)` with the settings value ("System" → null).
   - Set `Application.LayoutDirection` from the language.
   - Set `CultureInfo.CurrentCulture`, `CurrentUICulture`, `DefaultThreadCurrentCulture` and `DefaultThreadCurrentUICulture` from the language ("System" means the operating system's culture), so numbers and dates follow it. `UILocale` can't be set (see Context).
-- [ ] In `Program.cs`, call `InterfaceLanguage.Apply` before any window is created.
-- [ ] Write `Check-Catalogs.ps1`, which fails on any fuzzy entry and on a `.po` missing for a supported language. Add the pinned gettext download (from PlanCake's workflow) and this script to CI before the build. Write `locale/README.md` covering extracting (`dotnet build -t:WxKitExtract`), updating (`-t:WxKitUpdateCatalogs`), adding a language, and the «папка» rule for Ukrainian.
-- [ ] tests:
+  - As built: `Apply` returns the language in use. It does what `Translations.Use` does step by step, with an `EmbeddedTranslationsLoader` over `ondine.dll`: `Use`'s own loader reads the entry assembly, which in tests is the test program, so no catalog would load there. For "System", the language in use is the loaded catalog's `Language` header, English when none loaded: wxKit's `GetBestTranslation` calls wxWidgets' `GetBestAvailableTranslation`, which leaves out English (it has no catalog), so on a Windows preferring English and then French it said French while the text was English (a test on the machine's own preferences caught it). "System" takes the format culture from `GetUserDefaultLocaleName` and the UI culture from `GetUserDefaultUILanguage`, since `CurrentCulture` no longer is the system's once a language was applied. `LanguageList.Resolve` maps a setting to a supported code (`ru-RU` → `ru`) or null for "System", empty or unshipped values.
+- [x] In `Program.cs`, call `InterfaceLanguage.Apply` before any window is created.
+- [x] Write `Check-Catalogs.ps1`, which fails on any fuzzy entry and on a `.po` missing for a supported language. Add the pinned gettext download (from PlanCake's workflow) and this script to CI before the build. Write `locale/README.md` covering extracting (`dotnet build -t:WxKitExtract`), updating (`-t:WxKitUpdateCatalogs`), adding a language, and the «папка» rule for Ukrainian.
+- [x] tests:
   - After sic's `TranslationCatalogTests`: no fuzzy entries, and every supported language has a catalog. Accelerators are already checked by the build's WXKIT warnings, which are errors here.
   - `CatalogLoadingTests`: after `InterfaceLanguage.Apply("de")`, `Translations.Current.IsLoaded(App.Name)` is true and `CultureInfo.CurrentCulture` is German, for every supported language except English; applying "he" and then "en" flips `Application.LayoutDirection` and back. Once Task 18 has run, also check that a known menu string comes back translated.
   - `LanguageList`.
+  - As built: the catalog tests also check that each catalog has every template string, and skip "no empty translations" and "a known string comes back translated" until Task 18. wxWidgets has no Hebrew catalog (`wxstd`), so its stock labels stay English in Hebrew; `CatalogLoadingTests` expects `wxstd.mo` for the other four only.
 
 ### Task 11: The main window and the torrent list
 

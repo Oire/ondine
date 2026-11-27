@@ -3,6 +3,7 @@ using Oire.Ondine.Engine.Binding;
 using Oire.Ondine.KillSwitch;
 using Oire.Ondine.Services;
 using Oire.Ondine.Ui;
+using Oire.Ondine.Utils;
 using Serilog;
 using Serilog.Formatting.Compact;
 using WxKit;
@@ -81,6 +82,9 @@ internal static class Program {
             );
 
             var settings = new SettingsService().Load();
+
+            // Before any window is made: a window takes its text and direction when it's created.
+            InterfaceLanguage.Apply(settings.General.Language);
 
             // Keeps the Run entry pointing at this copy, as after Ondine was installed in another folder.
             new AutostartService().Apply(settings.General.StartWithWindows);

@@ -1,0 +1,121 @@
+# The strings of Ondine to translate, which its build extracts from its source. Each
+# language's catalog, such as de.po, is made from this template with msginit and updated from it
+# with msgmerge.
+msgid ""
+msgstr ""
+"Project-Id-Version: Ondine\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: Engine/DiskSpaceShortage.cs:12
+#, csharp-format
+msgid "Not enough disk space: needs {0}, {1} free on {2}"
+msgstr ""
+
+#: Engine/EngineText.cs:44
+#, csharp-format
+msgid "{0} bytes"
+msgstr ""
+
+#: Engine/EngineText.cs:59
+#, csharp-format
+msgid "{0} KB"
+msgstr ""
+
+#: Engine/EngineText.cs:60
+#, csharp-format
+msgid "{0} MB"
+msgstr ""
+
+#: Engine/EngineText.cs:61
+#, csharp-format
+msgid "{0} GB"
+msgstr ""
+
+#: Engine/EngineText.cs:62
+#, csharp-format
+msgid "{0} TB"
+msgstr ""
+
+#: Engine/StatusMapper.cs:54
+msgid "Unknown error"
+msgstr ""
+
+#: Engine/StatusMapper.cs:66
+msgid "Disk full"
+msgstr ""
+
+#: Engine/StatusMapper.cs:70
+msgid "Folder not found"
+msgstr ""
+
+#: Engine/StatusMapper.cs:76
+#, csharp-format
+msgid "Can't read the files: {0}"
+msgstr ""
+
+#: Engine/StatusMapper.cs:77
+#, csharp-format
+msgid "Can't write the files: {0}"
+msgstr ""
+
+#: Engine/TorrentService.cs:187
+msgid "This isn't a valid magnet link."
+msgstr ""
+
+#: Engine/TorrentService.cs:794 Engine/TorrentService.cs:813
+#, csharp-format
+msgid "Can't add {0}: {1}"
+msgstr ""
+
+#: Engine/TorrentService.cs:1364
+msgid "No download folder was given."
+msgstr ""
+
+#: Engine/TorrentService.cs:1373
+#, csharp-format
+msgid "Can't use the folder {0}."
+msgstr ""
+
+#: Engine/TorrentService.cs:1380
+msgid "No torrent file was given."
+msgstr ""
+
+#: Engine/TorrentService.cs:1389
+#, csharp-format
+msgid "The file {0} wasn't found."
+msgstr ""
+
+#: Engine/TorrentService.cs:1392
+#, csharp-format
+msgid "Can't read the file {0}."
+msgstr ""
+
+#: Engine/TorrentService.cs:1395
+#, csharp-format
+msgid "{0} isn't a valid torrent file."
+msgstr ""
+
+#: KillSwitch/KillSwitchService.cs:208
+#, csharp-format
+msgid "Can't use {0}: {1}"
+msgstr ""
+
+#: KillSwitch/KillSwitchService.cs:294
+msgid "No VPN adapter is chosen"
+msgstr ""
+
+#: KillSwitch/KillSwitchService.cs:295
+#, csharp-format
+msgid "{0} is not connected"
+msgstr ""
+
+#: KillSwitch/KillSwitchService.cs:295
+msgid "The VPN adapter"
+msgstr ""
