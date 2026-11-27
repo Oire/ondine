@@ -91,6 +91,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- One WAV per background event, played from sounds\ next to ondine.exe; SoundFilesTests checks
+         every SoundEvent has its file, and its credit in THIRD-PARTY-NOTICES.txt. -->
+    <None Update="sounds\*.wav" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The licenses of everything ondine.exe carries; ThirdPartyNoticesTests checks it names every
          runtime package. -->
     <None Include="..\..\THIRD-PARTY-NOTICES.txt">

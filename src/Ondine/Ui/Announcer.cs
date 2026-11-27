@@ -7,7 +7,7 @@ namespace Oire.Ondine.Ui;
 /// <see cref="LiveRegion"/>. It keeps the last message, so tests can check what would be said: without a UI
 /// Automation client listening, nothing is.
 /// </summary>
-internal sealed class Announcer {
+internal sealed class Announcer: IAnnouncer {
     private readonly LiveRegion _region;
 
     public Announcer(LiveRegion region) => _region = region ?? throw new ArgumentNullException(nameof(region));

@@ -19,6 +19,7 @@ Components:
 - wxWidgets
 - zlib, libpng, libjpeg, libtiff, PCRE2, libwebp, NanoSVG, the WebView2 loader,
   Scintilla and Lexilla, built into wxkitnative.dll with wxWidgets
+- Sounds by Kenney (CC0), in the sounds folder
 
 ==============================================================================
 .NET application host
@@ -981,6 +982,38 @@ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
 WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
 TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE
 OR PERFORMANCE OF THIS SOFTWARE.
+
+==============================================================================
+Sounds by Kenney
+==============================================================================
+
+The five sounds in the sounds folder, one for each background event, from
+Kenney's "Interface Sounds" (version 1.0) and "UI Audio" packs, converted from
+Ogg Vorbis to 16-bit PCM WAV and otherwise unchanged.
+Author: Kenney (https://www.kenney.nl)
+https://kenney.nl/assets/interface-sounds
+https://kenney.nl/assets/ui-audio
+License: Creative Commons Zero (CC0 1.0), which asks for no credit; Ondine
+gives it anyway.
+
+- sounds\finished.wav: confirmation_002.ogg from Interface Sounds
+- sounds\vpn-lost.wav: error_006.ogg from Interface Sounds
+- sounds\vpn-back.wav: maximize_009.ogg from Interface Sounds
+- sounds\error.wav: error_008.ogg from Interface Sounds
+- sounds\metered.wav: switch4.ogg from UI Audio
+
+------------------------------------------------------------------------------
+
+CC0 1.0 Universal (Public Domain Dedication)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The person who associated a work with this deed has dedicated the work to the
+public domain by waiving all of his or her rights to the work worldwide under
+copyright law, including all related and neighboring rights, to the extent
+allowed by law.
+
+You can copy, modify, distribute and perform the work, even for commercial
+purposes, all without asking permission.
 
 ==============================================================================
 Apache License, Version 2.0

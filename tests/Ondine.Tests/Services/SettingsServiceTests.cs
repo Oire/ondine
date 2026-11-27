@@ -79,7 +79,7 @@ public sealed class SettingsServiceTests: IDisposable {
 
     [Fact]
     public void FilePath_IsTheDataFolderFileUnlessOverridden() {
-        new SettingsService().FilePath.Should().Be(Utils.Constants.App.SettingsFile);
+        new SettingsService().FilePath.Should().Be(Oire.Ondine.Utils.Constants.App.SettingsFile);
         CreateService().FilePath.Should().Be(FilePath);
     }
 

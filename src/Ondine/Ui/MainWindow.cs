@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Oire.Ondine.Engine;
 using Oire.Ondine.KillSwitch;
 using Oire.Ondine.Services;
@@ -44,6 +45,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     private string[] _statusFields = [];
     private bool _released;
     private bool _showingDetails;
+    private bool _exiting;
 
     /// <param name="torrents">The torrent service.</param>
     /// <param name="killSwitch">The kill switch's state, for the status bar.</param>
@@ -99,7 +101,15 @@ internal sealed class MainWindow: Frame, IDisposable {
         TorrentList.ContextMenu += (_, _) => ShowContextMenu();
         TorrentList.Refreshed += (_, _) => UpdateStatusBar();
         Closing += (_, e) => {
+            // Close to tray: the close button and Alt+F4 hide the window; File, then Exit always exits.
+            if (!_exiting && e.CanVeto && HideOnClose()) {
+                e.Veto();
+                Hide();
+                return;
+            }
+
             Release();
+            Exiting?.Invoke(this, EventArgs.Empty);
             e.Skip();
         };
 
@@ -405,6 +415,38 @@ internal sealed class MainWindow: Frame, IDisposable {
 
         Show();
         Raise();
+    }
+
+    /// <summary>
+    /// Brings the window to the front, as <see cref="BringToFront"/> does, with the focus in the list: the tray's
+    /// Show and the global show/hide key.
+    /// </summary>
+    public void ShowAndFocus() {
+        BringToFront();
+        TorrentList.SetFocus();
+    }
+
+    /// <summary>Whether the window is the one in front, which the keyboard goes to, shown and not minimized.</summary>
+    public bool IsInFront => IsShown && !IsIconized && GetForegroundWindow() == NativeHandle;
+
+    /// <summary>
+    /// Raised when the window really closes, Ondine with it: closed with close to tray off, File or the tray's
+    /// Exit, or Windows ending the session. Not raised when it's hidden in the tray, or rebuilt.
+    /// </summary>
+    public event EventHandler? Exiting;
+
+    /// <summary>
+    /// Whether closing the window hides it in the tray instead; asked each time it's closed. The tray icon owns the
+    /// setting, through <see cref="MainWindowHost"/>.
+    /// </summary>
+    internal Func<bool> HideOnClose { get; set; } = static () => false;
+
+    /// <summary>File, then Exit, and the tray's Exit: closes the window and Ondine, close to tray or not.</summary>
+    public void Exit() {
+        _exiting = true;
+        if (!Close()) {
+            _exiting = false;
+        }
     }
 
     /// <summary>
@@ -803,7 +845,7 @@ internal sealed class MainWindow: Frame, IDisposable {
         AddItem(fileItems, file, open, async () => await OpenTorrentFilesAsync().ConfigureAwait(true));
         AddItem(fileItems, file, _("&Settings...\tCtrl+,"), action: null, enabled: false);
         file.AppendSeparator();
-        AddItem(fileItems, file, _("E&xit\tCtrl+Q"), () => Close());
+        AddItem(fileItems, file, _("E&xit\tCtrl+Q"), Exit);
         bar.Append(file, _("&File"));
 
         var torrent = new Menu();
@@ -928,4 +970,8 @@ internal sealed class MainWindow: Frame, IDisposable {
         level.Add(item);
         return item;
     }
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern nint GetForegroundWindow();
 }

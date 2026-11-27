@@ -43,7 +43,7 @@ msgstr ""
 msgid "{0} TB"
 msgstr ""
 
-#: Engine/StatusMapper.cs:54
+#: Engine/StatusMapper.cs:54 Ui/Notifier.cs:78
 msgid "Unknown error"
 msgstr ""
 
@@ -212,11 +212,12 @@ msgstr ""
 msgid "Files to download"
 msgstr ""
 
-#: Ui/AddTorrentDialog.cs:54 Ui/DetailsDialog.cs:76
+#: Ui/AddTorrentDialog.cs:54 Ui/AddTorrentDialog.cs:190 Ui/DetailsDialog.cs:76
 msgid "File"
 msgstr ""
 
-#: Ui/AddTorrentDialog.cs:55 Ui/Columns.cs:30 Ui/DetailsDialog.cs:76
+#: Ui/AddTorrentDialog.cs:55 Ui/AddTorrentDialog.cs:191 Ui/Columns.cs:31
+#: Ui/DetailsDialog.cs:76
 msgid "Size"
 msgstr ""
 
@@ -242,93 +243,93 @@ msgstr ""
 msgid "Choose at least one file to download."
 msgstr ""
 
-#: Ui/Columns.cs:27
+#: Ui/Columns.cs:28
 msgid "Name"
 msgstr ""
 
-#: Ui/Columns.cs:28
+#: Ui/Columns.cs:29
 msgid "Status"
 msgstr ""
 
-#: Ui/Columns.cs:29 Ui/DetailsDialog.cs:76 Ui/DetailsDialog.cs:100
+#: Ui/Columns.cs:30 Ui/DetailsDialog.cs:76 Ui/DetailsDialog.cs:100
 msgid "Progress"
 msgstr ""
 
-#: Ui/Columns.cs:31 Ui/DetailsDialog.cs:100
+#: Ui/Columns.cs:32 Ui/DetailsDialog.cs:100
 msgid "Download speed"
 msgstr ""
 
-#: Ui/Columns.cs:32 Ui/DetailsDialog.cs:100
+#: Ui/Columns.cs:33 Ui/DetailsDialog.cs:100
 msgid "Upload speed"
 msgstr ""
 
-#: Ui/Columns.cs:33
+#: Ui/Columns.cs:34
 msgid "Seeds"
 msgstr ""
 
-#: Ui/Columns.cs:34 Ui/DetailsDialog.cs:98 Ui/DetailsDialog.cs:108
+#: Ui/Columns.cs:35 Ui/DetailsDialog.cs:98 Ui/DetailsDialog.cs:108
 msgid "Peers"
 msgstr ""
 
-#: Ui/Columns.cs:35
+#: Ui/Columns.cs:36
 msgid "Time left"
 msgstr ""
 
-#: Ui/Columns.cs:36
+#: Ui/Columns.cs:37
 msgid "Ratio"
 msgstr ""
 
-#: Ui/Columns.cs:44
+#: Ui/Columns.cs:45
 msgid "&Name"
 msgstr ""
 
-#: Ui/Columns.cs:45
+#: Ui/Columns.cs:46
 msgid "S&tatus"
 msgstr ""
 
-#: Ui/Columns.cs:46
+#: Ui/Columns.cs:47
 msgid "&Progress"
 msgstr ""
 
-#: Ui/Columns.cs:47
+#: Ui/Columns.cs:48
 msgid "Si&ze"
 msgstr ""
 
-#: Ui/Columns.cs:48
+#: Ui/Columns.cs:49
 msgid "&Download speed"
 msgstr ""
 
-#: Ui/Columns.cs:49
+#: Ui/Columns.cs:50
 msgid "&Upload speed"
 msgstr ""
 
-#: Ui/Columns.cs:50
+#: Ui/Columns.cs:51
 msgid "S&eeds"
 msgstr ""
 
-#: Ui/Columns.cs:51
+#: Ui/Columns.cs:52
 msgid "Pee&rs"
 msgstr ""
 
-#: Ui/Columns.cs:52
+#: Ui/Columns.cs:53
 msgid "Time &left"
 msgstr ""
 
-#: Ui/Columns.cs:53
+#: Ui/Columns.cs:54
 msgid "Rat&io"
 msgstr ""
 
-#: Ui/Columns.cs:61 Ui/DetailsDialog.cs:175
+#: Ui/Columns.cs:62 Ui/DetailsDialog.cs:175
 msgid "Name not known yet"
 msgstr ""
 
-#: Ui/Columns.cs:66 Ui/DetailsDialog.cs:59 Ui/DetailsDialog.cs:237
+#: Ui/Columns.cs:67 Ui/DetailsDialog.cs:59 Ui/DetailsDialog.cs:237
 #: Ui/Formatting.cs:50
 msgid "Unknown"
 msgstr ""
 
 #. TRANSLATORS: Connected seeds or peers, then how many the whole swarm has: "3 of 120".
-#: Ui/Columns.cs:81
+#: Ui/Columns.cs:82
 #, csharp-format
 msgid "{0} of {1}"
 msgstr ""
@@ -553,7 +554,8 @@ msgid "{0}: {1} ({2})"
 msgstr ""
 
 #. TRANSLATORS: A tracker's address, then its status.
-#: Ui/Formatting.cs:136
+#. TRANSLATORS: The tray icon's tooltip: the app's name, then what it's doing.
+#: Ui/Formatting.cs:136 Ui/TrayTooltip.cs:31
 #, csharp-format
 msgid "{0}: {1}"
 msgstr ""
@@ -612,19 +614,24 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
-#: Ui/MainWindow.cs:425
+#: Ui/HotkeyHandler.cs:61
+#, csharp-format
+msgid "{0} is taken by another program."
+msgstr ""
+
+#: Ui/MainWindow.cs:467
 msgid "Torrent files"
 msgstr ""
 
-#: Ui/MainWindow.cs:449
+#: Ui/MainWindow.cs:491
 msgid "The clipboard has no magnet link or torrent file."
 msgstr ""
 
-#: Ui/MainWindow.cs:461
+#: Ui/MainWindow.cs:503
 msgid "Open torrent files"
 msgstr ""
 
-#: Ui/MainWindow.cs:505
+#: Ui/MainWindow.cs:547
 #, csharp-format
 msgid "Showing {0}, {1} torrent"
 msgid_plural "Showing {0}, {1} torrents"
@@ -632,141 +639,208 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
-#: Ui/MainWindow.cs:517
+#: Ui/MainWindow.cs:559
 msgid "Sorted in the order added"
 msgstr ""
 
-#: Ui/MainWindow.cs:518
+#: Ui/MainWindow.cs:560
 msgid "Sorted in the order added, newest first"
 msgstr ""
 
-#: Ui/MainWindow.cs:519
+#: Ui/MainWindow.cs:561
 #, csharp-format
 msgid "Sorted by {0}, ascending"
 msgstr ""
 
-#: Ui/MainWindow.cs:520
+#: Ui/MainWindow.cs:562
 #, csharp-format
 msgid "Sorted by {0}, descending"
 msgstr ""
 
-#: Ui/MainWindow.cs:695
+#: Ui/MainWindow.cs:737
 msgid "Torrents"
 msgstr ""
 
-#: Ui/MainWindow.cs:696
+#: Ui/MainWindow.cs:738
 #, csharp-format
 msgid "Torrents: {0}"
 msgstr ""
 
 #. TRANSLATORS: In menus, keep the tab and the shortcut after it, which the menu shows and the keyboard
 #. uses. The mnemonics (the letters after &) on each menu must differ from each other.
-#: Ui/MainWindow.cs:802
+#: Ui/MainWindow.cs:844
 msgid "&Open torrent file...\tCtrl+O"
 msgstr ""
 
-#: Ui/MainWindow.cs:804
+#: Ui/MainWindow.cs:846
 msgid "&Settings...\tCtrl+,"
 msgstr ""
 
-#: Ui/MainWindow.cs:806
+#: Ui/MainWindow.cs:848
 msgid "E&xit\tCtrl+Q"
 msgstr ""
 
-#: Ui/MainWindow.cs:807
+#: Ui/MainWindow.cs:849
 msgid "&File"
 msgstr ""
 
-#: Ui/MainWindow.cs:811
+#: Ui/MainWindow.cs:853
 msgid "&Torrent"
 msgstr ""
 
-#: Ui/MainWindow.cs:813 Ui/MainWindow.cs:881
+#: Ui/MainWindow.cs:855 Ui/MainWindow.cs:923
 msgid "&View"
 msgstr ""
 
-#: Ui/MainWindow.cs:818
+#: Ui/MainWindow.cs:860
 msgid "User &manual\tF1"
 msgstr ""
 
-#: Ui/MainWindow.cs:819
+#: Ui/MainWindow.cs:861
 msgid "Check for &updates..."
 msgstr ""
 
-#: Ui/MainWindow.cs:821
+#: Ui/MainWindow.cs:863
 msgid "&About Ondine\tShift+F1"
 msgstr ""
 
-#: Ui/MainWindow.cs:822
+#: Ui/MainWindow.cs:864
 msgid "&Help"
 msgstr ""
 
-#: Ui/MainWindow.cs:836
+#: Ui/MainWindow.cs:878
 msgid "&All"
 msgstr ""
 
-#: Ui/MainWindow.cs:837
+#: Ui/MainWindow.cs:879
 msgid "&Downloading"
 msgstr ""
 
-#: Ui/MainWindow.cs:838
+#: Ui/MainWindow.cs:880
 msgid "&Seeding"
 msgstr ""
 
-#: Ui/MainWindow.cs:839
+#: Ui/MainWindow.cs:881
 msgid "&Paused"
 msgstr ""
 
-#: Ui/MainWindow.cs:840
+#: Ui/MainWindow.cs:882
 msgid "With &errors"
 msgstr ""
 
-#: Ui/MainWindow.cs:846
+#: Ui/MainWindow.cs:888
 msgid "&Show"
 msgstr ""
 
-#: Ui/MainWindow.cs:851
+#: Ui/MainWindow.cs:893
 msgid "Added &order"
 msgstr ""
 
-#: Ui/MainWindow.cs:859
+#: Ui/MainWindow.cs:901
 msgid "&Ascending"
 msgstr ""
 
-#: Ui/MainWindow.cs:861
+#: Ui/MainWindow.cs:903
 msgid "Des&cending"
 msgstr ""
 
-#: Ui/MainWindow.cs:863
+#: Ui/MainWindow.cs:905
 msgid "Sort &by"
 msgstr ""
 
-#: Ui/MainWindow.cs:866
+#: Ui/MainWindow.cs:908
 msgid "&Columns..."
 msgstr ""
 
-#: Ui/MainWindow.cs:902
+#: Ui/MainWindow.cs:944
 msgid "&Pause or resume\tCtrl+P"
 msgstr ""
 
-#: Ui/MainWindow.cs:903
+#: Ui/MainWindow.cs:945
 msgid "&Remove...\tDelete"
 msgstr ""
 
-#: Ui/MainWindow.cs:904
+#: Ui/MainWindow.cs:946
 msgid "&Details..."
 msgstr ""
 
-#: Ui/MainWindow.cs:905
+#: Ui/MainWindow.cs:947
 msgid "Open download &folder\tCtrl+E"
 msgstr ""
 
-#: Ui/MainWindow.cs:907
+#: Ui/MainWindow.cs:949
 msgid "P&ause all"
 msgstr ""
 
-#: Ui/MainWindow.cs:908
+#: Ui/MainWindow.cs:950
 msgid "Resu&me all"
+msgstr ""
+
+#: Ui/Notifier.cs:72
+#, csharp-format
+msgid "{0} finished downloading."
+msgstr ""
+
+#: Ui/Notifier.cs:75
+#, csharp-format
+msgid "{0} stopped with an error: {1}."
+msgstr ""
+
+#: Ui/Notifier.cs:83
+msgid "Torrents are stopped until the VPN is back."
+msgstr ""
+
+#: Ui/Notifier.cs:84
+#, csharp-format
+msgid "{0}. Torrents are stopped until the VPN is back."
+msgstr ""
+
+#: Ui/Notifier.cs:89
+msgid "Download finished"
+msgstr ""
+
+#: Ui/Notifier.cs:98
+msgid "Torrent error"
+msgstr ""
+
+#: Ui/Notifier.cs:129
+msgid "VPN lost"
+msgstr ""
+
+#: Ui/Notifier.cs:132
+msgid "VPN lost. Torrents stopped."
+msgstr ""
+
+#: Ui/Notifier.cs:137
+msgid "Ondine is protected by the VPN again."
+msgstr ""
+
+#: Ui/Notifier.cs:138
+msgid "VPN back"
+msgstr ""
+
+#: Ui/Notifier.cs:154
+msgid "Paused: metered network"
+msgstr ""
+
+#: Ui/Notifier.cs:155
+msgid "Torrents resume when the network isn't metered any more."
+msgstr ""
+
+#: Ui/Notifier.cs:157
+msgid "Paused: metered network."
+msgstr ""
+
+#: Ui/Notifier.cs:162
+msgid "The network isn't metered any more, so torrents resumed."
+msgstr ""
+
+#: Ui/Notifier.cs:163
+msgid "Resumed"
+msgstr ""
+
+#: Ui/Notifier.cs:199
+msgid "A torrent"
 msgstr ""
 
 #: Ui/RemoveConfirmation.cs:24
@@ -827,11 +901,11 @@ msgstr ""
 msgid "Down {0}, up {1}"
 msgstr ""
 
-#: Ui/StatusBarText.cs:59
+#: Ui/StatusBarText.cs:59 Ui/TrayTooltip.cs:24
 msgid "Protected by the VPN"
 msgstr ""
 
-#: Ui/StatusBarText.cs:61
+#: Ui/StatusBarText.cs:61 Ui/TrayTooltip.cs:25
 msgid "Blocked, the VPN is off"
 msgstr ""
 
@@ -988,4 +1062,36 @@ msgstr ""
 #: Ui/TorrentActions.cs:141
 #, csharp-format
 msgid "Can't open the folder {0}."
+msgstr ""
+
+#. TRANSLATORS: The tray icon's menu. Its mnemonics (the letters after &) must differ from each other.
+#: Ui/TrayIcon.cs:80
+msgid "&Show Ondine"
+msgstr ""
+
+#: Ui/TrayIcon.cs:81
+msgid "&Pause all"
+msgstr ""
+
+#: Ui/TrayIcon.cs:82
+msgid "&Resume all"
+msgstr ""
+
+#: Ui/TrayIcon.cs:84
+msgid "E&xit"
+msgstr ""
+
+#. TRANSLATORS: In the tray icon's tooltip: how many torrents are downloading now.
+#: Ui/TrayTooltip.cs:22
+#, csharp-format
+msgid "{0} downloading"
+msgid_plural "{0} downloading"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. TRANSLATORS: The tray icon's tooltip: the app's name, the VPN's state, then what it's doing.
+#: Ui/TrayTooltip.cs:33
+#, csharp-format
+msgid "{0}: {1}, {2}"
 msgstr ""

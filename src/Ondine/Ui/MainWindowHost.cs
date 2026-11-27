@@ -2,8 +2,8 @@ namespace Oire.Ondine.Ui;
 
 /// <summary>
 /// Owns the current <see cref="MainWindow"/>. Everything outside the window that needs it (the single-instance
-/// activation, and later the notifier, the tray and the hotkey) asks for <see cref="Current"/> instead of keeping
-/// a reference, so the window can be rebuilt for a language change.
+/// activation, the notifier, the tray and the hotkey) asks for <see cref="Current"/> instead of keeping a
+/// reference, so the window can be rebuilt for a language change.
 /// </summary>
 internal sealed class MainWindowHost {
     private readonly Func<MainWindow> _create;
@@ -13,8 +13,20 @@ internal sealed class MainWindowHost {
     public MainWindowHost(Func<MainWindow> create) =>
         _create = create ?? throw new ArgumentNullException(nameof(create));
 
+    /// <summary>
+    /// Raised when the main window really closes, and Ondine with it; not when it's hidden in the tray or rebuilt.
+    /// Whatever keeps the application running (the tray icon) goes then.
+    /// </summary>
+    public event EventHandler? Exiting;
+
     /// <summary>The main window, or null before <see cref="Create"/> and once it's gone.</summary>
     public MainWindow? Current => _current is { IsDestroyed: false, IsBeingDeleted: false } ? _current : null;
+
+    /// <summary>
+    /// Whether closing the main window hides it in the tray instead, asked each time; every window the host makes
+    /// asks it. The tray icon sets it.
+    /// </summary>
+    public Func<bool> HideOnClose { get; set; } = static () => false;
 
     /// <summary>Makes the main window, not shown yet.</summary>
     /// <exception cref="InvalidOperationException">There already is one.</exception>
@@ -23,7 +35,7 @@ internal sealed class MainWindowHost {
             throw new InvalidOperationException("The main window already exists; rebuild it instead.");
         }
 
-        _current = _create();
+        _current = Make();
         return _current;
     }
 
@@ -34,7 +46,7 @@ internal sealed class MainWindowHost {
     /// </summary>
     public MainWindow Rebuild() {
         var old = Current;
-        var next = _create();
+        var next = Make();
 
         if (old is not null) {
             if (!old.IsMaximized && !old.IsIconized) {
@@ -63,5 +75,17 @@ internal sealed class MainWindowHost {
         _current = next;
         old?.Dispose();
         return next;
+    }
+
+    private MainWindow Make() {
+        var window = _create();
+        window.HideOnClose = () => HideOnClose();
+        window.Exiting += (_, _) => {
+            if (ReferenceEquals(window, _current)) {
+                Exiting?.Invoke(this, EventArgs.Empty);
+            }
+        };
+
+        return window;
     }
 }

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Oire.Ondine.Engine;
 using Oire.Ondine.Engine.Binding;
 using Oire.Ondine.KillSwitch;
@@ -130,13 +131,16 @@ internal static class Program {
                     // Torrents opened from another program, which handed them to a copy of Ondine started for it.
                     instance.ArgumentsReceived += (_, e) => Application.Post(() => _ = host.Current?.AddAsync(e.Input));
                     _ = SortWhenRestoredAsync(restore, host);
+                    StartBackground(host, torrents, killSwitch, metered, settingsService);
 
-                    // Started by the Run entry: minimized before it's shown, so it doesn't flash up first.
-                    if (instance.StartMinimized) {
+                    // Started by the Run entry: hidden in the tray with close to tray on, else minimized before it's
+                    // shown, so it doesn't flash up first.
+                    if (!instance.StartMinimized) {
+                        mainWindow.Show();
+                    } else if (!settingsService.Current.General.CloseToTray) {
                         mainWindow.Iconize();
+                        mainWindow.Show();
                     }
-
-                    mainWindow.Show();
 
                     // Copies started before this point have waited; their arguments arrive now.
                     instance.Listen();
@@ -157,6 +161,50 @@ internal static class Program {
         } finally {
             Log.CloseAndFlush();
         }
+    }
+
+    /// <summary>
+    /// Starts what works while the window is hidden: the tray icon, the notifications with their sounds, and the
+    /// global show/hide key. All of it goes, on the GUI thread, when the main window really closes; the tray icon
+    /// first of all, since the application runs as long as it's there.
+    /// </summary>
+    private static void StartBackground(
+        MainWindowHost host,
+        TorrentService torrents,
+        KillSwitchService killSwitch,
+        MeteredNetworkService metered,
+        SettingsService settings
+    ) {
+        var general = settings.Current.General;
+        var tray = new TrayIcon(host, torrents, killSwitch, general.CloseToTray);
+
+        // Once, with the installer's shortcut in full: wxWidgets makes a missing one, pointing at this exe.
+        ToastSink.UseToasts(ToastShortcut.Resolve());
+        var toasts = new ToastSink();
+        var notifier = new Notifier(
+            torrents,
+            killSwitch,
+            metered,
+            () => settings.Current.Notifications,
+            toasts,
+            new SoundPlayer(),
+            () => host.Current is { IsInFront: true } window ? window.Announcer : null
+        );
+
+        HotkeyHandler? hotkeys = null;
+        try {
+            hotkeys = new HotkeyHandler(new HotkeyService(), host, () => tray.CloseToTray);
+            hotkeys.Apply(general.ShowHideHotkey);
+        } catch (Win32Exception ex) {
+            Log.Error(ex, "App startup: the show/hide key's window couldn't be made");
+        }
+
+        host.Exiting += (_, _) => {
+            tray.Dispose();
+            hotkeys?.Dispose();
+            notifier.Dispose();
+            toasts.Dispose();
+        };
     }
 
     /// <summary>
