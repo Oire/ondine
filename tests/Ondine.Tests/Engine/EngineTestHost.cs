@@ -121,6 +121,32 @@ internal sealed class EngineTestHost: IAsyncDisposable {
         }
     }
 
+    /// <summary>
+    /// Opens a torrent's fast-resume file without letting anyone write it, as MonoTorrent's own write of it does
+    /// while it lasts, so a stop's write of it fails until this is disposed of.
+    /// </summary>
+    /// <remarks>
+    /// MonoTorrent may still be writing the file, without waiting, from the torrent's start; it's opened once
+    /// that write is done.
+    /// </remarks>
+    /// <exception cref="TimeoutException">It couldn't be opened within <see cref="WaitTimeout"/>.</exception>
+    public static async Task<FileStream> HoldFastResumeFileAsync(TorrentService service, string id) {
+        var path = service.EngineSettings.GetFastResumePath(service.EntryOf(id)!.Manager.InfoHashes);
+        using var cancellation = new CancellationTokenSource(WaitTimeout);
+
+        try {
+            while (true) {
+                try {
+                    return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                } catch (IOException) {
+                    await Task.Delay(10, cancellation.Token);
+                }
+            }
+        } catch (OperationCanceledException) {
+            throw new TimeoutException($"The fast-resume file {path} stayed in use for {WaitTimeout}");
+        }
+    }
+
     /// <summary>A TCP port on 127.0.0.1 that's free right now.</summary>
     public static int FreePort() {
         using var listener = new TcpListener(IPAddress.Loopback, 0);

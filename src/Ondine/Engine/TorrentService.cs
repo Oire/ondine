@@ -661,6 +661,12 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
     }
 
     /// <summary>Stops a torrent, folding its totals first: MonoTorrent resets its byte counters when it stops.</summary>
+    /// <remarks>
+    /// MonoTorrent writes a torrent's fast-resume file without waiting each time the torrent starts downloading or
+    /// seeding, and again at the end of a stop. A stop right after a start can find that first write still going,
+    /// and its own write then fails with an <see cref="IOException"/> although the torrent has stopped. The stop
+    /// stands: the file on disk was written a moment ago, and at worst the next start checks the data again.
+    /// </remarks>
     private async Task StopLockedAsync(TorrentEntry entry) {
         var manager = entry.Manager;
 
@@ -669,7 +675,12 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
         }
 
         entry.Fold(Now);
-        await manager.StopAsync(StopTimeout).ConfigureAwait(false);
+
+        try {
+            await manager.StopAsync(StopTimeout).ConfigureAwait(false);
+        } catch (IOException ex) when (manager.State == TorrentState.Stopped) {
+            Logger.Warning(ex, "Torrent {Id} stopped, but its fast-resume data wasn't written", entry.Id);
+        }
     }
 
     /// <summary>Writes the list with every torrent's totals folded up to now. Called under the lock.</summary>

@@ -259,6 +259,26 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
     }
 
     [Fact]
+    public async Task Pause_StillPauses_WhenTheFastResumeFileIsBusy() {
+        // MonoTorrent writes this file without waiting as a torrent starts seeding, so a pause that comes at once
+        // can find it in use. Holding it open makes that happen every time.
+        var service = CreateService();
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Busy", ("b.bin", 20_000));
+        await service.AddTorrentFileAsync(torrent.TorrentPath, torrent.SeedFolder);
+        await WaitForAsync(service, torrent.Id, info => info.Status == TorrentStatus.Seeding);
+
+        using (await EngineTestHost.HoldFastResumeFileAsync(service, torrent.Id)) {
+            await service.PauseAsync(torrent.Id);
+        }
+
+        service.GetInfo(torrent.Id)!.Status.Should().Be(TorrentStatus.Paused);
+        service.EntryOf(torrent.Id)!.UserPaused.Should().BeTrue();
+
+        await service.ResumeAsync(torrent.Id);
+        await WaitForAsync(service, torrent.Id, info => info.Status == TorrentStatus.Seeding);
+    }
+
+    [Fact]
     public async Task PauseAllAndResumeAll_ActOnEveryTorrent() {
         var service = CreateService();
 

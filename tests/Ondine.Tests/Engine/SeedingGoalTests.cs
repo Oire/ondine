@@ -115,6 +115,22 @@ public sealed class SeedingGoalTests: IAsyncLifetime {
     }
 
     [Fact]
+    public async Task AGoalStop_StillStops_WhenTheFastResumeFileIsBusy() {
+        // MonoTorrent writes this file without waiting as a torrent starts seeding, so a stop that comes at once
+        // can find it in use. Holding it open makes that happen every time.
+        var (service, storage, id) = await RestoreSeedingAsync(uploaded: 3 * Size, downloaded: Size, seedingSeconds: 0);
+        service.SetSeedingGoal(SeedingGoal.AtRatio(3.0));
+
+        using (await EngineTestHost.HoldFastResumeFileAsync(service, id)) {
+            await service.CheckSeedingGoalsAsync();
+        }
+
+        service.GetInfo(id)!.Status.Should().Be(TorrentStatus.Paused);
+        service.EntryOf(id)!.UserPaused.Should().BeTrue();
+        storage.Load().Single().UserPaused.Should().BeTrue("the list is still saved");
+    }
+
+    [Fact]
     public async Task Never_LeavesEvenAHighRatioSeeding() {
         var (service, _, id) = await RestoreSeedingAsync(uploaded: 100 * Size, downloaded: Size, seedingSeconds: 10_000_000);
         service.SeedingGoal.Should().Be(SeedingGoal.Never, "Never is the default");
