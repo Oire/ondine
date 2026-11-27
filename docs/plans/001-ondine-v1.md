@@ -310,7 +310,7 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 #### Steps
 - [x] Write `BindAddress`, a thread-safe holder with three modes:
   - **Any:** the kill switch is off.
-  - **Bound:** an IPv4 address and an optional IPv6 address. Only a global unicast IPv6 address is accepted, never link-local `fe80::`. Temporary IPv6 addresses can't be told apart from an `IPAddress`, so `WindowsNetworkSource` (Task 7) filters them out (`SuffixOrigin.Random`) before they get here.
+  - **Bound:** an IPv4 address and an optional IPv6 address. Only a global unicast (2000::/3) or unique-local (fc00::/7) IPv6 address is accepted, never link-local `fe80::`. Unique-local is allowed because some VPNs hand them out (Mullvad's WireGuard uses `fc00:bbbb::`), and the address only ever comes from the adapter the user chose (decided after Task 3; Task 7 changes the code). Temporary IPv6 addresses can't be told apart from an `IPAddress`, so `WindowsNetworkSource` (Task 7) filters them out (`SuffixOrigin.Random`) before they get here.
   - **Blocked.** `BindAddress` is created Blocked when the kill switch is enabled in settings, and Any otherwise, before the engine is built, so there's never a moment of "any address" with the switch on.
   - `For(AddressFamily)` returns the address to bind for that family, `IPAddress.Any`/`IPv6Any` when the mode is Any, and throws `BindingUnavailableException` when blocked or when there's no address for that family.
   - A `Changed` event.
@@ -472,9 +472,10 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 
 #### Steps
 - [ ] Write the adapter side:
-  - `AdapterInfo`: Name, Id, Description, Kind, IsUp, IPv4, and IPv6, which holds only a global unicast address.
+  - `AdapterInfo`: Name, Id, Description, Kind, IsUp, IPv4, and IPv6, which holds only a global unicast or unique-local address.
   - `INetworkSource`: `GetAdapters()` and a `Changed` event.
-  - `WindowsNetworkSource`, built on `NetworkInterface.GetAllNetworkInterfaces()`, `NetworkChange.NetworkAddressChanged` and `NetworkAvailabilityChanged`. Loopback and adapters that are down are listed but marked. Of an adapter's IPv6 addresses it keeps only a global unicast one that isn't temporary (`SuffixOrigin.Random` addresses are skipped).
+  - `WindowsNetworkSource`, built on `NetworkInterface.GetAllNetworkInterfaces()`, `NetworkChange.NetworkAddressChanged` and `NetworkAvailabilityChanged`. Loopback and adapters that are down are listed but marked. Of an adapter's IPv6 addresses it keeps only a global unicast or unique-local one that isn't temporary (`SuffixOrigin.Random` addresses are skipped), preferring global unicast when it has both.
+- [ ] ➕ Accept unique-local IPv6 (fc00::/7) as well as global unicast (2000::/3), as Task 3's `BindAddress` now describes: change `BindAddress`'s IPv6 check (still refusing link-local `fe80::`, multicast and the unspecified address) and its tests, so a unique-local address is accepted and the builder's `"ipv6"` endpoint uses it.
 - [ ] Write `AdapterMatcher`: an exact name match first, then the stored Id. The built-in Windows VPN's PPP adapters can get a new Id on each connection; the name stays the same.
 - [ ] Write `IEngineControl`, implemented by `TorrentService`:
   - `StartAsync()`: the first start. Every restored torrent the user didn't pause starts, including those paused by an earlier block, and the block set is cleared.
