@@ -717,22 +717,27 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - Create: `src/Ondine/Ui/RemoveConfirmation.cs`, `src/Ondine/Ui/RemoveChoice.cs`, `src/Ondine/Ui/TorrentActions.cs`
 - Modify: `src/Ondine/Ui/MainWindow.cs`
 - Create: `tests/Ondine.Tests/Ui/RemoveConfirmationTests.cs`, `tests/Ondine.Tests/Ui/TorrentActionsTests.cs`
+- As built: also `Ui/ToggleAction.cs` (Pause or Resume); tests `Ui/MainWindowActionsTests.cs`, `Ui/ShownMessage.cs`, `Ui/WindowMessages.cs` (sends `WM_COMMAND` and `WM_CONTEXTMENU`, so menu choices and the context menu key go through wxWidgets' own handling), and `FakeTorrentService` records pauses, resumes and removals; the catalogs regenerated.
 
 #### Steps
-- [ ] Write `TorrentActions`, plain logic, which decides what Ctrl+P does and what to announce:
+- [x] Write `TorrentActions`, plain logic, which decides what Ctrl+P does and what to announce:
   - **Choosing pause or resume:** if every selected torrent is held (Paused, Paused (metered network), Blocked by VPN, or Error for lack of space) or Queued, resume them; otherwise pause them all.
   - **Announcements** (medium priority): "Paused <name>", "Resumed <name>", or "Paused 3 torrents" for several. Removing announces "Removed <name>" or "Removed <name> and its files", or "Removed 3 torrents".
   - **While Blocked:** resuming is refused, and the announcement is "Resume blocked, your VPN is off".
   - Pause all and Resume all announce the same way.
-- [ ] **Remove (Delete):** `RemoveConfirmation` builds a `MessageDialog` with `YesNoCancel`:
+  - As built: the Torrent menu acts on the selected torrents, else the focused one; with neither it announces "No torrent is selected.", and Pause all or Resume all on an empty list "There are no torrents.". Every Error counts as stopped, not only a lack of space: the service's resume clears any error and starts the torrent again, which is what a stopped torrent's Ctrl+P should do. Several torrents are resumed one by one, and the first refusal by the kill switch ends it. A resume that still doesn't fit says "Can't resume Debian: not enough disk space" after what did resume; Resume all tells which from the torrents left in Error. A service call that throws is logged, and shown in an error box ("Can't pause A.", one name per line for several) before the announcement of the rest. Several removed with their files: "Removed 3 torrents and their files".
+- [x] **Remove (Delete):** `RemoveConfirmation` builds a `MessageDialog` with `YesNoCancel`:
   - The message asks "Do you really want to remove Ubuntu 24.04?" for one torrent. For several it asks "Do you really want to remove these 3 torrents?" followed by their names, one per line (the first 10, then "and 4 more").
   - `SetYesNoCancelLabels` gives "&Remove, keep files", "Remove and &delete files" and "Cancel".
   - The default button is the one that keeps the files. Escape and the close button mean Cancel.
   - The result is mapped to an enum and passed to `RemoveAsync`.
-- [ ] **Open download folder (Ctrl+E):** `Desktop.Open(folder)`. A missing folder shows an error.
-- [ ] **Context menu:** the context menu key and right-click (the `ContextMenu` event) open a popup with the Torrent menu's items, positioned at the focused row.
-- [ ] tests for `TorrentActions`: all paused, a mix of paused and running, block-paused and queued torrents counting as paused, a single torrent, several, resume refused while Blocked, and the removal announcements.
-- [ ] tests for `RemoveConfirmation`, building the dialog on the GUI thread without showing it:
+  - As built: no icon is set; wxWidgets gives a Yes/No question its question icon. The caption is "Remove torrent" or "Remove torrents"; a torrent with no name yet is "a torrent" in the question and "Name not known yet" in the list of names.
+- [x] **Open download folder (Ctrl+E):** `Desktop.Open(folder)`. A missing folder shows an error.
+  - As built: the focused torrent's folder, else the first selected one's, else the default download folder. A missing folder shows "The folder D:\Gone doesn't exist.", and one Windows can't open "Can't open the folder ….", both in an error box; `MainWindow.OpenFolder` is the seam tests replace.
+- [x] **Context menu:** the context menu key and right-click (the `ContextMenu` event) open a popup with the Torrent menu's items, positioned at the focused row.
+  - As built: one popup menu per window, built once with the menu bar's own `AddTorrentItems`, since wxKit 0.1.1 frees a menu only when a menu bar owns it; `MenuLevels` lists it as "Context menu" for the mnemonic tests. wxKit 0.1.1 hands the `ContextMenu` event over as a plain `CommandEvent`, without the mouse position, so the popup always opens under the focused row (scrolled into view), or at the list's top left when no row has the focus. `MainWindow.ShowPopupMenu` is the seam tests replace, since the popup waits for the user. Details stays disabled, on both menus, until Task 14.
+- [x] tests for `TorrentActions`: all paused, a mix of paused and running, block-paused and queued torrents counting as paused, a single torrent, several, resume refused while Blocked, and the removal announcements.
+- [x] tests for `RemoveConfirmation`, building the dialog on the GUI thread without showing it:
   - The message for one torrent, for several, and for more than 10.
   - The labels.
   - The button ids map to Keep, Delete and Cancel.

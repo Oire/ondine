@@ -2,6 +2,7 @@ using Oire.Ondine.Engine;
 using Oire.Ondine.KillSwitch;
 using Oire.Ondine.Services;
 using Oire.Ondine.Services.Configuration;
+using Serilog;
 using WxKit;
 using static WxKit.Gettext;
 using App = Oire.Ondine.Utils.Constants.App;
@@ -24,6 +25,8 @@ internal sealed class MainWindow: Frame, IDisposable {
     /// <summary>Where View sits on the menu bar: after File and Torrent.</summary>
     private const int ViewMenuPosition = 2;
 
+    private static readonly ILogger Logger = Log.ForContext<MainWindow>();
+
     private readonly ITorrentService _torrents;
     private readonly IKillSwitchState _killSwitch;
     private readonly IMeteredState _metered;
@@ -37,6 +40,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     private MenuItem? _addedOrderItem;
     private MenuItem? _ascendingItem;
     private MenuItem? _descendingItem;
+    private readonly Menu _contextMenu;
     private string[] _statusFields = [];
     private bool _released;
 
@@ -80,7 +84,15 @@ internal sealed class MainWindow: Frame, IDisposable {
         statusBar?.SetStatusWidths([-2, -3, -4]);
         MenuBar = BuildMenuBar();
 
+        // Built once and kept: wxKit 0.1.1 frees a menu only when a menu bar owns it.
+        _contextMenu = new Menu();
+        AddTorrentItems(Level("Context menu"), _contextMenu);
+        ShowPopupMenu = (menu, position) => TorrentList.PopupMenu(menu, position);
+
         TorrentList.ColumnClick += (_, e) => SortByColumnAt(e.Column);
+
+        // Right-click, the context menu key and Shift+F10 all raise it.
+        TorrentList.ContextMenu += (_, _) => ShowContextMenu();
         TorrentList.Refreshed += (_, _) => UpdateStatusBar();
         Closing += (_, e) => {
             Release();
@@ -150,8 +162,187 @@ internal sealed class MainWindow: Frame, IDisposable {
         }
     }
 
+    /// <summary>The items of one menu level, as <see cref="MenuLevels"/> names it ("Torrent", "Context menu").</summary>
+    internal IReadOnlyList<MenuItem> MenuItemsOf(string level) =>
+        _menuLevels.Single(entry => entry.Name == level).Items;
+
     /// <summary>Shows a modal dialog and returns the id of the button that closed it; tests replace it.</summary>
     internal Func<Dialog, int> ShowModalDialog { get; set; } = static dialog => dialog.ShowModal();
+
+    /// <summary>
+    /// Pops up a menu at a point in the list's client area, until the user closes it; tests replace it, since it
+    /// waits for the user.
+    /// </summary>
+    internal Func<Menu, Point, bool> ShowPopupMenu { get; set; }
+
+    /// <summary>Opens a folder in Explorer, false when Windows couldn't; tests replace it.</summary>
+    internal Func<string, bool> OpenFolder { get; set; } = Desktop.Open;
+
+    /// <summary>The torrents the Torrent menu acts on: the selected ones, else the focused one, else none.</summary>
+    internal IReadOnlyList<TorrentInfo> ChosenTorrents {
+        get {
+            var selected = TorrentList.SelectedTorrents;
+            if (selected.Count > 0) {
+                return selected;
+            }
+
+            return TorrentList.FocusedTorrent is { } focused ? [focused] : [];
+        }
+    }
+
+    /// <summary>
+    /// Torrent, then Pause or resume (Ctrl+P): resumes the chosen torrents when none of them runs, and pauses them
+    /// all otherwise, then says so.
+    /// </summary>
+    internal async Task PauseOrResumeAsync() {
+        var chosen = ChosenTorrents;
+        if (chosen.Count == 0) {
+            Announcer.Announce(TorrentActions.NothingSelected, AnnouncementPriority.Medium);
+            return;
+        }
+
+        if (TorrentActions.Toggle(chosen) == ToggleAction.Pause) {
+            await PauseAsync(chosen).ConfigureAwait(true);
+        } else {
+            await ResumeAsync(chosen).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Torrent, then Pause all: pauses every torrent and says how many.</summary>
+    internal async Task PauseAllAsync() {
+        // Every torrent, whatever the Show filter hides, as the engine has them now.
+        var all = _torrents.GetSnapshot();
+        if (all.Count == 0) {
+            Announcer.Announce(TorrentActions.NoTorrents, AnnouncementPriority.Medium);
+            return;
+        }
+
+        try {
+            await _torrents.PauseAllAsync().ConfigureAwait(true);
+        } catch (Exception ex) when (ex is not OperationCanceledException) {
+            Logger.Error(ex, "Pausing every torrent failed");
+            Finish(TorrentActions.PauseFailed(all), null);
+            return;
+        }
+
+        Finish(null, TorrentActions.Paused(all));
+    }
+
+    /// <summary>
+    /// Torrent, then Resume all: resumes every torrent and says how many, or that the kill switch refused it, or
+    /// which still don't fit on their drive.
+    /// </summary>
+    internal async Task ResumeAllAsync() {
+        // Every torrent, whatever the Show filter hides, as the engine has them now.
+        var all = _torrents.GetSnapshot();
+        if (all.Count == 0) {
+            Announcer.Announce(TorrentActions.NoTorrents, AnnouncementPriority.Medium);
+            return;
+        }
+
+        ResumeResult result;
+        try {
+            result = await _torrents.ResumeAllAsync().ConfigureAwait(true);
+        } catch (Exception ex) when (ex is not OperationCanceledException) {
+            Logger.Error(ex, "Resuming every torrent failed");
+            Finish(TorrentActions.ResumeFailed(all), null);
+            return;
+        }
+
+        if (!IsAlive) {
+            return;
+        }
+
+        // Which ones didn't fit: the service says only that some didn't, and leaves them in Error.
+        TorrentList.RefreshNow();
+        var now = TorrentList.Model.All.ToDictionary(static torrent => torrent.Id);
+        var results = all.Select(torrent => (torrent, result switch {
+            ResumeResult.NotEnoughSpace when now.TryGetValue(torrent.Id, out var after)
+                && after.Status == TorrentStatus.Error => ResumeResult.NotEnoughSpace,
+            ResumeResult.NotEnoughSpace => ResumeResult.Resumed,
+            _ => result,
+        })).ToList();
+        Finish(null, TorrentActions.ResumeReport(results));
+    }
+
+    /// <summary>
+    /// Torrent, then Remove (Delete): asks first, then removes the chosen torrents, keeping or deleting their files
+    /// as the user said, and says so.
+    /// </summary>
+    internal async Task RemoveChosenAsync() {
+        var chosen = ChosenTorrents;
+        if (chosen.Count == 0) {
+            Announcer.Announce(TorrentActions.NothingSelected, AnnouncementPriority.Medium);
+            return;
+        }
+
+        RemoveChoice choice;
+        using (var dialog = RemoveConfirmation.Create(this, chosen)) {
+            choice = RemoveConfirmation.ChoiceFor(ShowModalDialog(dialog));
+        }
+
+        if (choice == RemoveChoice.Cancel) {
+            return;
+        }
+
+        var deleteFiles = choice == RemoveChoice.Delete;
+        List<TorrentInfo> removed = [];
+        List<TorrentInfo> failed = [];
+        foreach (var torrent in chosen) {
+            try {
+                await _torrents.RemoveAsync(torrent.Id, deleteFiles).ConfigureAwait(true);
+                removed.Add(torrent);
+            } catch (Exception ex) when (ex is not OperationCanceledException) {
+                Logger.Error(ex, "Removing torrent {Id} failed, files deleted: {DeleteFiles}", torrent.Id, deleteFiles);
+                failed.Add(torrent);
+            }
+        }
+
+        Finish(
+            failed.Count > 0 ? TorrentActions.RemoveFailed(failed) : null,
+            removed.Count > 0 ? TorrentActions.Removed(removed, deleteFiles) : null
+        );
+    }
+
+    /// <summary>
+    /// Torrent, then Open download folder (Ctrl+E): opens the focused torrent's folder in Explorer, or the default
+    /// download folder when no torrent is chosen. A folder that isn't there is shown as an error.
+    /// </summary>
+    internal void OpenDownloadFolder() {
+        var chosen = ChosenTorrents;
+        var folder = TorrentList.FocusedTorrent?.SavePath
+            ?? (chosen.Count > 0 ? chosen[0].SavePath : null)
+            ?? _settings.Current.General.DownloadFolder;
+
+        if (!Directory.Exists(folder)) {
+            ShowError(TorrentActions.FolderMissing(folder));
+        } else if (!OpenFolder(folder)) {
+            Logger.Warning("Windows couldn't open the folder {Folder}", folder);
+            ShowError(TorrentActions.FolderNotOpened(folder));
+        }
+    }
+
+    /// <summary>
+    /// The context menu: the Torrent menu's items, popped up at the focused row, or at the list's top left when
+    /// no row has the focus.
+    /// </summary>
+    internal void ShowContextMenu() => ShowPopupMenu(_contextMenu, ContextMenuPosition());
+
+    /// <summary>
+    /// Where the context menu opens, in the list's client area: under the start of the focused row, scrolled into
+    /// view first, or the list's top left.
+    /// </summary>
+    internal Point ContextMenuPosition() {
+        var focused = TorrentList.FocusedItem;
+        if (focused >= 0 && focused < TorrentList.ItemCount) {
+            TorrentList.EnsureVisible(focused);
+            if (TorrentList.TryGetItemRect(focused, out var rect)) {
+                return new Point(rect.X, rect.Y + rect.Height);
+            }
+        }
+
+        return new Point(0, 0);
+    }
 
     /// <summary>
     /// Shows the window, restores it if it's minimized and brings it to the front, as when another copy of Ondine
@@ -331,6 +522,79 @@ internal sealed class MainWindow: Frame, IDisposable {
         AboutBox.Show(info, this);
     }
 
+    /// <summary>Pauses <paramref name="torrents"/>, then says so.</summary>
+    private async Task PauseAsync(IReadOnlyList<TorrentInfo> torrents) {
+        List<TorrentInfo> paused = [];
+        List<TorrentInfo> failed = [];
+        foreach (var torrent in torrents) {
+            try {
+                await _torrents.PauseAsync(torrent.Id).ConfigureAwait(true);
+                paused.Add(torrent);
+            } catch (Exception ex) when (ex is not OperationCanceledException) {
+                Logger.Error(ex, "Pausing torrent {Id} failed", torrent.Id);
+                failed.Add(torrent);
+            }
+        }
+
+        Finish(
+            failed.Count > 0 ? TorrentActions.PauseFailed(failed) : null,
+            paused.Count > 0 ? TorrentActions.Paused(paused) : null
+        );
+    }
+
+    /// <summary>
+    /// Resumes <paramref name="torrents"/> one by one, then says what came of it. While the kill switch blocks,
+    /// the first refusal ends it: none of them may start.
+    /// </summary>
+    private async Task ResumeAsync(IReadOnlyList<TorrentInfo> torrents) {
+        List<(TorrentInfo, ResumeResult)> results = [];
+        List<TorrentInfo> failed = [];
+        foreach (var torrent in torrents) {
+            ResumeResult result;
+            try {
+                result = await _torrents.ResumeAsync(torrent.Id).ConfigureAwait(true);
+            } catch (Exception ex) when (ex is not OperationCanceledException) {
+                Logger.Error(ex, "Resuming torrent {Id} failed", torrent.Id);
+                failed.Add(torrent);
+                continue;
+            }
+
+            results.Add((torrent, result));
+            if (result == ResumeResult.BlockedByVpn) {
+                break;
+            }
+        }
+
+        var report = TorrentActions.ResumeReport(results);
+        Finish(failed.Count > 0 ? TorrentActions.ResumeFailed(failed) : null, report.Length > 0 ? report : null);
+    }
+
+    /// <summary>
+    /// After an action on torrents: shows the list as it is now, then the error, if any, then the announcement.
+    /// The error comes first: an announcement made before the dialog opens would be cut off.
+    /// </summary>
+    private void Finish(string? error, string? announcement) {
+        if (!IsAlive) {
+            return;
+        }
+
+        TorrentList.RefreshNow();
+        if (error is not null) {
+            ShowError(error);
+        }
+
+        if (announcement is not null) {
+            Announcer.Announce(announcement, AnnouncementPriority.Medium);
+        }
+    }
+
+    /// <summary>Shows <paramref name="message"/> in an error box.</summary>
+    private void ShowError(string message) {
+        using var box = new MessageDialog(this, message, App.Name,
+            MessageDialogStyle.Ok | MessageDialogStyle.IconError | MessageDialogStyle.Center);
+        ShowModalDialog(box);
+    }
+
     /// <summary>Shows only the torrents <paramref name="filter"/> lets through and saves it, without a word.</summary>
     private void ShowFilter(ListFilter filter) {
         TorrentList.SetFilter(filter);
@@ -368,9 +632,7 @@ internal sealed class MainWindow: Frame, IDisposable {
 
         // The dialog first: an announcement made before it opens would be cut off.
         if (AddMessages.Problems(summary) is { } problems) {
-            using var box = new MessageDialog(this, problems, App.Name,
-                MessageDialogStyle.Ok | MessageDialogStyle.IconError | MessageDialogStyle.Center);
-            ShowModalDialog(box);
+            ShowError(problems);
         }
 
         var message = AddMessages.Announcement(summary);
@@ -494,17 +756,8 @@ internal sealed class MainWindow: Frame, IDisposable {
         AddItem(fileItems, file, _("E&xit\tCtrl+Q"), () => Close());
         bar.Append(file, _("&File"));
 
-        // The Torrent menu's items are wired with Tasks 13 and 14. Details has no shortcut, so Enter isn't taken
-        // from the whole window: the list's own Enter opens it.
         var torrent = new Menu();
-        var torrentItems = Level("Torrent");
-        AddItem(torrentItems, torrent, _("&Pause or resume\tCtrl+P"), action: null, enabled: false);
-        AddItem(torrentItems, torrent, _("&Remove...\tDelete"), action: null, enabled: false);
-        AddItem(torrentItems, torrent, _("&Details..."), action: null, enabled: false);
-        AddItem(torrentItems, torrent, _("Open download &folder\tCtrl+E"), action: null, enabled: false);
-        torrent.AppendSeparator();
-        AddItem(torrentItems, torrent, _("P&ause all"), action: null, enabled: false);
-        AddItem(torrentItems, torrent, _("Resu&me all"), action: null, enabled: false);
+        AddTorrentItems(Level("Torrent"), torrent);
         bar.Append(torrent, _("&Torrent"));
 
         bar.Append(BuildViewMenu(), _("&View"));
@@ -589,6 +842,20 @@ internal sealed class MainWindow: Frame, IDisposable {
         if (directionItem is not null) {
             directionItem.Checked = true;
         }
+    }
+
+    /// <summary>
+    /// The Torrent menu's items, on the menu bar and on the context menu alike. Details has no shortcut, so Enter
+    /// isn't taken from the whole window: the list's own Enter opens it. Details arrives with Task 14.
+    /// </summary>
+    private void AddTorrentItems(List<MenuItem> level, Menu menu) {
+        AddItem(level, menu, _("&Pause or resume\tCtrl+P"), async () => await PauseOrResumeAsync().ConfigureAwait(true));
+        AddItem(level, menu, _("&Remove...\tDelete"), async () => await RemoveChosenAsync().ConfigureAwait(true));
+        AddItem(level, menu, _("&Details..."), action: null, enabled: false);
+        AddItem(level, menu, _("Open download &folder\tCtrl+E"), OpenDownloadFolder);
+        menu.AppendSeparator();
+        AddItem(level, menu, _("P&ause all"), async () => await PauseAllAsync().ConfigureAwait(true));
+        AddItem(level, menu, _("Resu&me all"), async () => await ResumeAllAsync().ConfigureAwait(true));
     }
 
     private List<MenuItem> Level(string name) {

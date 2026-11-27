@@ -6,7 +6,8 @@ namespace Oire.Ondine.Tests.Ui;
 /// <summary>
 /// An <see cref="ITorrentService"/> for interface tests: it hands out the snapshot a test sets, and raises its
 /// events when the test says, from whatever thread the test calls from. It never touches an engine. Adds are
-/// recorded; unless the test says otherwise, each one is added and joins the snapshot.
+/// recorded; unless the test says otherwise, each one is added and joins the snapshot. Pauses, resumes and removals
+/// are recorded too, and change the snapshot as the engine would.
 /// </summary>
 internal sealed class FakeTorrentService: ITorrentService {
     private readonly Lock _lock = new();
@@ -15,6 +16,7 @@ internal sealed class FakeTorrentService: ITorrentService {
     private EventHandler<TorrentInfo>? _finished;
     private EventHandler<TorrentInfo>? _failed;
     private readonly List<AddCall> _addCalls = [];
+    private readonly List<string> _actions = [];
 
     public event EventHandler<TorrentInfo>? TorrentAdded {
         add { lock (_lock) { _added += value; } }
@@ -69,6 +71,27 @@ internal sealed class FakeTorrentService: ITorrentService {
         }
     }
 
+    /// <summary>
+    /// Every pause, resume and removal asked for, in order: "pause a", "resume a", "remove a", "remove a with
+    /// files", "pause all", "resume all".
+    /// </summary>
+    public IReadOnlyList<string> Actions {
+        get {
+            lock (_lock) {
+                return [.. _actions];
+            }
+        }
+    }
+
+    /// <summary>What resuming a torrent returns; null resumes it.</summary>
+    public Func<string, ResumeResult>? OnResume { get; set; }
+
+    /// <summary>What Resume all returns; null resumes them all.</summary>
+    public Func<ResumeResult>? OnResumeAll { get; set; }
+
+    /// <summary>Runs before a pause, resume or removal of a torrent, with its Id, and may throw to make it fail.</summary>
+    public Action<string>? BeforeAction { get; set; }
+
     /// <summary>The paths of the torrent files read, in order.</summary>
     public List<string> FilesRead { get; } = [];
 
@@ -98,15 +121,45 @@ internal sealed class FakeTorrentService: ITorrentService {
     public Task<AddResult> AddTorrentFileAsync(string path, string folder, IReadOnlySet<int>? skippedFiles = null) =>
         Add(new AddCall(AddRequestKind.TorrentFile, path, folder, skippedFiles));
 
-    public Task PauseAsync(string id) => Task.CompletedTask;
+    public Task PauseAsync(string id) {
+        Record("pause " + id, id);
+        SetStatus(id, TorrentStatus.Paused);
+        return Task.CompletedTask;
+    }
 
-    public Task<ResumeResult> ResumeAsync(string id) => Task.FromResult(ResumeResult.Resumed);
+    public Task<ResumeResult> ResumeAsync(string id) {
+        Record("resume " + id, id);
+        var result = OnResume?.Invoke(id) ?? ResumeResult.Resumed;
+        SetStatus(id, result switch {
+            ResumeResult.Resumed => TorrentStatus.Downloading,
+            ResumeResult.NotEnoughSpace => TorrentStatus.Error,
+            _ => null,
+        });
+        return Task.FromResult(result);
+    }
 
-    public Task RemoveAsync(string id, bool deleteFiles) => Task.CompletedTask;
+    public Task RemoveAsync(string id, bool deleteFiles) {
+        Record(deleteFiles ? $"remove {id} with files" : $"remove {id}", id);
+        lock (_lock) {
+            _snapshot = [.. _snapshot.Where(torrent => torrent.Id != id)];
+        }
 
-    public Task PauseAllAsync() => Task.CompletedTask;
+        return Task.CompletedTask;
+    }
 
-    public Task<ResumeResult> ResumeAllAsync() => Task.FromResult(ResumeResult.Resumed);
+    public Task PauseAllAsync() {
+        Record("pause all", null);
+        foreach (var torrent in Snapshot) {
+            SetStatus(torrent.Id, TorrentStatus.Paused);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<ResumeResult> ResumeAllAsync() {
+        Record("resume all", null);
+        return Task.FromResult(OnResumeAll?.Invoke() ?? ResumeResult.Resumed);
+    }
 
     public Task ApplyOptionsAsync(EngineOptions options) => Task.CompletedTask;
 
@@ -132,6 +185,26 @@ internal sealed class FakeTorrentService: ITorrentService {
         }
 
         return Task.FromResult(result);
+    }
+
+    private void Record(string action, string? id) {
+        lock (_lock) {
+            _actions.Add(action);
+        }
+
+        if (id is not null) {
+            BeforeAction?.Invoke(id);
+        }
+    }
+
+    private void SetStatus(string id, TorrentStatus? status) {
+        if (status is not { } changed) {
+            return;
+        }
+
+        lock (_lock) {
+            _snapshot = [.. _snapshot.Select(torrent => torrent.Id == id ? torrent with { Status = changed } : torrent)];
+        }
     }
 
     private static int Count(Delegate? handler) => handler?.GetInvocationList().Length ?? 0;

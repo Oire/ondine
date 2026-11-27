@@ -187,6 +187,7 @@ msgid "This torrent couldn't be added."
 msgstr ""
 
 #: Ui/AddMessages.cs:70
+#: Ui/TorrentActions.cs:135
 msgid "a torrent"
 msgstr ""
 
@@ -475,162 +476,199 @@ msgid_plural "{0} seconds"
 msgstr[0] ""
 msgstr[1] ""
 
-#: Ui/MainWindow.cs:184
+#: Ui/MainWindow.cs:375
 msgid "Torrent files"
 msgstr ""
 
-#: Ui/MainWindow.cs:208
+#: Ui/MainWindow.cs:399
 msgid "The clipboard has no magnet link or torrent file."
 msgstr ""
 
-#: Ui/MainWindow.cs:220
+#: Ui/MainWindow.cs:411
 msgid "Open torrent files"
 msgstr ""
 
-#: Ui/MainWindow.cs:264
+#: Ui/MainWindow.cs:455
 #, csharp-format
 msgid "Showing {0}, {1} torrent"
 msgid_plural "Showing {0}, {1} torrents"
 msgstr[0] ""
 msgstr[1] ""
 
-#: Ui/MainWindow.cs:276
+#: Ui/MainWindow.cs:467
 msgid "Sorted in the order added"
 msgstr ""
 
-#: Ui/MainWindow.cs:277
+#: Ui/MainWindow.cs:468
 msgid "Sorted in the order added, newest first"
 msgstr ""
 
-#: Ui/MainWindow.cs:278
+#: Ui/MainWindow.cs:469
 #, csharp-format
 msgid "Sorted by {0}, ascending"
 msgstr ""
 
-#: Ui/MainWindow.cs:279
+#: Ui/MainWindow.cs:470
 #, csharp-format
 msgid "Sorted by {0}, descending"
 msgstr ""
 
-#: Ui/MainWindow.cs:383
+#: Ui/MainWindow.cs:645
 msgid "Torrents"
 msgstr ""
 
-#: Ui/MainWindow.cs:384
+#: Ui/MainWindow.cs:646
 #, csharp-format
 msgid "Torrents: {0}"
 msgstr ""
 
 #. TRANSLATORS: In menus, keep the tab and the shortcut after it, which the menu shows and the keyboard
 #. uses. The mnemonics (the letters after &) on each menu must differ from each other.
-#: Ui/MainWindow.cs:490
+#: Ui/MainWindow.cs:752
 msgid "&Open torrent file...\tCtrl+O"
 msgstr ""
 
-#: Ui/MainWindow.cs:492
+#: Ui/MainWindow.cs:754
 msgid "&Settings...\tCtrl+,"
 msgstr ""
 
-#: Ui/MainWindow.cs:494
+#: Ui/MainWindow.cs:756
 msgid "E&xit\tCtrl+Q"
 msgstr ""
 
-#: Ui/MainWindow.cs:495
+#: Ui/MainWindow.cs:757
 msgid "&File"
 msgstr ""
 
-#: Ui/MainWindow.cs:501
-msgid "&Pause or resume\tCtrl+P"
-msgstr ""
-
-#: Ui/MainWindow.cs:502
-msgid "&Remove...\tDelete"
-msgstr ""
-
-#: Ui/MainWindow.cs:503
-msgid "&Details..."
-msgstr ""
-
-#: Ui/MainWindow.cs:504
-msgid "Open download &folder\tCtrl+E"
-msgstr ""
-
-#: Ui/MainWindow.cs:506
-msgid "P&ause all"
-msgstr ""
-
-#: Ui/MainWindow.cs:507
-msgid "Resu&me all"
-msgstr ""
-
-#: Ui/MainWindow.cs:508
+#: Ui/MainWindow.cs:761
 msgid "&Torrent"
 msgstr ""
 
-#: Ui/MainWindow.cs:510
-#: Ui/MainWindow.cs:578
+#: Ui/MainWindow.cs:763
+#: Ui/MainWindow.cs:831
 msgid "&View"
 msgstr ""
 
-#: Ui/MainWindow.cs:515
+#: Ui/MainWindow.cs:768
 msgid "User &manual\tF1"
 msgstr ""
 
-#: Ui/MainWindow.cs:516
+#: Ui/MainWindow.cs:769
 msgid "Check for &updates..."
 msgstr ""
 
-#: Ui/MainWindow.cs:518
+#: Ui/MainWindow.cs:771
 msgid "&About Ondine\tShift+F1"
 msgstr ""
 
-#: Ui/MainWindow.cs:519
+#: Ui/MainWindow.cs:772
 msgid "&Help"
 msgstr ""
 
-#: Ui/MainWindow.cs:533
+#: Ui/MainWindow.cs:786
 msgid "&All"
 msgstr ""
 
-#: Ui/MainWindow.cs:534
+#: Ui/MainWindow.cs:787
 msgid "&Downloading"
 msgstr ""
 
-#: Ui/MainWindow.cs:535
+#: Ui/MainWindow.cs:788
 msgid "&Seeding"
 msgstr ""
 
-#: Ui/MainWindow.cs:536
+#: Ui/MainWindow.cs:789
 msgid "&Paused"
 msgstr ""
 
-#: Ui/MainWindow.cs:537
+#: Ui/MainWindow.cs:790
 msgid "With &errors"
 msgstr ""
 
-#: Ui/MainWindow.cs:543
+#: Ui/MainWindow.cs:796
 msgid "&Show"
 msgstr ""
 
-#: Ui/MainWindow.cs:548
+#: Ui/MainWindow.cs:801
 msgid "Added &order"
 msgstr ""
 
-#: Ui/MainWindow.cs:556
+#: Ui/MainWindow.cs:809
 msgid "&Ascending"
 msgstr ""
 
-#: Ui/MainWindow.cs:558
+#: Ui/MainWindow.cs:811
 msgid "Des&cending"
 msgstr ""
 
-#: Ui/MainWindow.cs:560
+#: Ui/MainWindow.cs:813
 msgid "Sort &by"
 msgstr ""
 
-#: Ui/MainWindow.cs:563
+#: Ui/MainWindow.cs:816
 msgid "&Columns..."
 msgstr ""
+
+#: Ui/MainWindow.cs:852
+msgid "&Pause or resume\tCtrl+P"
+msgstr ""
+
+#: Ui/MainWindow.cs:853
+msgid "&Remove...\tDelete"
+msgstr ""
+
+#: Ui/MainWindow.cs:854
+msgid "&Details..."
+msgstr ""
+
+#: Ui/MainWindow.cs:855
+msgid "Open download &folder\tCtrl+E"
+msgstr ""
+
+#: Ui/MainWindow.cs:857
+msgid "P&ause all"
+msgstr ""
+
+#: Ui/MainWindow.cs:858
+msgid "Resu&me all"
+msgstr ""
+
+#: Ui/RemoveConfirmation.cs:24
+msgid "Remove torrent"
+msgid_plural "Remove torrents"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/RemoveConfirmation.cs:28
+msgid "&Remove, keep files"
+msgstr ""
+
+#: Ui/RemoveConfirmation.cs:28
+msgid "Remove and &delete files"
+msgstr ""
+
+#: Ui/RemoveConfirmation.cs:28
+msgid "Cancel"
+msgstr ""
+
+#: Ui/RemoveConfirmation.cs:43
+#, csharp-format
+msgid "Do you really want to remove {0}?"
+msgstr ""
+
+#: Ui/RemoveConfirmation.cs:47
+#, csharp-format
+msgid "Do you really want to remove this {0} torrent?"
+msgid_plural "Do you really want to remove these {0} torrents?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/RemoveConfirmation.cs:54
+#, csharp-format
+msgid "and {0} more"
+msgid_plural "and {0} more"
+msgstr[0] ""
+msgstr[1] ""
 
 #: Ui/StatusBarText.cs:40
 #, csharp-format
@@ -670,4 +708,122 @@ msgstr ""
 #: Ui/StatusBarText.cs:74
 #, csharp-format
 msgid "{0}, {1}"
+msgstr ""
+
+#: Ui/TorrentActions.cs:35
+#, csharp-format
+msgid "Paused {0}"
+msgstr ""
+
+#: Ui/TorrentActions.cs:36
+#, csharp-format
+msgid "Paused {0} torrent"
+msgid_plural "Paused {0} torrents"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/TorrentActions.cs:43
+#, csharp-format
+msgid "Resumed {0}"
+msgstr ""
+
+#: Ui/TorrentActions.cs:44
+#, csharp-format
+msgid "Resumed {0} torrent"
+msgid_plural "Resumed {0} torrents"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/TorrentActions.cs:48
+msgid "Resume blocked, your VPN is off"
+msgstr ""
+
+#: Ui/TorrentActions.cs:51
+msgid "No torrent is selected."
+msgstr ""
+
+#: Ui/TorrentActions.cs:54
+msgid "There are no torrents."
+msgstr ""
+
+#: Ui/TorrentActions.cs:75
+#, csharp-format
+msgid "Can't resume {0}: not enough disk space"
+msgstr ""
+
+#: Ui/TorrentActions.cs:77
+#, csharp-format
+msgid "Can't resume {0} torrent: not enough disk space"
+msgid_plural "Can't resume {0} torrents: not enough disk space"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/TorrentActions.cs:91
+#, csharp-format
+msgid "Removed {0}"
+msgstr ""
+
+#: Ui/TorrentActions.cs:92
+#, csharp-format
+msgid "Removed {0} and its files"
+msgstr ""
+
+#: Ui/TorrentActions.cs:93
+#, csharp-format
+msgid "Removed {0} torrent"
+msgid_plural "Removed {0} torrents"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/TorrentActions.cs:94
+#, csharp-format
+msgid "Removed {0} torrent and its files"
+msgid_plural "Removed {0} torrents and their files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/TorrentActions.cs:103
+#, csharp-format
+msgid "Can't pause {0}."
+msgstr ""
+
+#: Ui/TorrentActions.cs:104
+#, csharp-format
+msgid "{0} torrent couldn't be paused:"
+msgid_plural "{0} torrents couldn't be paused:"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/TorrentActions.cs:112
+#, csharp-format
+msgid "Can't resume {0}."
+msgstr ""
+
+#: Ui/TorrentActions.cs:113
+#, csharp-format
+msgid "{0} torrent couldn't be resumed:"
+msgid_plural "{0} torrents couldn't be resumed:"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/TorrentActions.cs:121
+#, csharp-format
+msgid "Can't remove {0}."
+msgstr ""
+
+#: Ui/TorrentActions.cs:122
+#, csharp-format
+msgid "{0} torrent couldn't be removed:"
+msgid_plural "{0} torrents couldn't be removed:"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/TorrentActions.cs:127
+#, csharp-format
+msgid "The folder {0} doesn't exist."
+msgstr ""
+
+#: Ui/TorrentActions.cs:130
+#, csharp-format
+msgid "Can't open the folder {0}."
 msgstr ""
