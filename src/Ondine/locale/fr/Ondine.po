@@ -64,39 +64,39 @@ msgstr ""
 msgid "Can't write the files: {0}"
 msgstr ""
 
-#: Engine/TorrentService.cs:187
+#: Engine/TorrentService.cs:197
 msgid "This isn't a valid magnet link."
 msgstr ""
 
-#: Engine/TorrentService.cs:794 Engine/TorrentService.cs:813
+#: Engine/TorrentService.cs:806 Engine/TorrentService.cs:825
 #, csharp-format
 msgid "Can't add {0}: {1}"
 msgstr ""
 
-#: Engine/TorrentService.cs:1364
+#: Engine/TorrentService.cs:1381
 msgid "No download folder was given."
 msgstr ""
 
-#: Engine/TorrentService.cs:1373
+#: Engine/TorrentService.cs:1390
 #, csharp-format
 msgid "Can't use the folder {0}."
 msgstr ""
 
-#: Engine/TorrentService.cs:1380
+#: Engine/TorrentService.cs:1397
 msgid "No torrent file was given."
 msgstr ""
 
-#: Engine/TorrentService.cs:1389
+#: Engine/TorrentService.cs:1406
 #, csharp-format
 msgid "The file {0} wasn't found."
 msgstr ""
 
-#: Engine/TorrentService.cs:1392
+#: Engine/TorrentService.cs:1409
 #, csharp-format
 msgid "Can't read the file {0}."
 msgstr ""
 
-#: Engine/TorrentService.cs:1395
+#: Engine/TorrentService.cs:1412
 #, csharp-format
 msgid "{0} isn't a valid torrent file."
 msgstr ""
@@ -117,4 +117,433 @@ msgstr ""
 
 #: KillSwitch/KillSwitchService.cs:295
 msgid "The VPN adapter"
+msgstr ""
+
+#: Ui/AboutInfo.cs:36
+msgid "An accessible BitTorrent client with a VPN kill switch."
+msgstr ""
+
+#: Ui/AboutInfo.cs:38
+msgid "Licensed under the Apache License, Version 2.0."
+msgstr ""
+
+#: Ui/Columns.cs:27
+msgid "Name"
+msgstr ""
+
+#: Ui/Columns.cs:28
+msgid "Status"
+msgstr ""
+
+#: Ui/Columns.cs:29
+msgid "Progress"
+msgstr ""
+
+#: Ui/Columns.cs:30
+msgid "Size"
+msgstr ""
+
+#: Ui/Columns.cs:31
+msgid "Download speed"
+msgstr ""
+
+#: Ui/Columns.cs:32
+msgid "Upload speed"
+msgstr ""
+
+#: Ui/Columns.cs:33
+msgid "Seeds"
+msgstr ""
+
+#: Ui/Columns.cs:34
+msgid "Peers"
+msgstr ""
+
+#: Ui/Columns.cs:35
+msgid "Time left"
+msgstr ""
+
+#: Ui/Columns.cs:36
+msgid "Ratio"
+msgstr ""
+
+#: Ui/Columns.cs:44
+msgid "&Name"
+msgstr ""
+
+#: Ui/Columns.cs:45
+msgid "S&tatus"
+msgstr ""
+
+#: Ui/Columns.cs:46
+msgid "&Progress"
+msgstr ""
+
+#: Ui/Columns.cs:47
+msgid "Si&ze"
+msgstr ""
+
+#: Ui/Columns.cs:48
+msgid "&Download speed"
+msgstr ""
+
+#: Ui/Columns.cs:49
+msgid "&Upload speed"
+msgstr ""
+
+#: Ui/Columns.cs:50
+msgid "S&eeds"
+msgstr ""
+
+#: Ui/Columns.cs:51
+msgid "Pee&rs"
+msgstr ""
+
+#: Ui/Columns.cs:52
+msgid "Time &left"
+msgstr ""
+
+#: Ui/Columns.cs:53
+msgid "Rat&io"
+msgstr ""
+
+#: Ui/Columns.cs:61
+msgid "Name not known yet"
+msgstr ""
+
+#: Ui/Columns.cs:66 Ui/Formatting.cs:50
+msgid "Unknown"
+msgstr ""
+
+#. TRANSLATORS: Connected seeds or peers, then how many the whole swarm has: "3 of 120".
+#: Ui/Columns.cs:81
+#, csharp-format
+msgid "{0} of {1}"
+msgstr ""
+
+#: Ui/ColumnsDialog.cs:18 Ui/ColumnsDialog.cs:30
+msgid "Columns"
+msgstr ""
+
+#: Ui/ColumnsDialog.cs:24
+msgid "&Columns to show:"
+msgstr ""
+
+#: Ui/ColumnsDialog.cs:32
+msgid "Column"
+msgstr ""
+
+#: Ui/ColumnsDialog.cs:36
+msgid "Move &up"
+msgstr ""
+
+#: Ui/ColumnsDialog.cs:37
+msgid "Move &down"
+msgstr ""
+
+#: Ui/ColumnsDialog.cs:145
+#, csharp-format
+msgid "{0} can't be hidden"
+msgstr ""
+
+#: Ui/ColumnsDialog.cs:162
+#, csharp-format
+msgid "{0} always comes first"
+msgstr ""
+
+#: Ui/ColumnsDialog.cs:163
+#, csharp-format
+msgid "{0} is already at the top"
+msgstr ""
+
+#: Ui/ColumnsDialog.cs:163
+#, csharp-format
+msgid "{0} is already at the bottom"
+msgstr ""
+
+#: Ui/ColumnsDialog.cs:175
+#, csharp-format
+msgid "{0} moved to position {1}"
+msgstr ""
+
+#: Ui/Formatting.cs:31
+#, csharp-format
+msgid "{0} KB/s"
+msgstr ""
+
+#: Ui/Formatting.cs:32
+#, csharp-format
+msgid "{0} MB/s"
+msgstr ""
+
+#: Ui/Formatting.cs:33
+#, csharp-format
+msgid "{0} GB/s"
+msgstr ""
+
+#: Ui/Formatting.cs:83
+msgid "Fetching details"
+msgstr ""
+
+#: Ui/Formatting.cs:84
+msgid "Checking"
+msgstr ""
+
+#: Ui/Formatting.cs:85
+msgid "Queued"
+msgstr ""
+
+#: Ui/Formatting.cs:86 Ui/Formatting.cs:106
+msgid "Downloading"
+msgstr ""
+
+#: Ui/Formatting.cs:87 Ui/Formatting.cs:107
+msgid "Seeding"
+msgstr ""
+
+#: Ui/Formatting.cs:88 Ui/Formatting.cs:108
+msgid "Paused"
+msgstr ""
+
+#: Ui/Formatting.cs:89
+msgid "Paused (metered network)"
+msgstr ""
+
+#: Ui/Formatting.cs:90
+msgid "Blocked by VPN"
+msgstr ""
+
+#: Ui/Formatting.cs:91
+msgid "Error"
+msgstr ""
+
+#: Ui/Formatting.cs:98
+#, csharp-format
+msgid "Error: {0}"
+msgstr ""
+
+#: Ui/Formatting.cs:109
+msgid "With errors"
+msgstr ""
+
+#: Ui/Formatting.cs:110
+msgid "All"
+msgstr ""
+
+#. TRANSLATORS: Two parts of a time left, the larger first: "2 hours 5 minutes".
+#: Ui/Formatting.cs:121
+#, csharp-format
+msgid "{0} {1}"
+msgstr ""
+
+#: Ui/Formatting.cs:123
+#, csharp-format
+msgid "{0} day"
+msgid_plural "{0} days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/Formatting.cs:125
+#, csharp-format
+msgid "{0} hour"
+msgid_plural "{0} hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/Formatting.cs:127
+#, csharp-format
+msgid "{0} minute"
+msgid_plural "{0} minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/Formatting.cs:129
+#, csharp-format
+msgid "{0} second"
+msgid_plural "{0} seconds"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/MainWindow.cs:164
+#, csharp-format
+msgid "Showing {0}, {1} torrent"
+msgid_plural "Showing {0}, {1} torrents"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/MainWindow.cs:176
+msgid "Sorted in the order added"
+msgstr ""
+
+#: Ui/MainWindow.cs:177
+msgid "Sorted in the order added, newest first"
+msgstr ""
+
+#: Ui/MainWindow.cs:178
+#, csharp-format
+msgid "Sorted by {0}, ascending"
+msgstr ""
+
+#: Ui/MainWindow.cs:179
+#, csharp-format
+msgid "Sorted by {0}, descending"
+msgstr ""
+
+#: Ui/MainWindow.cs:235
+msgid "Torrents"
+msgstr ""
+
+#: Ui/MainWindow.cs:236
+#, csharp-format
+msgid "Torrents: {0}"
+msgstr ""
+
+#. TRANSLATORS: In menus, keep the tab and the shortcut after it, which the menu shows and the keyboard
+#. uses. The mnemonics (the letters after &) on each menu must differ from each other.
+#: Ui/MainWindow.cs:342
+msgid "&Open torrent file...\tCtrl+O"
+msgstr ""
+
+#: Ui/MainWindow.cs:344
+msgid "&Settings...\tCtrl+,"
+msgstr ""
+
+#: Ui/MainWindow.cs:346
+msgid "E&xit\tCtrl+Q"
+msgstr ""
+
+#: Ui/MainWindow.cs:347
+msgid "&File"
+msgstr ""
+
+#: Ui/MainWindow.cs:353
+msgid "&Pause or resume\tCtrl+P"
+msgstr ""
+
+#: Ui/MainWindow.cs:354
+msgid "&Remove...\tDelete"
+msgstr ""
+
+#: Ui/MainWindow.cs:355
+msgid "&Details..."
+msgstr ""
+
+#: Ui/MainWindow.cs:356
+msgid "Open download &folder\tCtrl+E"
+msgstr ""
+
+#: Ui/MainWindow.cs:358
+msgid "P&ause all"
+msgstr ""
+
+#: Ui/MainWindow.cs:359
+msgid "Resu&me all"
+msgstr ""
+
+#: Ui/MainWindow.cs:360
+msgid "&Torrent"
+msgstr ""
+
+#: Ui/MainWindow.cs:362 Ui/MainWindow.cs:430
+msgid "&View"
+msgstr ""
+
+#: Ui/MainWindow.cs:367
+msgid "User &manual\tF1"
+msgstr ""
+
+#: Ui/MainWindow.cs:368
+msgid "Check for &updates..."
+msgstr ""
+
+#: Ui/MainWindow.cs:370
+msgid "&About Ondine\tShift+F1"
+msgstr ""
+
+#: Ui/MainWindow.cs:371
+msgid "&Help"
+msgstr ""
+
+#: Ui/MainWindow.cs:385
+msgid "&All"
+msgstr ""
+
+#: Ui/MainWindow.cs:386
+msgid "&Downloading"
+msgstr ""
+
+#: Ui/MainWindow.cs:387
+msgid "&Seeding"
+msgstr ""
+
+#: Ui/MainWindow.cs:388
+msgid "&Paused"
+msgstr ""
+
+#: Ui/MainWindow.cs:389
+msgid "With &errors"
+msgstr ""
+
+#: Ui/MainWindow.cs:395
+msgid "&Show"
+msgstr ""
+
+#: Ui/MainWindow.cs:400
+msgid "Added &order"
+msgstr ""
+
+#: Ui/MainWindow.cs:408
+msgid "&Ascending"
+msgstr ""
+
+#: Ui/MainWindow.cs:410
+msgid "Des&cending"
+msgstr ""
+
+#: Ui/MainWindow.cs:412
+msgid "Sort &by"
+msgstr ""
+
+#: Ui/MainWindow.cs:415
+msgid "&Columns..."
+msgstr ""
+
+#: Ui/StatusBarText.cs:40
+#, csharp-format
+msgid "{0} torrent"
+msgid_plural "{0} torrents"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/StatusBarText.cs:41
+#, csharp-format
+msgid "Showing {0} of {1}"
+msgstr ""
+
+#: Ui/StatusBarText.cs:48
+#, csharp-format
+msgid "Down {0}, up {1}"
+msgstr ""
+
+#: Ui/StatusBarText.cs:59
+msgid "Protected by the VPN"
+msgstr ""
+
+#: Ui/StatusBarText.cs:61
+msgid "Blocked, the VPN is off"
+msgstr ""
+
+#: Ui/StatusBarText.cs:62
+#, csharp-format
+msgid "Blocked: {0}"
+msgstr ""
+
+#: Ui/StatusBarText.cs:66
+msgid "Paused on a metered network"
+msgstr ""
+
+#. TRANSLATORS: The VPN's state, then that torrents are paused on a metered network.
+#: Ui/StatusBarText.cs:74
+#, csharp-format
+msgid "{0}, {1}"
 msgstr ""

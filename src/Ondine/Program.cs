@@ -81,7 +81,8 @@ internal static class Program {
                 typeof(Program).Assembly.GetName().Version, App.DataFolder
             );
 
-            var settings = new SettingsService().Load();
+            var settingsService = new SettingsService();
+            var settings = settingsService.Load();
 
             // Before any window is made: a window takes its text and direction when it's created.
             InterfaceLanguage.Apply(settings.General.Language);
@@ -114,22 +115,16 @@ internal static class Program {
             var killSwitch = new KillSwitchService(network, torrents, SettingsMapper.ToKillSwitchOptions(settings.Vpn));
 
             // Nothing starts until the kill switch's first check says the engine may run.
-            var startup = StartTorrentsAsync(
-                torrents,
-                SettingsMapper.ToRunLimits(settings.Connection),
-                metered,
-                killSwitch
-            );
+            var restore = RestoreTorrentsAsync(torrents, SettingsMapper.ToRunLimits(settings.Connection));
+            var startup = StartTorrentsAsync(restore, metered, killSwitch);
+            var host = new MainWindowHost(() => new MainWindow(torrents, killSwitch, metered, settingsService));
             int exitCode;
 
             try {
                 exitCode = Application.Run(() => {
-                    var mainWindow = new MainWindow();
-                    instance.ActivationRequested += (_, _) => {
-                        if (!mainWindow.IsDestroyed) {
-                            mainWindow.BringToFront();
-                        }
-                    };
+                    var mainWindow = host.Create();
+                    instance.ActivationRequested += (_, _) => host.Current?.BringToFront();
+                    _ = SortWhenRestoredAsync(restore, host);
 
                     // Started by the Run entry: minimized before it's shown, so it doesn't flash up first.
                     if (instance.StartMinimized) {
@@ -159,22 +154,37 @@ internal static class Program {
     }
 
     /// <summary>
-    /// Sets the active-torrent limits, adds the torrents of the last session, holds or releases them for a
-    /// metered network, then lets the kill switch start the engine when it may run. A failed restore is logged
-    /// and Ondine starts without them.
+    /// Sets the active-torrent limits and adds the torrents of the last session. A failed restore is logged and
+    /// Ondine starts without them.
     /// </summary>
-    private static async Task StartTorrentsAsync(
-        TorrentService torrents,
-        RunLimits limits,
-        MeteredNetworkService metered,
-        KillSwitchService killSwitch
-    ) {
+    private static async Task RestoreTorrentsAsync(TorrentService torrents, RunLimits limits) {
         try {
             await torrents.SetRunLimitsAsync(limits).ConfigureAwait(false);
             await torrents.RestoreAsync().ConfigureAwait(false);
         } catch (Exception ex) {
             Log.Error(ex, "App startup: the torrents of the last session couldn't be restored");
         }
+    }
+
+    /// <summary>
+    /// Once the torrents of the last session are back, sorts the list by the saved column: it took them in the
+    /// order they came. Started on the GUI thread, so it goes on there; after the event loop, nothing runs.
+    /// </summary>
+    private static async Task SortWhenRestoredAsync(Task restore, MainWindowHost host) {
+        await restore.ConfigureAwait(true);
+        host.Current?.SortAsSaved();
+    }
+
+    /// <summary>
+    /// After the restore, holds or releases the torrents for a metered network, then lets the kill switch start
+    /// the engine when it may run.
+    /// </summary>
+    private static async Task StartTorrentsAsync(
+        Task restore,
+        MeteredNetworkService metered,
+        KillSwitchService killSwitch
+    ) {
+        await restore.ConfigureAwait(false);
 
         // Before the first start, so nothing starts on a metered network only to pause a moment later.
         try {

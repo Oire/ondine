@@ -36,7 +36,7 @@ plan and shares no code.
 - [ ] With "Reserve disk space when adding" on (the default), a torrent bigger than the free space on its drive is refused when it's added, with a message giving both sizes; a magnet link is checked when its details arrive, and stopped with the error "Not enough disk space" if it doesn't fit, which survives a restart. The files are preallocated
 - [x] "Maximum active downloads" and "Maximum active seeds" (0 = no limit, the default) keep the rest Queued, and a queued torrent starts as soon as a slot frees up
 - [ ] With "Pause on metered networks" on (the default), torrents pause while Windows reports the connection as metered and resume when it isn't; the user can still resume one by hand
-- [ ] View → Show filters the list (All, Downloading, Seeding, Paused, With errors); the choice is remembered, and the list's name and the status bar say what's shown
+- [x] View → Show filters the list (All, Downloading, Seeding, Paused, With errors); the choice is remembered, and the list's name and the status bar say what's shown
 - [x] Ratio and seeding time survive a restart, and restarting doesn't announce "finished" for torrents that were already seeding
 - [ ] Finished downloads, VPN lost, VPN back and errors raise Windows toasts and play Ondine's own sounds; each event, and the sounds, can be turned off in Settings
 - [ ] A global hotkey (Ctrl+Alt+Shift+O by default, changeable or off in Settings) shows Ondine from anywhere, and hides it when it's in front
@@ -629,23 +629,28 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - Modify: `src/Ondine/Ui/MainWindow.cs`
 - Create: `tests/Ondine.Tests/Ui/TorrentListModelTests.cs`, `tests/Ondine.Tests/Ui/FormattingTests.cs`, `tests/Ondine.Tests/Ui/StatusBarTextTests.cs`, `tests/Ondine.Tests/Ui/ColumnChoicesTests.cs`, `tests/Ondine.Tests/Ui/ColumnsDialogTests.cs`, `tests/Ondine.Tests/Ui/AboutInfoTests.cs`
 - Modify: `tests/Ondine.Tests/Ui/MainWindowTests.cs`
+- As built: also `Ui/ListSelection.cs` (the rows to focus and select), `Ui/ColumnChoice.cs`, `Ui/Announcer.cs` (wraps a window's `LiveRegion` and keeps the last message, so tests can check announcements), `Ui/MenuLevel.cs` (each menu level's labels, read back from wxWidgets, for the mnemonic tests); `Program.cs` (the host, the activation through `host.Current`, and a re-sort once the restore ends); tests `Ui/MainWindowHostTests.cs`, `MainWindowFixture.cs`, `FakeTorrentService.cs`, `FakeKillSwitchState.cs`, `FakeMeteredState.cs`, `TemporarySettings.cs`, `Torrents.cs`.
 
 #### Steps
-- [ ] Write `TorrentListModel`, plain logic with no wxKit, which takes a new snapshot each second:
+- [x] Write `TorrentListModel`, plain logic with no wxKit, which takes a new snapshot each second:
   - Keeps the row order stable: in added order, or by the user's chosen column and direction (`AppSettings.View.SortBy`, a `ColumnId` or null for added order, and `SortDirection`).
   - Re-sorts only when `Sort(column)` is called; a changing value never moves a row by itself. New torrents are appended at the end until the next sort.
   - Applies the Show filter (`ListFilter`: All, Downloading, Seeding, Paused, WithErrors). Downloading includes Fetching details, Checking and Queued torrents that aren't complete; Seeding, complete ones that run or are queued; Paused, Paused, Paused (metered network) and Blocked by VPN; With errors, Error. A torrent whose status changes may leave or join the filtered rows; the focus then moves as for a removed row.
   - Remembers the focused and selected Ids.
   - Returns the indexes to restore after an update, including when the focused torrent was removed (focus moves to the next row, or the previous one at the end).
-- [ ] Write `Formatting`: sizes and speeds in 1024-based units written KB, MB, GB and KB/s, percentages, time left (unknown shows as "Unknown") and ratios in the interface language's culture, plus the status words through `_()`. Write `Columns`: the column definitions with their `_()` headings, in the order and visibility from `AppSettings.View`. Every column is created with width -2 (fit the heading), so no heading is cut off while the list is empty; the Name column is widened to fit its longest name after each refresh that adds a torrent.
-- [ ] Write `TorrentListView`, a virtual `ListView` (`Report | Virtual`):
+  - As built: when the focus moves off a vanished torrent and nothing else stays selected, the new row is selected too. Equal values keep the added order either way; an unknown time left sorts last; added order descending is newest first. Since the last session's torrents are restored after the window opens, `Program` calls `MainWindow.SortAsSaved` once the restore ends, so the saved sort covers them.
+- [x] Write `Formatting`: sizes and speeds in 1024-based units written KB, MB, GB and KB/s, percentages, time left (unknown shows as "Unknown") and ratios in the interface language's culture, plus the status words through `_()`. Write `Columns`: the column definitions with their `_()` headings, in the order and visibility from `AppSettings.View`. Every column is created with width -2 (fit the heading), so no heading is cut off while the list is empty; the Name column is widened to fit its longest name after each refresh that adds a torrent.
+  - As built: wxKit 0.1.1's `AppendColumn` defaults to width -1 (wxWidgets gives such a column a fixed 80 pixels), not -2, so `Columns.FitHeading` (-2) is passed explicitly; with -1 the width tests fail. Name is always the first column (`Columns.Arrange`). Seeds and Peers show "3 of 120" when a tracker gave the swarm's count; time left is empty for a complete torrent; a magnet's size is "Unknown" while its details are fetched; an error shows "Error: <reason>". `Formatting.Size` is the engine's `EngineText.Size`, so the list and the space messages agree.
+- [x] Write `TorrentListView`, a virtual `ListView` (`Report | Virtual`):
   - `OnGetItemText` reads from the model.
   - Preceded by a `StaticText` "Torrents", with `SetAccessibleName("Torrents")` as well. With a filter other than All, both say what's shown: "Torrents: Seeding".
   - A 1-second `Timer` takes the snapshot, updates the model, calls `SetItemCount` and `RefreshItems`, and restores focus and selection.
   - A column click sorts by that column, ascending, and a second click on the same column reverses it. The choice is saved in `AppSettings.View`, and announced: "Sorted by Size, descending".
   - `ItemActivated` (Enter or double-click) opens Details.
-- [ ] Write `MainWindowHost`, which owns the current `MainWindow`. Everything outside the window that needs it (the notifier, the tray, the hotkey, the single-instance activation) asks the host for `Current` instead of keeping a reference, so the window can be rebuilt for a language change (Task 16). `MainWindow.Dispose` unsubscribes every handler it added to the engine, kill switch, metered and single-instance events, and stops its timer.
-- [ ] Give `MainWindow` its status bar, menus and event wiring:
+  - As built: `ItemActivated` isn't handled yet: Task 14 wires it with the Details dialog. The column click and its announcement live in `MainWindow.SortByColumnAt`, which also checks the Sort by menu's radio items.
+- [x] Write `MainWindowHost`, which owns the current `MainWindow`. Everything outside the window that needs it (the notifier, the tray, the hotkey, the single-instance activation) asks the host for `Current` instead of keeping a reference, so the window can be rebuilt for a language change (Task 16). `MainWindow.Dispose` unsubscribes every handler it added to the engine, kill switch, metered and single-instance events, and stops its timer.
+  - As built: wxKit 0.1.1 windows have no `Dispose` and no destroy hook (`EvtHandler.OnDestroyed` is `private protected`; no destroy event is bound), so `MainWindow` implements `IDisposable` itself: `Dispose` removes the handlers, stops the list's timer and destroys the window; closing the window does the same in its `Closing` handler before letting it close. Posted handlers also check the window is still alive, and a post after the event loop ended is dropped. `MainWindow` has no single-instance handlers: `Program` subscribes `ActivationRequested` and asks `host.Current`. `Rebuild` makes the new window first (same place, size, maximized, minimized and shown state, focus on the same torrent), then disposes the old one; tests prove only the new window's handlers remain.
+- [x] Give `MainWindow` its status bar, menus and event wiring:
   - **Status bar:** total speeds and counts (`StatusBarText`), plus a `LiveRegion` for announcements. With a filter, it says "Showing 3 of 12". The VPN state is shown only while the kill switch is on; with it off, the status bar says nothing about a VPN. While the network is metered and torrents are paused for it, it says so.
   - **File menu:** Open torrent file… (Ctrl+O), Settings… (Ctrl+,), Exit (Ctrl+Q). Ctrl+V has no menu item, as in SIC!: the main window handles it as a key, and the manual names it.
   - **Torrent menu:** Pause or resume (Ctrl+P), Remove… (Delete), Details…, Open download folder (Ctrl+E), Pause all, Resume all. Details… has no accelerator, so Enter isn't captured across the window; the list's `ItemActivated` handles Enter.
@@ -654,16 +659,18 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - **About:** `AboutBox.Show` with an `AboutInfo` built by plain logic: the name, the version (from the assembly's informational version), "Copyright © Oire Software", the Apache 2.0 license line, and the website `https://ondine.oire.dev`.
   - The Torrent menu items are wired in Tasks 13 and 14.
   - Every handler of `ITorrentService`, `IKillSwitchState` and `IMeteredState` events goes through `Application.Post`.
-- [ ] Write `ColumnChoices`, plain logic: the column list with visibility and order, `Toggle`, `MoveUp` and `MoveDown`; Name can't be hidden or moved. Write `ColumnsDialog` on it:
+  - As built: menu items not wired yet (Open torrent file, Settings, the Torrent menu, User manual, Check for updates) are disabled until their task wires them. The Sort by mnemonics are fixed per column (`Columns.MenuLabel`) and differ from Added order, Ascending and Descending. Changing the columns rebuilds the View menu with `MenuBar.Replace`; wxKit 0.1.1 can't free the menu it hands back, so that small menu stays allocated. The status bar has three fields (counts, speeds, network). About puts the license line under the description, since a license of its own makes wxWidgets' generic About box show it in a collapsed pane.
+- [x] Write `ColumnChoices`, plain logic: the column list with visibility and order, `Toggle`, `MoveUp` and `MoveDown`; Name can't be hidden or moved. Write `ColumnsDialog` on it:
   - A checkable `ListView` named "Columns", one row per column, with "Move &up" and "Move &down" buttons, then OK and Cancel.
   - After a move the focus stays on the moved row, and `LiveRegion` announces "Ratio moved to position 3".
   - OK saves `AppSettings.View` and rebuilds the list's columns; Cancel changes nothing.
-- [ ] tests for `TorrentListModel`: focus survives value changes, no automatic re-sort, explicit re-sort both ways, new torrents appended, removing the focused torrent, an empty list, each filter, and a torrent leaving the filter while focused.
-- [ ] tests for `AboutInfo`: the name, version, copyright and website.
-- [ ] tests for `Formatting`: units, zero values, unknown time left, French and Hebrew cultures.
-- [ ] tests for `StatusBarText` (no VPN text with the switch off, the state with it on) and `ColumnChoices` (toggle, moves at both ends, Name fixed).
-- [ ] GUI tests for `ColumnsDialog`: the list's name, the button mnemonics, the announcement after a move, and Cancel leaving the settings alone.
-- [ ] GUI tests in `MainWindowTests`:
+  - As built: the dialog itself changes nothing; `MainWindow.ChooseColumns` applies `VisibleColumns` on OK, through `ShowModalDialog` (tests replace it). Hiding the sorted column puts the list back in added order. Moving past an end, or moving or hiding Name, is announced too ("Ratio is already at the bottom", "Name can't be hidden"). The list is sized from its measured rows, so every column shows without scrolling; English and Hebrew screenshots were looked at (a Hebrew capture through `WindowDC` comes out mirrored, which Task 17's screenshot helper will have to undo; and `Bitmap.SaveFile(path, BitmapType.Png)` hung the GUI thread here, leaving an empty file, while `BitmapType.Bmp` saved at once, so Task 17 should check PNG saving first).
+- [x] tests for `TorrentListModel`: focus survives value changes, no automatic re-sort, explicit re-sort both ways, new torrents appended, removing the focused torrent, an empty list, each filter, and a torrent leaving the filter while focused.
+- [x] tests for `AboutInfo`: the name, version, copyright and website.
+- [x] tests for `Formatting`: units, zero values, unknown time left, French and Hebrew cultures.
+- [x] tests for `StatusBarText` (no VPN text with the switch off, the state with it on) and `ColumnChoices` (toggle, moves at both ends, Name fixed).
+- [x] GUI tests for `ColumnsDialog`: the list's name, the button mnemonics, the announcement after a move, and Cancel leaving the settings alone.
+- [x] GUI tests in `MainWindowTests`:
   - The list's `AccessibilityInfo` role is a list and its name is "Torrents".
   - The headings follow `AppSettings.View`, and every column's width fits its heading text.
   - Every menu item has a mnemonic, with no duplicates per menu level, and every top-level menu has at least two items.
