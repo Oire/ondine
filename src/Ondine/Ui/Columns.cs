@@ -9,8 +9,9 @@ namespace Oire.Ondine.Ui;
 /// </summary>
 internal static class Columns {
     /// <summary>
-    /// The width a column is created with: wxWidgets' <c>wxLIST_AUTOSIZE_USEHEADER</c>, which fits it to its
-    /// heading, so no heading is cut off while the list is empty.
+    /// The width a column is fitted with: wxWidgets' <c>wxLIST_AUTOSIZE_USEHEADER</c>, which fits it to its
+    /// heading, so no heading is cut off while the list is empty. It stretches the last column over the rest of
+    /// the list, so a list's columns are fitted once they all exist, with a spare one last.
     /// </summary>
     public const int FitHeading = -2;
 

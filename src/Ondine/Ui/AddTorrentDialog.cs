@@ -184,8 +184,11 @@ internal sealed class AddTorrentDialog: Dialog {
         var widestPath = files.Max(file => GetTextExtent(file.Path).Width);
         var pathWidth = Math.Min(widestPath, GetTextExtent(new string('x', 80)).Width) + padding;
         var widestSize = files.Max(file => GetTextExtent(Formatting.Size(file.Size)).Width) + FromDip(16);
-        FileList.SetColumnWidth(0, Math.Max(pathWidth, FileList.GetColumnWidth(0)));
-        FileList.SetColumnWidth(1, Math.Max(widestSize, FileList.GetColumnWidth(1)));
+        // Set exactly, from the text: a column made with "fit the heading" while it was the last one fills the
+        // list's whole width.
+        var headingPadding = FromDip(24);
+        FileList.SetColumnWidth(0, Math.Max(pathWidth, GetTextExtent(_("File")).Width + headingPadding));
+        FileList.SetColumnWidth(1, Math.Max(widestSize, GetTextExtent(_("Size")).Width + headingPadding));
 
         // One row more for the headings, and half a row to keep the last row clear of the edge.
         var rows = Math.Min(files.Count, VisibleFileRows) + 1;

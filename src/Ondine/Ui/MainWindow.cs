@@ -92,8 +92,8 @@ internal sealed class MainWindow: Frame, IDisposable {
 
         TorrentList.ColumnClick += (_, e) => SortByColumnAt(e.Column);
 
-        // Enter and a double-click on a row.
-        TorrentList.ItemActivated += async (_, _) => await ShowDetailsAsync().ConfigureAwait(true);
+        // Enter on the focused row and a double-click on a row; not Space, which only selects.
+        TorrentList.RowOpened += async (_, _) => await ShowDetailsAsync().ConfigureAwait(true);
 
         // Right-click, the context menu key and Shift+F10 all raise it.
         TorrentList.ContextMenu += (_, _) => ShowContextMenu();

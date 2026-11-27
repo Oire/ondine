@@ -75,6 +75,95 @@ public sealed class MainWindowDetailsTests: IDisposable {
     }
 
     [Fact]
+    public Task Enter_OnAFocusedRowThatIsntSelected_OpensItsDetails() {
+        _fixture.Service.Snapshot = Torrents.Many("a", "b", "c");
+
+        return WithWindow(window => {
+            var list = window.TorrentList;
+            list.FocusTorrent("b");
+            list.Select(1, on: false);
+            list.SelectedTorrents.Should().BeEmpty();
+            list.FocusedItem.Should().Be(1);
+            var shown = CaptureDetails(window);
+
+            // wxWidgets turns Enter into ItemActivated only while a row is selected.
+            WindowMessages.PressKey(list.NativeHandle, WindowMessages.Enter);
+
+            shown.Select(static dialog => dialog.Title).Should().Equal("b");
+        });
+    }
+
+    [Fact]
+    public Task Space_OnASelectedRow_DoesntOpenItsDetails() {
+        _fixture.Service.Snapshot = Torrents.Many("a", "b", "c");
+
+        return WithWindow(window => {
+            var list = window.TorrentList;
+            list.FocusTorrent("b");
+            var shown = CaptureDetails(window);
+
+            // wxWidgets turns Space into ItemActivated too, while a row is selected.
+            WindowMessages.TypeSpace(list.NativeHandle);
+
+            shown.Should().BeEmpty();
+            list.SelectedTorrents.Select(static torrent => torrent.Id).Should().Equal("b");
+            list.FocusedItem.Should().Be(1);
+        });
+    }
+
+    [Fact]
+    public Task Space_OnAFocusedRowThatIsntSelected_SelectsItWithoutOpeningItsDetails() {
+        _fixture.Service.Snapshot = Torrents.Many("a", "b", "c");
+
+        return WithWindow(window => {
+            var list = window.TorrentList;
+            list.FocusTorrent("c");
+            list.Select(2, on: false);
+            var shown = CaptureDetails(window);
+
+            WindowMessages.TypeSpace(list.NativeHandle);
+
+            shown.Should().BeEmpty();
+            list.SelectedTorrents.Select(static torrent => torrent.Id).Should().Equal("c");
+        });
+    }
+
+    [Fact]
+    public Task DoubleClick_OnARow_OpensItsDetails() {
+        _fixture.Service.Snapshot = Torrents.Many("a", "b", "c");
+
+        return WithWindow(window => {
+            var list = window.TorrentList;
+            list.FocusTorrent("a");
+            var shown = CaptureDetails(window);
+            list.TryGetItemRect(2, out var row).Should().BeTrue();
+
+            WindowMessages.DoubleClick(list.NativeHandle, row.X + (row.Width / 4), row.Y + (row.Height / 2));
+
+            shown.Select(static dialog => dialog.Title).Should().Equal("c");
+        });
+    }
+
+    [Fact]
+    public Task DoubleClick_AfterSpace_StillOpensDetails() {
+        _fixture.Service.Snapshot = Torrents.Many("a", "b");
+
+        return WithWindow(window => {
+            var list = window.TorrentList;
+            list.FocusTorrent("a");
+            list.Select(0, on: false);
+            var shown = CaptureDetails(window);
+
+            // With nothing selected, Space reaches the list as a plain key, not as ItemActivated.
+            WindowMessages.TypeSpace(list.NativeHandle);
+            list.TryGetItemRect(1, out var row).Should().BeTrue();
+            WindowMessages.DoubleClick(list.NativeHandle, row.X + (row.Width / 4), row.Y + (row.Height / 2));
+
+            shown.Select(static dialog => dialog.Title).Should().Equal("b");
+        });
+    }
+
+    [Fact]
     public Task WithSeveralSelected_TheFocusedOnesDetailsOpen() {
         _fixture.Service.Snapshot = Torrents.Many("a", "b", "c");
 

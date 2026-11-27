@@ -18,6 +18,9 @@ internal sealed class TorrentListView: ListView, IDisposable {
     private IReadOnlyList<ColumnId> _columns = [];
     private bool _disposed;
 
+    /// <summary>Space was pressed, and the list hasn't yet said what it made of it.</summary>
+    private bool _spaceDown;
+
     /// <param name="parent">The window it goes in.</param>
     /// <param name="snapshot">Where the torrents come from: the engine's snapshot, in added order.</param>
     /// <param name="columns">The columns to show, in order.</param>
@@ -29,10 +32,35 @@ internal sealed class TorrentListView: ListView, IDisposable {
         Model = model ?? throw new ArgumentNullException(nameof(model));
         SetColumns(columns);
         _timer.Tick += (_, _) => RefreshNow();
+
+        KeyDown += OnKeyDown;
+        ItemActivated += (_, _) => {
+            var fromSpace = _spaceDown;
+            _spaceDown = false;
+            if (!fromSpace) {
+                RowOpened?.Invoke(this, EventArgs.Empty);
+            }
+        };
+
+        // Space with nothing selected, or with a modifier, comes as a plain key instead of ItemActivated.
+        ItemKeyDown += (_, e) => {
+            _spaceDown = false;
+            e.Skip();
+        };
+        LeftDown += (_, e) => {
+            _spaceDown = false;
+            e.Skip();
+        };
     }
 
     /// <summary>Raised after every refresh, on the GUI thread.</summary>
     public event EventHandler? Refreshed;
+
+    /// <summary>
+    /// Raised for Enter, whether or not the focused row is selected, and for a double-click on a row; never for
+    /// Space, which only selects.
+    /// </summary>
+    public event EventHandler? RowOpened;
 
     /// <summary>The rows.</summary>
     public TorrentListModel Model { get; }
@@ -113,9 +141,10 @@ internal sealed class TorrentListView: ListView, IDisposable {
         DeleteAllColumns();
 
         foreach (var column in _columns) {
-            AppendColumn(Columns.Heading(column), width: Columns.FitHeading);
+            AppendColumn(Columns.Heading(column), width: 0);
         }
 
+        FitHeadings();
         WidenNameColumn();
         ShowSortIndicatorFor(Model.SortBy, Model.Direction);
         Refresh();
@@ -128,6 +157,22 @@ internal sealed class TorrentListView: ListView, IDisposable {
         item >= 0 && item < Model.Rows.Count && column >= 0 && column < _columns.Count
             ? Columns.Cell(Model.Rows[(int)item], _columns[(int)column])
             : String.Empty;
+
+    /// <summary>
+    /// wxWidgets raises ItemActivated for Enter and for Space, and only while a row is selected (its list control's
+    /// <c>LVN_KEYDOWN</c> handling). Enter is taken here, before the list sees it, so it opens the focused row
+    /// even when nothing is selected; Space goes on to the list, which selects the focused row, and the
+    /// ItemActivated it brings is let go.
+    /// </summary>
+    private void OnKeyDown(object? sender, KeyEvent e) {
+        _spaceDown = e.KeyCode == KeyCode.Space;
+        if (e.KeyCode is KeyCode.Return or KeyCode.NumpadEnter && e.Modifiers == KeyModifiers.None) {
+            RowOpened?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        e.Skip();
+    }
 
     private void RememberSelection() => Model.Remember((int)FocusedItem, SelectedIndexes());
 
@@ -177,6 +222,19 @@ internal sealed class TorrentListView: ListView, IDisposable {
         } else {
             RemoveSortIndicator();
         }
+    }
+
+    /// <summary>
+    /// Fits every column to its heading. wxWidgets' "fit the heading" stretches the last column over the rest of
+    /// the list, so a spare column is last while they're fitted, and goes afterwards.
+    /// </summary>
+    private void FitHeadings() {
+        var spare = (int)AppendColumn(String.Empty, width: 0);
+        for (var column = 0; column < spare; column++) {
+            SetColumnWidth(column, Columns.FitHeading);
+        }
+
+        DeleteColumn(spare);
     }
 
     /// <summary>Widens Name, never narrows it, to fit its heading and every name.</summary>

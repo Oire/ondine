@@ -162,6 +162,52 @@ public sealed class MainWindowTests: IDisposable {
         }
     });
 
+    /// <summary>
+    /// Each column is about as wide as its heading, not wider: wxWidgets' "fit the heading" stretches a column to
+    /// the whole list while it's the last one.
+    /// </summary>
+    private static void EachColumnFitsItsHeadingOnly(ListCtrl list) {
+        list.ColumnCount.Should().BeGreaterThan(0);
+        for (var column = 0; column < list.ColumnCount; column++) {
+            var heading = Heading(list, column);
+            var text = list.GetTextExtent(heading).Width;
+            list.GetColumnWidth(column).Should().BeInRange(text, text + list.FromDip(48), heading);
+        }
+    }
+
+    [Fact]
+    public Task NoColumn_FillsTheList_WhenTheWindowOpens() => WithWindow(window => {
+        window.Layout();
+
+        EachColumnFitsItsHeadingOnly(window.TorrentList);
+    });
+
+    /// <summary>Columns shown, hidden and reordered: fewer, Name alone, and the defaults in another order.</summary>
+    private static readonly ColumnId[][] ColumnChanges = [
+        [ColumnId.Name, ColumnId.Ratio, ColumnId.Size],
+        [ColumnId.Name],
+        [ColumnId.Name, ColumnId.Peers, ColumnId.Status, ColumnId.Progress],
+        [.. ViewSettings.DefaultColumns.Reverse()],
+    ];
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public Task NoColumn_FillsTheList_AfterTheColumnsChange(int change) => WithWindow(window => {
+        var columns = ColumnChanges[change];
+        // At its full size, where a stretched column would show.
+        window.Layout();
+        var list = window.TorrentList;
+        list.ClientSize.Width.Should().BeGreaterThan(list.FromDip(600));
+
+        window.ApplyColumns(columns);
+
+        list.ColumnCount.Should().Be(Columns.Arrange(columns).Count);
+        EachColumnFitsItsHeadingOnly(list);
+    });
+
     [Fact]
     public Task TheNameColumn_WidensToFitALongName() => WithWindow(window => {
         var list = window.TorrentList;

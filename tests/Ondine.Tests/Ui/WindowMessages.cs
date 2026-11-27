@@ -11,10 +11,18 @@ internal static class WindowMessages {
     private const uint WmContextMenu = 0x007B;
     private const uint WmKeyDown = 0x0100;
     private const uint WmKeyUp = 0x0101;
+    private const uint WmChar = 0x0102;
+    private const uint WmLButtonDown = 0x0201;
+    private const uint WmLButtonUp = 0x0202;
+    private const uint WmLButtonDblClk = 0x0203;
+    private const nint MkLButton = 0x0001;
     private const ushort BnClicked = 0;
 
     /// <summary>The virtual-key code of Enter.</summary>
     public const int Enter = 0x0D;
+
+    /// <summary>The virtual-key code of Space.</summary>
+    public const int Space = 0x20;
 
     /// <summary>
     /// What Windows sends a frame when the user chooses the menu item with <paramref name="id"/>: the id in the low
@@ -42,6 +50,37 @@ internal static class WindowMessages {
         SendMessage(window, WmKeyDown, virtualKey, 1);
         SendMessage(window, WmKeyUp, virtualKey, unchecked((nint)0xC0000001));
     }
+
+    /// <summary>
+    /// Like <see cref="PressKey"/>, with the character Windows makes of the key in between, as it does for real
+    /// typing: Space and its <c>WM_CHAR</c>.
+    /// </summary>
+    public static void TypeSpace(nint window) {
+        SendMessage(window, WmKeyDown, Space, 1);
+        SendMessage(window, WmChar, ' ', 1);
+        SendMessage(window, WmKeyUp, Space, unchecked((nint)0xC0000001));
+    }
+
+    /// <summary>
+    /// What Windows sends a window for a double-click at <paramref name="x"/>, <paramref name="y"/> in its client
+    /// coordinates: down, up, then the double-click and up again.
+    /// </summary>
+    /// <remarks>
+    /// Each button up is posted before its button down is sent: a list view waits for it in a loop of its own,
+    /// reading the message queue to tell a click from a drag, and would wait for ever for one sent afterwards.
+    /// </remarks>
+    public static void DoubleClick(nint window, int x, int y) {
+        var position = (nint)(((y & 0xFFFF) << 16) | (x & 0xFFFF));
+        PostMessage(window, WmLButtonUp, 0, position);
+        SendMessage(window, WmLButtonDown, MkLButton, position);
+        PostMessage(window, WmLButtonUp, 0, position);
+        SendMessage(window, WmLButtonDblClk, MkLButton, position);
+    }
+
+    [DllImport("user32.dll", EntryPoint = "PostMessageW", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PostMessage(nint window, uint message, nint wParam, nint lParam);
 
     [DllImport("user32.dll", EntryPoint = "SendMessageW", ExactSpelling = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

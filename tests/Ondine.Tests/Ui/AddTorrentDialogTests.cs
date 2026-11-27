@@ -77,6 +77,18 @@ public class AddTorrentDialogTests {
     });
 
     [Fact]
+    public Task NoColumn_IsWiderThanItsTextNeeds() => Gui.WithFrame(frame => {
+        using var dialog = new AddTorrentDialog(frame, FilePrompt());
+        var list = dialog.FileList!;
+
+        // "Fit the heading" stretches a column over the rest of the list while it's the last one.
+        var path = Files.Max(file => list.GetTextExtent(file.Path).Width);
+        list.GetColumnWidth(0).Should().BeInRange(path, path + list.FromDip(64));
+        var size = Math.Max(list.GetTextExtent("Size").Width, list.GetTextExtent("3 GB").Width);
+        list.GetColumnWidth(1).Should().BeInRange(size, size + list.FromDip(48));
+    });
+
+    [Fact]
     public Task UncheckedFiles_AreSkipped() => Gui.WithFrame(frame => {
         using var dialog = new AddTorrentDialog(frame, FilePrompt());
 
