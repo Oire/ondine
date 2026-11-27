@@ -1,4 +1,4 @@
-# Check the format of and build the solution.
+# Check the format of, build and test the solution.
 # See https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-net
 
 name: .NET
@@ -52,3 +52,7 @@ jobs:
 
       - name: Build
         run: dotnet build Ondine.slnx --no-restore
+
+      # The screenshot tests write files for review and run only on request.
+      - name: Test
+        run: dotnet test --project tests/Ondine.Tests --no-build -- --filter-not-trait "Category=Screenshots"

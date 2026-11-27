@@ -35,8 +35,12 @@ winget install mlocati.GetText
 
 dotnet restore Ondine.slnx
 dotnet build Ondine.slnx
+dotnet test --project tests/Ondine.Tests -- --filter-not-trait "Category=Screenshots"
 dotnet format Ondine.slnx   # --verify-no-changes is what CI runs
 ```
+
+The screenshot tests write images for review and run only on request, which is why the everyday
+test command leaves them out.
 
 Ondine runs on Windows 10 (version 2004) or later, x64. See `CLAUDE.md` for the conventions this
 repository follows.
