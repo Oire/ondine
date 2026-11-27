@@ -20,6 +20,18 @@ internal interface ITorrentService {
     /// <summary>Every torrent, in the order they were added.</summary>
     IReadOnlyList<TorrentInfo> GetSnapshot();
 
+    /// <summary>
+    /// The details of one torrent as they are now (its folder, trackers and files), or null when there's no torrent
+    /// with that Id.
+    /// </summary>
+    Task<TorrentDetails?> GetDetailsAsync(string id);
+
+    /// <summary>
+    /// The peers one torrent is connected to now, sorted by address; empty when it has none, or when there's no
+    /// torrent with that Id.
+    /// </summary>
+    Task<IReadOnlyList<PeerDetails>> GetPeersAsync(string id);
+
     /// <summary>What a torrent file holds, without adding it. A file that can't be read gives a reason.</summary>
     Task<TorrentFileInfo> ReadTorrentFileAsync(string path);
 

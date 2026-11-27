@@ -46,7 +46,7 @@ public sealed class MainWindowTests: IDisposable {
     /// <summary>wxWidgets' <c>wxLIST_MASK_TEXT</c>, which asks <c>GetColumn</c> for the heading.</summary>
     private const long ListMaskText = 0x0002;
 
-    private static string Heading(ListCtrl list, int column) {
+    internal static string Heading(ListCtrl list, int column) {
         using var item = new ListItem { Mask = ListMaskText };
         list.GetColumn(column, item).Should().BeTrue();
         return item.Text;

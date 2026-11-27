@@ -105,4 +105,11 @@ public class TorrentActionsTests {
         TorrentActions.FolderMissing(@"D:\Gone").Should().Be(@"The folder D:\Gone doesn't exist.");
         TorrentActions.FolderNotOpened(@"D:\Here").Should().Be(@"Can't open the folder D:\Here.");
     }
+
+    [Fact]
+    public void TheDetailsMessages_NameTheTorrent() {
+        TorrentActions.DetailsFailed(Torrents.Make("a", name: "Ubuntu")).Should().Be("Can't show the details of Ubuntu.");
+        TorrentActions.Gone(Torrents.Make("a", name: "Ubuntu")).Should().Be("Ubuntu is no longer in the list.");
+        TorrentActions.Gone(Torrents.Make("a", name: "")).Should().Be("That torrent is no longer in the list.");
+    }
 }

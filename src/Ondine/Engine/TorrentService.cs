@@ -178,6 +178,26 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
         RaiseFailed(failed);
     }
 
+    public Task<TorrentDetails?> GetDetailsAsync(string id) {
+        ArgumentNullException.ThrowIfNull(id);
+        return Task.FromResult(Find(id) is { } entry ? DetailsMapper.Details(entry) : null);
+    }
+
+    public async Task<IReadOnlyList<PeerDetails>> GetPeersAsync(string id) {
+        ArgumentNullException.ThrowIfNull(id);
+        if (_disposed || Find(id) is not { } entry) {
+            return [];
+        }
+
+        try {
+            return DetailsMapper.Peers(await entry.Manager.GetPeersAsync().ConfigureAwait(false));
+        } catch (ObjectDisposedException ex) {
+            // Ondine is quitting, or the torrent went while the peers were read.
+            Logger.Debug(ex, "The peers of torrent {Id} couldn't be read", id);
+            return [];
+        }
+    }
+
     public async Task<TorrentFileInfo> ReadTorrentFileAsync(string path) {
         var (torrent, _, reason) = await LoadTorrentAsync(path).ConfigureAwait(false);
 
@@ -1329,7 +1349,7 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
     }
 
     /// <summary>The size of the wanted files and the bytes of them still missing; both 0 without details.</summary>
-    private static (long Size, long Remaining) Wanted(TorrentManager manager) {
+    internal static (long Size, long Remaining) Wanted(TorrentManager manager) {
         if (!manager.HasMetadata) {
             return (0, 0);
         }

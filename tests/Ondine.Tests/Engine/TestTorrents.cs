@@ -27,10 +27,22 @@ internal static class TestTorrents {
     /// Creates a torrent as <see cref="CreateAsync"/> does, announcing to <paramref name="announce"/> when it's
     /// given.
     /// </summary>
-    public static async Task<TestTorrent> CreateWithTrackerAsync(
+    public static Task<TestTorrent> CreateWithTrackerAsync(
         string root,
         string name,
         Uri? announce,
+        params (string Path, int Size)[] files
+    ) => CreateWithAsync(root, name, announce, null, files);
+
+    /// <summary>
+    /// Creates a torrent as <see cref="CreateAsync"/> does, announcing to <paramref name="announce"/> and carrying
+    /// <paramref name="comment"/> when they're given.
+    /// </summary>
+    public static async Task<TestTorrent> CreateWithAsync(
+        string root,
+        string name,
+        Uri? announce,
+        string? comment,
         params (string Path, int Size)[] files
     ) {
         var dataFolder = Path.Combine(root, name);
@@ -46,6 +58,10 @@ internal static class TestTorrents {
 
         if (announce is not null) {
             creator.Announce = announce.ToString();
+        }
+
+        if (comment is not null) {
+            creator.Comment = comment;
         }
 
         var source = new TorrentFileSource(dataFolder) { TorrentName = name };

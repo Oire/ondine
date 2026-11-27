@@ -110,6 +110,39 @@ internal static class Formatting {
         _ => _("All"),
     };
 
+    /// <summary>A date and time in the interface language's culture and the local time zone.</summary>
+    public static string Date(DateTimeOffset time) =>
+        time.ToLocalTime().ToString("f", CultureInfo.CurrentCulture);
+
+    /// <summary>How a tracker's last request went: "Working", "Offline".</summary>
+    public static string Status(TrackerStatus status) => status switch {
+        TrackerStatus.Connecting => _("Connecting"),
+        TrackerStatus.Working => _("Working"),
+        TrackerStatus.Offline => _("Offline"),
+        TrackerStatus.InvalidResponse => _("Invalid response"),
+        _ => _("Not contacted yet"),
+    };
+
+    /// <summary>
+    /// One tracker as the Details dialog lists it: its address and status, and the tracker's own message when it
+    /// sent one: "udp://tracker.example.org:1337/announce: Offline".
+    /// </summary>
+    public static string Tracker(TrackerDetails tracker) {
+        ArgumentNullException.ThrowIfNull(tracker);
+        return tracker.Message is { } message
+            // TRANSLATORS: A tracker's address, its status, then the message the tracker itself sent.
+            ? _("{0}: {1} ({2})", tracker.Url, Status(tracker.Status), message)
+            // TRANSLATORS: A tracker's address, then its status.
+            : _("{0}: {1}", tracker.Url, Status(tracker.Status));
+    }
+
+    /// <summary>Who opened a peer connection: "Incoming" or "Outgoing".</summary>
+    public static string Direction(PeerDirection direction) =>
+        direction == PeerDirection.Incoming ? _("Incoming") : _("Outgoing");
+
+    /// <summary>"Yes" or "No".</summary>
+    public static string YesNo(bool value) => value ? _("Yes") : _("No");
+
     private static string Number(double value) {
         var format = value >= 100 ? "0" : value >= 10 ? "0.#" : "0.##";
         return value.ToString(format, CultureInfo.CurrentCulture);

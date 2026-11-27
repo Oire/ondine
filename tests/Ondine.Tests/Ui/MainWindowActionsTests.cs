@@ -397,7 +397,7 @@ public sealed class MainWindowActionsTests: IDisposable {
     });
 
     [Fact]
-    public Task TheTorrentMenu_IsWired_ButDetailsWaitsForItsDialog() => WithWindow(window => {
+    public Task TheTorrentMenu_IsWired() => WithWindow(window => {
         var torrent = window.MenuItemsOf("Torrent");
 
         torrent.Select(static item => item.Label).Should().Equal(
@@ -408,7 +408,8 @@ public sealed class MainWindowActionsTests: IDisposable {
             "P&ause all",
             "Resu&me all"
         );
-        torrent.Where(static item => item.Label != "&Details...").Should().OnlyContain(static item => item.Enabled);
+        torrent.Should().OnlyContain(static item => item.Enabled);
+        window.MenuItemsOf("Context menu").Should().OnlyContain(static item => item.Enabled);
     });
 
     [Fact]

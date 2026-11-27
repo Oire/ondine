@@ -92,6 +92,21 @@ internal sealed class FakeTorrentService: ITorrentService {
     /// <summary>Runs before a pause, resume or removal of a torrent, with its Id, and may throw to make it fail.</summary>
     public Action<string>? BeforeAction { get; set; }
 
+    /// <summary>
+    /// What reading a torrent's details returns; null gives details named after the torrent in the snapshot, or
+    /// null when the snapshot has no such torrent.
+    /// </summary>
+    public Func<string, TorrentDetails?>? OnGetDetails { get; set; }
+
+    /// <summary>What reading a torrent's peers returns; null gives <see cref="PeerList"/>.</summary>
+    public Func<string, IReadOnlyList<PeerDetails>>? OnGetPeers { get; set; }
+
+    /// <summary>The peers every torrent has, unless <see cref="OnGetPeers"/> says otherwise.</summary>
+    public IReadOnlyList<PeerDetails> PeerList { get; set; } = [];
+
+    /// <summary>The Ids whose peers were read, in order.</summary>
+    public List<string> PeerReads { get; } = [];
+
     /// <summary>The paths of the torrent files read, in order.</summary>
     public List<string> FilesRead { get; } = [];
 
@@ -102,6 +117,30 @@ internal sealed class FakeTorrentService: ITorrentService {
     public void RaiseFailed(TorrentInfo torrent) => Handler(() => _failed)?.Invoke(this, torrent);
 
     public IReadOnlyList<TorrentInfo> GetSnapshot() => Snapshot;
+
+    public Task<TorrentDetails?> GetDetailsAsync(string id) {
+        if (OnGetDetails is { } read) {
+            return Task.FromResult(read(id));
+        }
+
+        var torrent = Snapshot.FirstOrDefault(torrent => torrent.Id == id);
+        return Task.FromResult(torrent is null ? null : new TorrentDetails {
+            Id = torrent.Id,
+            Name = torrent.Name,
+            SavePath = torrent.SavePath,
+            Size = torrent.Size,
+            InfoHash = torrent.Id,
+            HasMetadata = true,
+        });
+    }
+
+    public Task<IReadOnlyList<PeerDetails>> GetPeersAsync(string id) {
+        lock (_lock) {
+            PeerReads.Add(id);
+        }
+
+        return Task.FromResult(OnGetPeers?.Invoke(id) ?? PeerList);
+    }
 
     public Task<TorrentFileInfo> ReadTorrentFileAsync(string path) {
         lock (_lock) {

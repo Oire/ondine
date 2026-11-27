@@ -43,6 +43,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     private readonly Menu _contextMenu;
     private string[] _statusFields = [];
     private bool _released;
+    private bool _showingDetails;
 
     /// <param name="torrents">The torrent service.</param>
     /// <param name="killSwitch">The kill switch's state, for the status bar.</param>
@@ -90,6 +91,9 @@ internal sealed class MainWindow: Frame, IDisposable {
         ShowPopupMenu = (menu, position) => TorrentList.PopupMenu(menu, position);
 
         TorrentList.ColumnClick += (_, e) => SortByColumnAt(e.Column);
+
+        // Enter and a double-click on a row.
+        TorrentList.ItemActivated += async (_, _) => await ShowDetailsAsync().ConfigureAwait(true);
 
         // Right-click, the context menu key and Shift+F10 all raise it.
         TorrentList.ContextMenu += (_, _) => ShowContextMenu();
@@ -319,6 +323,52 @@ internal sealed class MainWindow: Frame, IDisposable {
         } else if (!OpenFolder(folder)) {
             Logger.Warning("Windows couldn't open the folder {Folder}", folder);
             ShowError(TorrentActions.FolderNotOpened(folder));
+        }
+    }
+
+    /// <summary>
+    /// Torrent, then Details (or Enter on a row): the Details dialog of the focused torrent, else the first
+    /// selected one. A torrent removed meanwhile is said to be gone.
+    /// </summary>
+    internal async Task ShowDetailsAsync() {
+        var chosen = ChosenTorrents;
+        var torrent = TorrentList.FocusedTorrent ?? (chosen.Count > 0 ? chosen[0] : null);
+        if (torrent is null) {
+            Announcer.Announce(TorrentActions.NothingSelected, AnnouncementPriority.Medium);
+            return;
+        }
+
+        // Enter pressed again while the details are read opens one dialog, not two.
+        if (_showingDetails) {
+            return;
+        }
+
+        _showingDetails = true;
+        try {
+            TorrentDetails? details;
+            IReadOnlyList<PeerDetails> peers;
+            try {
+                details = await _torrents.GetDetailsAsync(torrent.Id).ConfigureAwait(true);
+                peers = details is null ? [] : await _torrents.GetPeersAsync(torrent.Id).ConfigureAwait(true);
+            } catch (Exception ex) when (ex is not OperationCanceledException) {
+                Logger.Error(ex, "Reading the details of torrent {Id} failed", torrent.Id);
+                Finish(TorrentActions.DetailsFailed(torrent), null);
+                return;
+            }
+
+            if (!IsAlive) {
+                return;
+            }
+
+            if (details is null) {
+                Finish(null, TorrentActions.Gone(torrent));
+                return;
+            }
+
+            using var dialog = new DetailsDialog(this, _torrents, details, peers);
+            ShowModalDialog(dialog);
+        } finally {
+            _showingDetails = false;
         }
     }
 
@@ -846,12 +896,12 @@ internal sealed class MainWindow: Frame, IDisposable {
 
     /// <summary>
     /// The Torrent menu's items, on the menu bar and on the context menu alike. Details has no shortcut, so Enter
-    /// isn't taken from the whole window: the list's own Enter opens it. Details arrives with Task 14.
+    /// isn't taken from the whole window: the list's own Enter opens it.
     /// </summary>
     private void AddTorrentItems(List<MenuItem> level, Menu menu) {
         AddItem(level, menu, _("&Pause or resume\tCtrl+P"), async () => await PauseOrResumeAsync().ConfigureAwait(true));
         AddItem(level, menu, _("&Remove...\tDelete"), async () => await RemoveChosenAsync().ConfigureAwait(true));
-        AddItem(level, menu, _("&Details..."), action: null, enabled: false);
+        AddItem(level, menu, _("&Details..."), async () => await ShowDetailsAsync().ConfigureAwait(true));
         AddItem(level, menu, _("Open download &folder\tCtrl+E"), OpenDownloadFolder);
         menu.AppendSeparator();
         AddItem(level, menu, _("P&ause all"), async () => await PauseAllAsync().ConfigureAwait(true));

@@ -123,6 +123,17 @@ internal static class TorrentActions {
                 torrents.Count) + "\n" + String.Join("\n", torrents.Select(NameOf));
     }
 
+    /// <summary>The message when a torrent's details couldn't be read.</summary>
+    public static string DetailsFailed(TorrentInfo torrent) => _("Can't show the details of {0}.", NameOf(torrent));
+
+    /// <summary>What's said when a torrent was removed before its details could be shown.</summary>
+    public static string Gone(TorrentInfo torrent) {
+        ArgumentNullException.ThrowIfNull(torrent);
+        return String.IsNullOrWhiteSpace(torrent.Name)
+            ? _("That torrent is no longer in the list.")
+            : _("{0} is no longer in the list.", torrent.Name);
+    }
+
     /// <summary>The message when a torrent's folder isn't there any more.</summary>
     public static string FolderMissing(string folder) => _("The folder {0} doesn't exist.", folder);
 

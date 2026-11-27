@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Oire.Ondine.Engine;
 using Oire.Ondine.Ui;
@@ -132,5 +133,40 @@ public class FormattingTests {
     [InlineData(nameof(ListFilter.WithErrors), "With errors")]
     public void FilterName_NamesEachFilter(string filter, string expected) {
         Formatting.FilterName(Enum.Parse<ListFilter>(filter)).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(nameof(TrackerStatus.NotContacted), "Not contacted yet")]
+    [InlineData(nameof(TrackerStatus.Connecting), "Connecting")]
+    [InlineData(nameof(TrackerStatus.Working), "Working")]
+    [InlineData(nameof(TrackerStatus.Offline), "Offline")]
+    [InlineData(nameof(TrackerStatus.InvalidResponse), "Invalid response")]
+    public void EveryTrackerStatus_HasItsWord(string status, string expected) {
+        Formatting.Status(Enum.Parse<TrackerStatus>(status)).Should().Be(expected);
+    }
+
+    [Fact]
+    public void ATracker_IsItsAddressAndStatus_ThenItsOwnMessage() {
+        Formatting.Tracker(new TrackerDetails("udp://t.example.org:1337/announce", TrackerStatus.Working))
+            .Should().Be("udp://t.example.org:1337/announce: Working");
+        Formatting.Tracker(new TrackerDetails("https://t.example.net/announce", TrackerStatus.Offline, "Refused"))
+            .Should().Be("https://t.example.net/announce: Offline (Refused)");
+    }
+
+    [Fact]
+    public void ADate_IsInTheCulture_AndTheLocalTimeZone() {
+        using var culture = new CultureScope("fr-FR");
+        var time = new DateTimeOffset(2026, 11, 25, 10, 0, 0, TimeSpan.Zero);
+
+        Formatting.Date(time).Should().Be(time.ToLocalTime().ToString("f", CultureInfo.GetCultureInfo("fr-FR")));
+        Formatting.Date(time).Should().Contain("novembre");
+    }
+
+    [Fact]
+    public void TheDirectionAndYesNo_HaveTheirWords() {
+        Formatting.Direction(PeerDirection.Incoming).Should().Be("Incoming");
+        Formatting.Direction(PeerDirection.Outgoing).Should().Be("Outgoing");
+        Formatting.YesNo(true).Should().Be("Yes");
+        Formatting.YesNo(false).Should().Be("No");
     }
 }

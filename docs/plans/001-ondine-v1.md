@@ -28,7 +28,7 @@ plan and shares no code.
 - [ ] With the kill switch off (the default), torrents start downloading as soon as they are added, with no VPN configured
 - [x] Ctrl+O, dragging files onto the window, and opening a `.torrent` file or magnet link from outside (forwarded to the already running copy) all add torrents the same way
 - [ ] The main list shows Name, Status, Progress, Size, Download speed, Upload speed, Seeds, Peers, Time left and Ratio, updates every second without moving the focus or re-sorting under the user, and JAWS reads the focused row
-- [ ] Pause/resume (Ctrl+P), remove with or without files (Delete), Details (Enter on a row), and opening the download folder (Ctrl+E) work from the keyboard and from menus, and the user's own actions are announced through `LiveRegion`
+- [x] Pause/resume (Ctrl+P), remove with or without files (Delete), Details (Enter on a row), and opening the download folder (Ctrl+E) work from the keyboard and from menus, and the user's own actions are announced through `LiveRegion`
 - [x] With the kill switch on, every socket (listener, outgoing peers, DHT, HTTP and UDP trackers, web seeds) is bound to the chosen adapter's address. Tests prove it two ways: loopback test servers record the source address of every TCP, HTTP and UDP connection the engine's connectors make, and a socket bound to 127.0.0.1 can't reach one of the machine's own non-loopback addresses, while an unbound socket can
 - [ ] With the kill switch on, the engine never starts without the adapter and stops before anything else happens when the adapter's address disappears or changes. Torrents paused by a block resume by themselves only when automatic resume is on. Resume is refused while blocked, with the announcement "Resume blocked, your VPN is off"
 - [x] UPnP, NAT-PMP and local peer discovery are always off in v1, whatever the kill switch setting
@@ -647,7 +647,7 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - A 1-second `Timer` takes the snapshot, updates the model, calls `SetItemCount` and `RefreshItems`, and restores focus and selection.
   - A column click sorts by that column, ascending, and a second click on the same column reverses it. The choice is saved in `AppSettings.View`, and announced: "Sorted by Size, descending".
   - `ItemActivated` (Enter or double-click) opens Details.
-  - As built: `ItemActivated` isn't handled yet: Task 14 wires it with the Details dialog. The column click and its announcement live in `MainWindow.SortByColumnAt`, which also checks the Sort by menu's radio items.
+  - As built: `ItemActivated` is wired by Task 14, with the Details dialog. The column click and its announcement live in `MainWindow.SortByColumnAt`, which also checks the Sort by menu's radio items.
 - [x] Write `MainWindowHost`, which owns the current `MainWindow`. Everything outside the window that needs it (the notifier, the tray, the hotkey, the single-instance activation) asks the host for `Current` instead of keeping a reference, so the window can be rebuilt for a language change (Task 16). `MainWindow.Dispose` unsubscribes every handler it added to the engine, kill switch, metered and single-instance events, and stops its timer.
   - As built: wxKit 0.1.1 windows have no `Dispose` and no destroy hook (`EvtHandler.OnDestroyed` is `private protected`; no destroy event is bound), so `MainWindow` implements `IDisposable` itself: `Dispose` removes the handlers, stops the list's timer and destroys the window; closing the window does the same in its `Closing` handler before letting it close. Posted handlers also check the window is still alive, and a post after the event loop ended is dropped. `MainWindow` has no single-instance handlers: `Program` subscribes `ActivationRequested` and asks `host.Current`. `Rebuild` makes the new window first (same place, size, maximized, minimized and shown state, focus on the same torrent), then disposes the old one; tests prove only the new window's handlers remain.
 - [x] Give `MainWindow` its status bar, menus and event wiring:
@@ -735,7 +735,7 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - [x] **Open download folder (Ctrl+E):** `Desktop.Open(folder)`. A missing folder shows an error.
   - As built: the focused torrent's folder, else the first selected one's, else the default download folder. A missing folder shows "The folder D:\Gone doesn't exist.", and one Windows can't open "Can't open the folder ….", both in an error box; `MainWindow.OpenFolder` is the seam tests replace.
 - [x] **Context menu:** the context menu key and right-click (the `ContextMenu` event) open a popup with the Torrent menu's items, positioned at the focused row.
-  - As built: one popup menu per window, built once with the menu bar's own `AddTorrentItems`, since wxKit 0.1.1 frees a menu only when a menu bar owns it; `MenuLevels` lists it as "Context menu" for the mnemonic tests. wxKit 0.1.1 hands the `ContextMenu` event over as a plain `CommandEvent`, without the mouse position, so the popup always opens under the focused row (scrolled into view), or at the list's top left when no row has the focus. `MainWindow.ShowPopupMenu` is the seam tests replace, since the popup waits for the user. Details stays disabled, on both menus, until Task 14.
+  - As built: one popup menu per window, built once with the menu bar's own `AddTorrentItems`, since wxKit 0.1.1 frees a menu only when a menu bar owns it; `MenuLevels` lists it as "Context menu" for the mnemonic tests. wxKit 0.1.1 hands the `ContextMenu` event over as a plain `CommandEvent`, without the mouse position, so the popup always opens under the focused row (scrolled into view), or at the list's top left when no row has the focus. `MainWindow.ShowPopupMenu` is the seam tests replace, since the popup waits for the user. Details stays disabled, on both menus, until Task 14, which enables and wires it.
 - [x] tests for `TorrentActions`: all paused, a mix of paused and running, block-paused and queued torrents counting as paused, a single torrent, several, resume refused while Blocked, and the removal announcements.
 - [x] tests for `RemoveConfirmation`, building the dialog on the GUI thread without showing it:
   - The message for one torrent, for several, and for more than 10.
@@ -750,25 +750,31 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - Modify: `src/Ondine/Engine/TorrentService.cs` and `ITorrentService.cs` (add `GetDetailsAsync(id)` and `GetPeersAsync(id)` returning Ondine records)
 - Create: `src/Ondine/Engine/TorrentDetails.cs`, `src/Ondine/Engine/TrackerDetails.cs`, `src/Ondine/Engine/FileDetails.cs`, `src/Ondine/Engine/PeerDetails.cs`
 - Create: `tests/Ondine.Tests/Ui/DetailsDialogTests.cs`, `tests/Ondine.Tests/Engine/TorrentDetailsTests.cs`
+- As built: also `Engine/TrackerStatus.cs`, `Engine/PeerDirection.cs`, `Engine/DetailsMapper.cs` (MonoTorrent's view to the records), `Engine/FilePathComparer.cs`; `Ui/Formatting` (dates, tracker statuses, directions, Yes/No), `Ui/TorrentActions` (the two messages), `Ui/MainWindow.cs`; tests `Ui/MainWindowDetailsTests.cs`, `FakeTorrentService` (details and peers, `PeerReads`), `WindowMessages.ClickButton`/`PressKey`, `TestTorrents.CreateWithAsync` (a comment); the catalogs regenerated.
 
 #### Steps
-- [ ] Add `TorrentDetails` to `Engine/`:
+- [x] Add `TorrentDetails` to `Engine/`:
   - General: folder, size, added date, info hash, comment, and tracker status per tracker.
   - Files: path, size, progress. The path is the full path inside the torrent (`Season 1/Extras/Interview.mkv`), so files in nested folders keep their place; the list is sorted by path, so each folder's files sit together. A folder tree may come later.
   - Peers: address, client, direction, progress, down and up rate, seed or not.
-- [ ] Write `DetailsDialog`, a `Dialog` with a `Notebook` and three tabs:
+  - As built: `GetDetailsAsync` gives null and `GetPeersAsync` an empty list for an Id that isn't there. The size is the wanted files' size, as in the list; skipped files are marked (`IsSkipped`). Paths keep MonoTorrent's separator, a backslash on Windows, and sort one folder name at a time in the current culture, ignoring case. Trackers come tier by tier with Ondine's own `TrackerStatus` (Not contacted yet, Connecting, Working, Offline, Invalid response) and the tracker's failure or warning message. Peers are sorted by address ("203.0.113.5:51413", "[2001:db8::1]:6881", a web seed's URL), so a reload keeps their order; the client is MonoTorrent's `ClientApp` name, or the peer ID's short form when MonoTorrent doesn't know it.
+- [x] Write `DetailsDialog`, a `Dialog` with a `Notebook` and three tabs:
   - **General:** read-only text fields, each with a label.
   - **Files:** a `ListView`.
   - **Peers:** a `ListView` that does **not** refresh by itself. F5 and a "&Refresh" button reload it and announce "Refreshed, 12 peers".
   - A Close button, which Escape also triggers.
-- [ ] Open it from the list's `ItemActivated` or Torrent → Details…; the title is the torrent's name.
-- [ ] tests for `TorrentDetails` mapping, with no peers and no trackers.
-- [ ] GUI tests, with a fake `ITorrentService`:
+  - As built: General has Name, Folder, Size, Added, Info hash, Comment (on one line) and Trackers (a multi-line field, one tracker per line, "udp://…/announce: Working", or "No trackers"); mnemonics N, D, S, A, H, C, T, F, P, R, with Close stock-labelled (no mnemonic on Windows). Files has File, Size and Progress ("Skipped" for a skipped file); Peers has Address, Client, Direction, Progress, Download speed, Upload speed and Seed. Each column fits its heading and its cells; a column made with "fit the heading" while it's the last fills the whole list, so the widths are set once every column is there. F5 is taken through the dialog's `CharHook` only on the Peers tab, so Escape still reaches wxWidgets; a reload changes only the cells that differ and keeps the focus and the selection on the same peers by address. `AffirmativeId` and `EscapeId` are Close. English and Hebrew screenshots and a layout check (inside the page, no overlaps, no clipped label) were looked at through a scratch test (not committed).
+- [x] Open it from the list's `ItemActivated` or Torrent → Details…; the title is the torrent's name.
+  - As built: Details is enabled on the Torrent menu and the context menu. It shows the focused torrent, else the first selected; with neither it announces "No torrent is selected.", for one removed meanwhile "Ubuntu is no longer in the list.", and details that can't be read show "Can't show the details of Ubuntu." in an error box. Enter again while the details are read opens one dialog. wxWidgets raises `ItemActivated` for Space as well as Enter on a selected row.
+- [x] tests for `TorrentDetails` mapping, with no peers and no trackers.
+  - As built: also a skipped file, a complete torrent, a magnet link without details, a tracker, an unknown Id, a seeder and a leecher on loopback seeing each other (one upload-limited so they stay connected), and the pure mappings (paths, addresses, clients, tracker states and messages, progress).
+- [x] GUI tests, with a fake `ITorrentService`:
   - The three tab names.
   - The two lists have names ("Files", "Peers").
   - Every General field has a label.
   - F5 on the Peers tab reloads the list and announces "Refreshed, 12 peers".
   - Escape closes.
+  - As built: F5 is checked through `DetailsDialog.HandleKey`, since wxWidgets makes `CharHook` from its keyboard hook, which only real input reaches; the Refresh button through a real `BN_CLICKED`; Escape through `EscapeId`, `AffirmativeId` and the Close button, without showing the dialog modally. Also the title, read-only fields, the trackers, a magnet link, column widths, unique mnemonics, focus kept over a reload, a failed reload, and in `MainWindowDetailsTests` the menu command, Enter on a row (a real `WM_KEYDOWN`), several selected, nothing selected, a torrent gone and an error. JAWS reading of the dialog (skipped: not automatable).
 
 ### Task 15: Tray icon, notifications and announcement routing
 

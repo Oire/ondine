@@ -62,40 +62,40 @@ msgstr ""
 msgid "Can't write the files: {0}"
 msgstr ""
 
-#: Engine/TorrentService.cs:197
+#: Engine/TorrentService.cs:217
 msgid "This isn't a valid magnet link."
 msgstr ""
 
-#: Engine/TorrentService.cs:806
-#: Engine/TorrentService.cs:825
+#: Engine/TorrentService.cs:826
+#: Engine/TorrentService.cs:845
 #, csharp-format
 msgid "Can't add {0}: {1}"
 msgstr ""
 
-#: Engine/TorrentService.cs:1381
+#: Engine/TorrentService.cs:1401
 msgid "No download folder was given."
 msgstr ""
 
-#: Engine/TorrentService.cs:1390
+#: Engine/TorrentService.cs:1410
 #, csharp-format
 msgid "Can't use the folder {0}."
 msgstr ""
 
-#: Engine/TorrentService.cs:1397
+#: Engine/TorrentService.cs:1417
 msgid "No torrent file was given."
 msgstr ""
 
-#: Engine/TorrentService.cs:1406
+#: Engine/TorrentService.cs:1426
 #, csharp-format
 msgid "The file {0} wasn't found."
 msgstr ""
 
-#: Engine/TorrentService.cs:1409
+#: Engine/TorrentService.cs:1429
 #, csharp-format
 msgid "Can't read the file {0}."
 msgstr ""
 
-#: Engine/TorrentService.cs:1412
+#: Engine/TorrentService.cs:1432
 #, csharp-format
 msgid "{0} isn't a valid torrent file."
 msgstr ""
@@ -187,7 +187,7 @@ msgid "This torrent couldn't be added."
 msgstr ""
 
 #: Ui/AddMessages.cs:70
-#: Ui/TorrentActions.cs:135
+#: Ui/TorrentActions.cs:146
 msgid "a torrent"
 msgstr ""
 
@@ -208,11 +208,13 @@ msgid "Files to download"
 msgstr ""
 
 #: Ui/AddTorrentDialog.cs:54
+#: Ui/DetailsDialog.cs:76
 msgid "File"
 msgstr ""
 
 #: Ui/AddTorrentDialog.cs:55
 #: Ui/Columns.cs:30
+#: Ui/DetailsDialog.cs:76
 msgid "Size"
 msgstr ""
 
@@ -247,14 +249,18 @@ msgid "Status"
 msgstr ""
 
 #: Ui/Columns.cs:29
+#: Ui/DetailsDialog.cs:76
+#: Ui/DetailsDialog.cs:100
 msgid "Progress"
 msgstr ""
 
 #: Ui/Columns.cs:31
+#: Ui/DetailsDialog.cs:100
 msgid "Download speed"
 msgstr ""
 
 #: Ui/Columns.cs:32
+#: Ui/DetailsDialog.cs:100
 msgid "Upload speed"
 msgstr ""
 
@@ -263,6 +269,8 @@ msgid "Seeds"
 msgstr ""
 
 #: Ui/Columns.cs:34
+#: Ui/DetailsDialog.cs:98
+#: Ui/DetailsDialog.cs:108
 msgid "Peers"
 msgstr ""
 
@@ -315,10 +323,13 @@ msgid "Rat&io"
 msgstr ""
 
 #: Ui/Columns.cs:61
+#: Ui/DetailsDialog.cs:175
 msgid "Name not known yet"
 msgstr ""
 
 #: Ui/Columns.cs:66
+#: Ui/DetailsDialog.cs:59
+#: Ui/DetailsDialog.cs:237
 #: Ui/Formatting.cs:50
 msgid "Unknown"
 msgstr ""
@@ -373,6 +384,90 @@ msgstr ""
 #: Ui/ColumnsDialog.cs:175
 #, csharp-format
 msgid "{0} moved to position {1}"
+msgstr ""
+
+#: Ui/DetailsDialog.cs:55
+msgid "&Name:"
+msgstr ""
+
+#: Ui/DetailsDialog.cs:56
+msgid "Fol&der:"
+msgstr ""
+
+#: Ui/DetailsDialog.cs:57
+msgid "&Size:"
+msgstr ""
+
+#: Ui/DetailsDialog.cs:60
+msgid "&Added:"
+msgstr ""
+
+#: Ui/DetailsDialog.cs:61
+msgid "Info &hash:"
+msgstr ""
+
+#: Ui/DetailsDialog.cs:62
+msgid "&Comment:"
+msgstr ""
+
+#: Ui/DetailsDialog.cs:63
+msgid "&Trackers:"
+msgstr ""
+
+#: Ui/DetailsDialog.cs:67
+msgid "General"
+msgstr ""
+
+#: Ui/DetailsDialog.cs:71
+msgid "&Files:"
+msgstr ""
+
+#: Ui/DetailsDialog.cs:75
+#: Ui/DetailsDialog.cs:92
+msgid "Files"
+msgstr ""
+
+#: Ui/DetailsDialog.cs:96
+msgid "&Peers:"
+msgstr ""
+
+#: Ui/DetailsDialog.cs:100
+msgid "Address"
+msgstr ""
+
+#: Ui/DetailsDialog.cs:100
+msgid "Client"
+msgstr ""
+
+#: Ui/DetailsDialog.cs:100
+msgid "Direction"
+msgstr ""
+
+#: Ui/DetailsDialog.cs:100
+msgid "Seed"
+msgstr ""
+
+#: Ui/DetailsDialog.cs:103
+msgid "&Refresh"
+msgstr ""
+
+#: Ui/DetailsDialog.cs:206
+msgid "Can't reload the peers."
+msgstr ""
+
+#: Ui/DetailsDialog.cs:219
+#, csharp-format
+msgid "Refreshed, {0} peer"
+msgid_plural "Refreshed, {0} peers"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/DetailsDialog.cs:231
+msgid "Skipped"
+msgstr ""
+
+#: Ui/DetailsDialog.cs:247
+msgid "No trackers"
 msgstr ""
 
 #: Ui/Formatting.cs:31
@@ -442,194 +537,242 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#. TRANSLATORS: Two parts of a time left, the larger first: "2 hours 5 minutes".
+#: Ui/Formatting.cs:119
+msgid "Connecting"
+msgstr ""
+
+#: Ui/Formatting.cs:120
+msgid "Working"
+msgstr ""
+
 #: Ui/Formatting.cs:121
+msgid "Offline"
+msgstr ""
+
+#: Ui/Formatting.cs:122
+msgid "Invalid response"
+msgstr ""
+
+#: Ui/Formatting.cs:123
+msgid "Not contacted yet"
+msgstr ""
+
+#. TRANSLATORS: A tracker's address, its status, then the message the tracker itself sent.
+#: Ui/Formatting.cs:134
+#, csharp-format
+msgid "{0}: {1} ({2})"
+msgstr ""
+
+#. TRANSLATORS: A tracker's address, then its status.
+#: Ui/Formatting.cs:136
+#, csharp-format
+msgid "{0}: {1}"
+msgstr ""
+
+#: Ui/Formatting.cs:141
+msgid "Incoming"
+msgstr ""
+
+#: Ui/Formatting.cs:141
+msgid "Outgoing"
+msgstr ""
+
+#: Ui/Formatting.cs:144
+msgid "Yes"
+msgstr ""
+
+#: Ui/Formatting.cs:144
+msgid "No"
+msgstr ""
+
+#. TRANSLATORS: Two parts of a time left, the larger first: "2 hours 5 minutes".
+#: Ui/Formatting.cs:154
 #, csharp-format
 msgid "{0} {1}"
 msgstr ""
 
-#: Ui/Formatting.cs:123
+#: Ui/Formatting.cs:156
 #, csharp-format
 msgid "{0} day"
 msgid_plural "{0} days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: Ui/Formatting.cs:125
+#: Ui/Formatting.cs:158
 #, csharp-format
 msgid "{0} hour"
 msgid_plural "{0} hours"
 msgstr[0] ""
 msgstr[1] ""
 
-#: Ui/Formatting.cs:127
+#: Ui/Formatting.cs:160
 #, csharp-format
 msgid "{0} minute"
 msgid_plural "{0} minutes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: Ui/Formatting.cs:129
+#: Ui/Formatting.cs:162
 #, csharp-format
 msgid "{0} second"
 msgid_plural "{0} seconds"
 msgstr[0] ""
 msgstr[1] ""
 
-#: Ui/MainWindow.cs:375
+#: Ui/MainWindow.cs:425
 msgid "Torrent files"
 msgstr ""
 
-#: Ui/MainWindow.cs:399
+#: Ui/MainWindow.cs:449
 msgid "The clipboard has no magnet link or torrent file."
 msgstr ""
 
-#: Ui/MainWindow.cs:411
+#: Ui/MainWindow.cs:461
 msgid "Open torrent files"
 msgstr ""
 
-#: Ui/MainWindow.cs:455
+#: Ui/MainWindow.cs:505
 #, csharp-format
 msgid "Showing {0}, {1} torrent"
 msgid_plural "Showing {0}, {1} torrents"
 msgstr[0] ""
 msgstr[1] ""
 
-#: Ui/MainWindow.cs:467
+#: Ui/MainWindow.cs:517
 msgid "Sorted in the order added"
 msgstr ""
 
-#: Ui/MainWindow.cs:468
+#: Ui/MainWindow.cs:518
 msgid "Sorted in the order added, newest first"
 msgstr ""
 
-#: Ui/MainWindow.cs:469
+#: Ui/MainWindow.cs:519
 #, csharp-format
 msgid "Sorted by {0}, ascending"
 msgstr ""
 
-#: Ui/MainWindow.cs:470
+#: Ui/MainWindow.cs:520
 #, csharp-format
 msgid "Sorted by {0}, descending"
 msgstr ""
 
-#: Ui/MainWindow.cs:645
+#: Ui/MainWindow.cs:695
 msgid "Torrents"
 msgstr ""
 
-#: Ui/MainWindow.cs:646
+#: Ui/MainWindow.cs:696
 #, csharp-format
 msgid "Torrents: {0}"
 msgstr ""
 
 #. TRANSLATORS: In menus, keep the tab and the shortcut after it, which the menu shows and the keyboard
 #. uses. The mnemonics (the letters after &) on each menu must differ from each other.
-#: Ui/MainWindow.cs:752
+#: Ui/MainWindow.cs:802
 msgid "&Open torrent file...\tCtrl+O"
 msgstr ""
 
-#: Ui/MainWindow.cs:754
+#: Ui/MainWindow.cs:804
 msgid "&Settings...\tCtrl+,"
 msgstr ""
 
-#: Ui/MainWindow.cs:756
+#: Ui/MainWindow.cs:806
 msgid "E&xit\tCtrl+Q"
 msgstr ""
 
-#: Ui/MainWindow.cs:757
+#: Ui/MainWindow.cs:807
 msgid "&File"
 msgstr ""
 
-#: Ui/MainWindow.cs:761
+#: Ui/MainWindow.cs:811
 msgid "&Torrent"
 msgstr ""
 
-#: Ui/MainWindow.cs:763
-#: Ui/MainWindow.cs:831
+#: Ui/MainWindow.cs:813
+#: Ui/MainWindow.cs:881
 msgid "&View"
 msgstr ""
 
-#: Ui/MainWindow.cs:768
+#: Ui/MainWindow.cs:818
 msgid "User &manual\tF1"
 msgstr ""
 
-#: Ui/MainWindow.cs:769
+#: Ui/MainWindow.cs:819
 msgid "Check for &updates..."
 msgstr ""
 
-#: Ui/MainWindow.cs:771
+#: Ui/MainWindow.cs:821
 msgid "&About Ondine\tShift+F1"
 msgstr ""
 
-#: Ui/MainWindow.cs:772
+#: Ui/MainWindow.cs:822
 msgid "&Help"
 msgstr ""
 
-#: Ui/MainWindow.cs:786
+#: Ui/MainWindow.cs:836
 msgid "&All"
 msgstr ""
 
-#: Ui/MainWindow.cs:787
+#: Ui/MainWindow.cs:837
 msgid "&Downloading"
 msgstr ""
 
-#: Ui/MainWindow.cs:788
+#: Ui/MainWindow.cs:838
 msgid "&Seeding"
 msgstr ""
 
-#: Ui/MainWindow.cs:789
+#: Ui/MainWindow.cs:839
 msgid "&Paused"
 msgstr ""
 
-#: Ui/MainWindow.cs:790
+#: Ui/MainWindow.cs:840
 msgid "With &errors"
 msgstr ""
 
-#: Ui/MainWindow.cs:796
+#: Ui/MainWindow.cs:846
 msgid "&Show"
 msgstr ""
 
-#: Ui/MainWindow.cs:801
+#: Ui/MainWindow.cs:851
 msgid "Added &order"
 msgstr ""
 
-#: Ui/MainWindow.cs:809
+#: Ui/MainWindow.cs:859
 msgid "&Ascending"
 msgstr ""
 
-#: Ui/MainWindow.cs:811
+#: Ui/MainWindow.cs:861
 msgid "Des&cending"
 msgstr ""
 
-#: Ui/MainWindow.cs:813
+#: Ui/MainWindow.cs:863
 msgid "Sort &by"
 msgstr ""
 
-#: Ui/MainWindow.cs:816
+#: Ui/MainWindow.cs:866
 msgid "&Columns..."
 msgstr ""
 
-#: Ui/MainWindow.cs:852
+#: Ui/MainWindow.cs:902
 msgid "&Pause or resume\tCtrl+P"
 msgstr ""
 
-#: Ui/MainWindow.cs:853
+#: Ui/MainWindow.cs:903
 msgid "&Remove...\tDelete"
 msgstr ""
 
-#: Ui/MainWindow.cs:854
+#: Ui/MainWindow.cs:904
 msgid "&Details..."
 msgstr ""
 
-#: Ui/MainWindow.cs:855
+#: Ui/MainWindow.cs:905
 msgid "Open download &folder\tCtrl+E"
 msgstr ""
 
-#: Ui/MainWindow.cs:857
+#: Ui/MainWindow.cs:907
 msgid "P&ause all"
 msgstr ""
 
-#: Ui/MainWindow.cs:858
+#: Ui/MainWindow.cs:908
 msgid "Resu&me all"
 msgstr ""
 
@@ -820,10 +963,24 @@ msgstr[1] ""
 
 #: Ui/TorrentActions.cs:127
 #, csharp-format
+msgid "Can't show the details of {0}."
+msgstr ""
+
+#: Ui/TorrentActions.cs:133
+msgid "That torrent is no longer in the list."
+msgstr ""
+
+#: Ui/TorrentActions.cs:134
+#, csharp-format
+msgid "{0} is no longer in the list."
+msgstr ""
+
+#: Ui/TorrentActions.cs:138
+#, csharp-format
 msgid "The folder {0} doesn't exist."
 msgstr ""
 
-#: Ui/TorrentActions.cs:130
+#: Ui/TorrentActions.cs:141
 #, csharp-format
 msgid "Can't open the folder {0}."
 msgstr ""
