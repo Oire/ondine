@@ -172,4 +172,17 @@ public sealed class InputParserTests {
     public void WithFullPaths_MakesRelativePathsFull_AndLeavesSwitchesAndLinksAlone() =>
         InputParser.WithFullPaths(["--minimized", V1Link, "one.torrent", @"D:\two.torrent", ""], BaseFolder)
             .Should().Equal("--minimized", V1Link, @"C:\Users\Test\Downloads\one.torrent", @"D:\two.torrent", "");
+
+    [Theory]
+    [InlineData(V1Link, "Example")]
+    [InlineData("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Ubuntu+24.04%20LTS", "Ubuntu 24.04 LTS")]
+    [InlineData("MAGNET:?DN=Upper&xt=urn:btih:0123456789abcdef0123456789abcdef01234567", "Upper")]
+    public void MagnetName_IsTheDnParameter_Unescaped(string link, string name) =>
+        InputParser.MagnetName(link).Should().Be(name);
+
+    [Theory]
+    [InlineData("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567")]
+    [InlineData("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=")]
+    [InlineData("https://example.com/?dn=Example")]
+    public void MagnetName_IsNull_WithoutAName(string link) => InputParser.MagnetName(link).Should().BeNull();
 }

@@ -117,13 +117,18 @@ internal static class Program {
             // Nothing starts until the kill switch's first check says the engine may run.
             var restore = RestoreTorrentsAsync(torrents, SettingsMapper.ToRunLimits(settings.Connection));
             var startup = StartTorrentsAsync(restore, metered, killSwitch);
-            var host = new MainWindowHost(() => new MainWindow(torrents, killSwitch, metered, settingsService));
+            // One for every main window, so a rebuilt one doesn't add what Ondine was started with again.
+            var adds = new AddFlow(torrents, instance.InitialInput);
+            var host = new MainWindowHost(() => new MainWindow(torrents, killSwitch, metered, settingsService, adds));
             int exitCode;
 
             try {
                 exitCode = Application.Run(() => {
                     var mainWindow = host.Create();
                     instance.ActivationRequested += (_, _) => host.Current?.BringToFront();
+
+                    // Torrents opened from another program, which handed them to a copy of Ondine started for it.
+                    instance.ArgumentsReceived += (_, e) => Application.Post(() => _ = host.Current?.AddAsync(e.Input));
                     _ = SortWhenRestoredAsync(restore, host);
 
                     // Started by the Run entry: minimized before it's shown, so it doesn't flash up first.
@@ -135,6 +140,7 @@ internal static class Program {
 
                     // Copies started before this point have waited; their arguments arrive now.
                     instance.Listen();
+                    _ = AddInitialRequestsWhenStartedAsync(startup, host);
                 });
             } finally {
                 // Saves the list with this session's totals, so ratio and seeding time survive the restart.
@@ -173,6 +179,18 @@ internal static class Program {
     private static async Task SortWhenRestoredAsync(Task restore, MainWindowHost host) {
         await restore.ConfigureAwait(true);
         host.Current?.SortAsSaved();
+    }
+
+    /// <summary>
+    /// Adds what Ondine was started with, once the window is shown and the kill switch has made its first check, so
+    /// with the kill switch on and the VPN down they wait as Blocked by VPN. Started on the GUI thread, so it goes
+    /// on there; after the event loop, nothing runs.
+    /// </summary>
+    private static async Task AddInitialRequestsWhenStartedAsync(Task startup, MainWindowHost host) {
+        await startup.ConfigureAwait(true);
+        if (host.Current is { } window) {
+            await window.AddInitialRequestsAsync().ConfigureAwait(true);
+        }
     }
 
     /// <summary>

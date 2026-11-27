@@ -24,9 +24,9 @@ plan and shares no code.
 
 ## Done when
 
-- [ ] Pressing Ctrl+V in the main window with a magnet link, or with `.torrent` files copied in Explorer, adds them; they download into the default folder and then seed, and the focus lands on the new row
+- [x] Pressing Ctrl+V in the main window with a magnet link, or with `.torrent` files copied in Explorer, adds them; they download into the default folder and then seed, and the focus lands on the new row
 - [ ] With the kill switch off (the default), torrents start downloading as soon as they are added, with no VPN configured
-- [ ] Ctrl+O, dragging files onto the window, and opening a `.torrent` file or magnet link from outside (forwarded to the already running copy) all add torrents the same way
+- [x] Ctrl+O, dragging files onto the window, and opening a `.torrent` file or magnet link from outside (forwarded to the already running copy) all add torrents the same way
 - [ ] The main list shows Name, Status, Progress, Size, Download speed, Upload speed, Seeds, Peers, Time left and Ratio, updates every second without moving the focus or re-sorting under the user, and JAWS reads the focused row
 - [ ] Pause/resume (Ctrl+P), remove with or without files (Delete), Details (Enter on a row), and opening the download folder (Ctrl+E) work from the keyboard and from menus, and the user's own actions are announced through `LiveRegion`
 - [x] With the kill switch on, every socket (listener, outgoing peers, DHT, HTTP and UDP trackers, web seeds) is bound to the chosen adapter's address. Tests prove it two ways: loopback test servers record the source address of every TCP, HTTP and UDP connection the engine's connectors make, and a socket bound to 127.0.0.1 can't reach one of the machine's own non-loopback addresses, while an unbound socket can
@@ -684,27 +684,32 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - Create: `src/Ondine/Ui/AddTorrentDialog.cs`, `src/Ondine/Ui/AddFlow.cs`
 - Modify: `src/Ondine/Ui/MainWindow.cs`, `src/Ondine/Program.cs`
 - Create: `tests/Ondine.Tests/Ui/AddFlowTests.cs`, `tests/Ondine.Tests/Ui/AddTorrentDialogTests.cs`
+- As built: also `Ui/AddSummary.cs` (the one result), `Ui/AddPrompt.cs` and `Ui/AddChoice.cs` (what the dialog asks and answers), `Ui/AddMessages.cs` (the announcement and the refusal message), `InputParser.MagnetName` (a magnet's `dn`, for the dialog's title); tests `Ui/MainWindowAddTests.cs`, `Ui/AddCall.cs`, and `FakeTorrentService` records adds; the catalogs regenerated.
 
 #### Steps
-- [ ] Write `AddFlow`, which turns `AddRequest`s into `TorrentService` calls and one result: how many were added, which were already in the list, which were invalid and why, and the Id to focus.
-- [ ] Wire the four ways in to `AddFlow`:
+- [x] Write `AddFlow`, which turns `AddRequest`s into `TorrentService` calls and one result: how many were added, which were already in the list, which were invalid and why, and the Id to focus.
+  - As built: `AddFlow.AddAsync(ParsedInput, folder, prompt)` adds one torrent at a time and returns an `AddSummary` (added, already present, refused with their `AddResult`s, the ignored count, the ones skipped with Cancel). The focus goes to the first added torrent, else to the first that was already in the list. A service call that throws refuses only that torrent ("Can't add <file>."), and is logged. The prompt is a `Func<AddPrompt, AddChoice?>`, so `AddFlow` stays free of wxKit windows; a torrent file is read with `ReadTorrentFileAsync` before its dialog, and one that can't be read is refused without a dialog. Awaits resume on the GUI thread, where the dialogs are shown.
+- [x] Wire the four ways in to `AddFlow`:
   - **Ctrl+V:** `Clipboard.HasFiles`/`GetFiles` first, then `HasText`/`GetText`, through `InputParser`.
   - **Ctrl+O:** a `FileDialog` with `Open | FileMustExist | Multiple` and a `*.torrent` filter.
   - **Dropping:** `DragAcceptFiles(true)` and the `DropFiles` event.
   - **Other programs:** `SingleInstanceService.ArgumentsReceived` (through `Application.Post`), and `ActivationRequested` raising the window.
   - **Ondine's own start:** `SingleInstanceService.InitialRequests`, added once the window is shown and the kill switch has made its first check (so with the switch on and the VPN down they wait as Blocked by VPN).
-- [ ] After adding:
+  - As built: Ctrl+V is the frame's `CharHook` (every other key is skipped on), reading the clipboard through `MainWindow.ClipboardInput`, which tests replace so the real clipboard is left alone; with nothing to add it announces "The clipboard has no magnet link or torrent file." File, then Open torrent file is enabled. The frame, its panel and the list all accept dropped files, since Windows hands a drop to the nearest window that accepts them. `Program` makes one `AddFlow` with `InitialInput` and passes it to every `MainWindow` the host builds, so a rebuilt window can't add the start-up torrents again; they're added after the start-up task (restore, metered check, the kill switch's first check) ends. Forwarded arguments are posted to `host.Current.AddAsync`.
+- [x] After adding:
   - Focus and select the first added torrent.
   - Announce through `LiveRegion` (medium priority) with `_n`: "Added 3 torrents", "Already in the list: <name>", "2 items were not torrents and were skipped".
   - For invalid input, show a `MessageDialog` with the reason, and still add the valid ones.
   - For a torrent refused for lack of space, the same dialog says "Not enough disk space for <name>: needs 18 GB, 7 GB free on D:".
-- [ ] Write `AddTorrentDialog`, shown only when "Ask where to save and which files" is on:
+  - As built: one torrent added is announced by name ("Added Ubuntu 24.04"), several with `_n` ("Added 3 torrents"); several already in the list, "3 torrents were already in the list"; the sentences are joined with ". ". The refusal message (one reason, or "2 torrents couldn't be added:" and one reason per line, with an error icon) is shown before the announcement, which the dialog would otherwise cut off. A new torrent the Show filter hides switches the list to All, quietly, so the focus can land on it.
+- [x] Write `AddTorrentDialog`, shown only when "Ask where to save and which files" is on:
   - **When several are added at once:** one dialog per torrent, in turn. Its title names the torrent and its position ("Add torrent 2 of 3"), and Cancel skips only that torrent.
   - **Fields:** a save folder (a text field with a Browse… button), and, for `.torrent` files, a checkable `ListView` of the files with sizes, from `ReadTorrentFileAsync`. The unchecked ones are passed as `skippedFiles`.
   - **Magnet links** show only the folder, because their file list isn't known until the metadata arrives.
   - OK and Cancel; Escape cancels.
-- [ ] tests for `AddFlow`, with a fake `ITorrentService`: all added, a mixture with duplicates and invalid items, nothing usable, a torrent refused for space, the focus target, skipped files reaching `AddTorrentFileAsync`, and the initial requests added once.
-- [ ] GUI tests for `AddTorrentDialog`: every field has a label and an accessible name, the title shows the position, and Escape maps to Cancel.
+  - As built: the title is "Add torrent: <name>", or "Add torrent 2 of 3: <name>" when several are added; a magnet is named by its `dn`, else "Magnet link". The file list has File and Size columns, every file checked, sized from its rows (up to ten). OK with no folder, or with no file checked, stays open and announces what's missing ("Choose a folder to save in.", "Choose at least one file to download."). Browse opens a `DirDialog` at the folder in the field. English and Hebrew screenshots were looked at through a scratch test (not committed).
+- [x] tests for `AddFlow`, with a fake `ITorrentService`: all added, a mixture with duplicates and invalid items, nothing usable, a torrent refused for space, the focus target, skipped files reaching `AddTorrentFileAsync`, and the initial requests added once.
+- [x] GUI tests for `AddTorrentDialog`: every field has a label and an accessible name, the title shows the position, and Escape maps to Cancel.
 
 ### Task 13: Pause, resume, remove, open the folder, and the context menu
 

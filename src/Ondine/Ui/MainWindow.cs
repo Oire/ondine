@@ -28,6 +28,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     private readonly IKillSwitchState _killSwitch;
     private readonly IMeteredState _metered;
     private readonly SettingsService _settings;
+    private readonly AddFlow _adds;
     private readonly Panel _panel;
     private readonly StaticText _listLabel;
     private readonly Dictionary<ListFilter, MenuItem> _filterItems = [];
@@ -39,12 +40,21 @@ internal sealed class MainWindow: Frame, IDisposable {
     private string[] _statusFields = [];
     private bool _released;
 
+    /// <param name="torrents">The torrent service.</param>
+    /// <param name="killSwitch">The kill switch's state, for the status bar.</param>
+    /// <param name="metered">Whether the network is metered, for the status bar.</param>
+    /// <param name="settings">The settings, for the view and the download folder.</param>
+    /// <param name="adds">
+    /// Adds torrents; one is shared by every main window, so a rebuilt one doesn't add what Ondine was started
+    /// with again. Null makes one of the window's own.
+    /// </param>
     public MainWindow(ITorrentService torrents, IKillSwitchState killSwitch, IMeteredState metered,
-        SettingsService settings) : base(null, App.Name) {
+        SettingsService settings, AddFlow? adds = null) : base(null, App.Name) {
         _torrents = torrents ?? throw new ArgumentNullException(nameof(torrents));
         _killSwitch = killSwitch ?? throw new ArgumentNullException(nameof(killSwitch));
         _metered = metered ?? throw new ArgumentNullException(nameof(metered));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        _adds = adds ?? new AddFlow(torrents);
         var view = settings.Current.View;
 
         // A panel gives the frame its standard background and keyboard navigation.
@@ -76,6 +86,22 @@ internal sealed class MainWindow: Frame, IDisposable {
             Release();
             e.Skip();
         };
+
+        // Ctrl+V has no menu item, as in SIC!: the window takes it as a key, wherever the focus is.
+        CharHook += async (_, e) => {
+            if (!IsPasteKey(e.KeyCode, e.Modifiers)) {
+                e.Skip();
+                return;
+            }
+
+            await PasteFromClipboardAsync().ConfigureAwait(true);
+        };
+
+        // Files dropped anywhere on the window; Windows hands a drop to the nearest window that accepts files.
+        foreach (var target in new Window[] { this, _panel, TorrentList }) {
+            target.DragAcceptFiles(true);
+            target.DropFiles += async (_, e) => await AddDroppedFilesAsync(e.Files).ConfigureAwait(true);
+        }
 
         _torrents.TorrentAdded += OnTorrentEvent;
         _torrents.TorrentFinished += OnTorrentEvent;
@@ -151,13 +177,87 @@ internal sealed class MainWindow: Frame, IDisposable {
         }
     }
 
+    /// <summary>Reads what the clipboard holds to add; tests replace it, so they leave the real clipboard alone.</summary>
+    internal Func<ParsedInput> ClipboardInput { get; set; } = ReadClipboard;
+
+    /// <summary>The Open dialog's filter: torrent files only.</summary>
+    internal static string TorrentFileWildcard => _("Torrent files") + " (*.torrent)|*.torrent";
+
+    /// <summary>
+    /// The torrents on the clipboard: <c>.torrent</c> files copied in Explorer first, then magnet links in its
+    /// text.
+    /// </summary>
+    internal static ParsedInput ReadClipboard() {
+        if (Clipboard.HasFiles && Clipboard.GetFiles() is { Length: > 0 } files) {
+            return InputParser.ParsePaths(files);
+        }
+
+        return Clipboard.HasText ? InputParser.ParseText(Clipboard.GetText()) : ParsedInput.Empty;
+    }
+
+    /// <summary>Whether a key is the paste key, Ctrl+V.</summary>
+    internal static bool IsPasteKey(KeyCode key, KeyModifiers modifiers) =>
+        key == (KeyCode)'V' && modifiers == KeyModifiers.Control;
+
+    /// <summary>
+    /// Ctrl+V: adds the <c>.torrent</c> files or the magnet links on the clipboard. With neither, says so.
+    /// </summary>
+    internal async Task PasteFromClipboardAsync() {
+        var input = ClipboardInput();
+        if (input.Requests.Count == 0) {
+            Announcer.Announce(_("The clipboard has no magnet link or torrent file."), AnnouncementPriority.Medium);
+            return;
+        }
+
+        await AddAsync(input).ConfigureAwait(true);
+    }
+
+    /// <summary>File, then Open torrent file: picks one or more <c>.torrent</c> files and adds them.</summary>
+    internal async Task OpenTorrentFilesAsync() {
+        string[] paths;
+        using (var dialog = new FileDialog(
+            this,
+            _("Open torrent files"),
+            wildcard: TorrentFileWildcard,
+            style: FileDialogStyle.Open | FileDialogStyle.FileMustExist | FileDialogStyle.Multiple
+        )) {
+            if (ShowModalDialog(dialog) != StandardId.Ok) {
+                return;
+            }
+
+            paths = dialog.Paths;
+        }
+
+        await AddAsync(InputParser.ParsePaths(paths)).ConfigureAwait(true);
+    }
+
+    /// <summary>Adds the <c>.torrent</c> files among those dropped on the window.</summary>
+    internal Task AddDroppedFilesAsync(IEnumerable<string> paths) => AddAsync(InputParser.ParsePaths(paths));
+
+    /// <summary>
+    /// Adds <paramref name="input"/> to the download folder, asking first about each torrent when "Ask where to
+    /// save and which files" is on, then focuses the first new torrent and says what came of it.
+    /// </summary>
+    internal async Task AddAsync(ParsedInput input) {
+        ArgumentNullException.ThrowIfNull(input);
+        var summary = await _adds.AddAsync(input, _settings.Current.General.DownloadFolder, Prompt())
+            .ConfigureAwait(true);
+        Report(summary);
+    }
+
+    /// <summary>
+    /// Adds what Ondine was started with, once the window is shown and the kill switch has made its first check;
+    /// a rebuilt window adds nothing.
+    /// </summary>
+    internal async Task AddInitialRequestsAsync() {
+        var summary = await _adds.AddInitialAsync(_settings.Current.General.DownloadFolder, Prompt())
+            .ConfigureAwait(true);
+        Report(summary);
+    }
+
     /// <summary>Shows only the torrents <paramref name="filter"/> lets through, saves it and announces it.</summary>
     internal void SetFilter(ListFilter filter) {
-        TorrentList.SetFilter(filter);
-        _filterItems[filter].Checked = true;
-        SaveView(view => view with { Filter = filter });
-        UpdateListName();
-        UpdateStatusBar();
+        ShowFilter(filter);
 
         var shown = TorrentList.Model.Rows.Count;
         Announcer.Announce(
@@ -229,6 +329,54 @@ internal sealed class MainWindow: Frame, IDisposable {
             WebSite = about.WebSite,
         };
         AboutBox.Show(info, this);
+    }
+
+    /// <summary>Shows only the torrents <paramref name="filter"/> lets through and saves it, without a word.</summary>
+    private void ShowFilter(ListFilter filter) {
+        TorrentList.SetFilter(filter);
+        _filterItems[filter].Checked = true;
+        SaveView(view => view with { Filter = filter });
+        UpdateListName();
+        UpdateStatusBar();
+    }
+
+    /// <summary>The Add torrent dialog, for each torrent in turn, when the settings ask for it; null otherwise.</summary>
+    private Func<AddPrompt, AddChoice?>? Prompt() => _settings.Current.General.AskBeforeAdding ? AskAbout : null;
+
+    private AddChoice? AskAbout(AddPrompt prompt) {
+        using var dialog = new AddTorrentDialog(this, prompt);
+        return ShowModalDialog(dialog) == StandardId.Ok ? dialog.Choice : null;
+    }
+
+    /// <summary>
+    /// After adding: focuses and selects the first new torrent (showing every torrent if the filter hides it),
+    /// shows why any couldn't be added, then announces the rest.
+    /// </summary>
+    private void Report(AddSummary summary) {
+        if (!IsAlive || summary.IsEmpty) {
+            return;
+        }
+
+        TorrentList.RefreshNow();
+        if (summary.FocusId is { } id) {
+            if (!TorrentList.Model.Rows.Any(row => row.Id == id) && TorrentList.Model.All.Any(row => row.Id == id)) {
+                ShowFilter(ListFilter.All);
+            }
+
+            TorrentList.FocusTorrent(id);
+        }
+
+        // The dialog first: an announcement made before it opens would be cut off.
+        if (AddMessages.Problems(summary) is { } problems) {
+            using var box = new MessageDialog(this, problems, App.Name,
+                MessageDialogStyle.Ok | MessageDialogStyle.IconError | MessageDialogStyle.Center);
+            ShowModalDialog(box);
+        }
+
+        var message = AddMessages.Announcement(summary);
+        if (message.Length > 0) {
+            Announcer.Announce(message, AnnouncementPriority.Medium);
+        }
     }
 
     private static string ListName(ListFilter filter) => filter == ListFilter.All
@@ -336,11 +484,11 @@ internal sealed class MainWindow: Frame, IDisposable {
 
         var file = new Menu();
         var fileItems = Level("File");
-        // Opening a file arrives with Task 12, Settings with Task 16.
+        // Settings arrives with Task 16.
         // TRANSLATORS: In menus, keep the tab and the shortcut after it, which the menu shows and the keyboard
         // uses. The mnemonics (the letters after &) on each menu must differ from each other.
         var open = _("&Open torrent file...\tCtrl+O");
-        AddItem(fileItems, file, open, action: null, enabled: false);
+        AddItem(fileItems, file, open, async () => await OpenTorrentFilesAsync().ConfigureAwait(true));
         AddItem(fileItems, file, _("&Settings...\tCtrl+,"), action: null, enabled: false);
         file.AppendSeparator();
         AddItem(fileItems, file, _("E&xit\tCtrl+Q"), () => Close());

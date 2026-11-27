@@ -20,11 +20,11 @@ internal sealed class MainWindowFixture: IDisposable {
 
     public TemporarySettings Settings => _settings;
 
-    /// <summary>A new main window over the fakes, not shown.</summary>
-    public MainWindow Create() => new(Service, KillSwitch, Metered, _settings.Service);
+    /// <summary>A new main window over the fakes, not shown, adding torrents through <paramref name="adds"/>.</summary>
+    public MainWindow Create(AddFlow? adds = null) => new(Service, KillSwitch, Metered, _settings.Service, adds);
 
-    /// <summary>A host that makes its windows over the fakes.</summary>
-    public MainWindowHost CreateHost() => new(Create);
+    /// <summary>A host that makes its windows over the fakes, all adding through <paramref name="adds"/>.</summary>
+    public MainWindowHost CreateHost(AddFlow? adds = null) => new(() => Create(adds));
 
     /// <summary>How many handlers the window side has on the fakes' events, all together.</summary>
     public int HandlerCount => Service.HandlerCount + KillSwitch.HandlerCount + Metered.HandlerCount;

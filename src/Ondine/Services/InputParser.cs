@@ -151,6 +151,29 @@ internal static class InputParser {
         return false;
     }
 
+    /// <summary>
+    /// The name a magnet link gives its torrent, from its <c>dn</c> parameter, or null when it gives none. The
+    /// torrent's real name is known only once its details arrive.
+    /// </summary>
+    public static string? MagnetName(string link) {
+        ArgumentNullException.ThrowIfNull(link);
+        if (!link.StartsWith(MagnetPrefix, StringComparison.OrdinalIgnoreCase)) {
+            return null;
+        }
+
+        foreach (var parameter in link[MagnetPrefix.Length..].Split('&')) {
+            if (!parameter.StartsWith("dn=", StringComparison.OrdinalIgnoreCase)) {
+                continue;
+            }
+
+            // A form-encoded space is a plus sign.
+            var name = Unescape(parameter[3..].Replace('+', ' ')).Trim();
+            return name.Length > 0 ? name : null;
+        }
+
+        return null;
+    }
+
     private static bool IsTorrentFile(string path) =>
         path.EndsWith(TorrentExtension, StringComparison.OrdinalIgnoreCase)
         && Path.GetFileName(path).Length > TorrentExtension.Length;

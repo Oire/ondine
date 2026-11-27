@@ -1,10 +1,12 @@
 using Oire.Ondine.Engine;
+using Oire.Ondine.Services;
 
 namespace Oire.Ondine.Tests.Ui;
 
 /// <summary>
 /// An <see cref="ITorrentService"/> for interface tests: it hands out the snapshot a test sets, and raises its
-/// events when the test says, from whatever thread the test calls from. It never touches an engine.
+/// events when the test says, from whatever thread the test calls from. It never touches an engine. Adds are
+/// recorded; unless the test says otherwise, each one is added and joins the snapshot.
 /// </summary>
 internal sealed class FakeTorrentService: ITorrentService {
     private readonly Lock _lock = new();
@@ -12,6 +14,7 @@ internal sealed class FakeTorrentService: ITorrentService {
     private EventHandler<TorrentInfo>? _added;
     private EventHandler<TorrentInfo>? _finished;
     private EventHandler<TorrentInfo>? _failed;
+    private readonly List<AddCall> _addCalls = [];
 
     public event EventHandler<TorrentInfo>? TorrentAdded {
         add { lock (_lock) { _added += value; } }
@@ -51,6 +54,24 @@ internal sealed class FakeTorrentService: ITorrentService {
         }
     }
 
+    /// <summary>Decides what an add returns; null adds the torrent, named after the link or the file.</summary>
+    public Func<AddCall, AddResult>? OnAdd { get; set; }
+
+    /// <summary>What reading a torrent file returns; null gives a valid file with two files in it.</summary>
+    public Func<string, TorrentFileInfo>? OnReadTorrentFile { get; set; }
+
+    /// <summary>Every add asked for, in order.</summary>
+    public IReadOnlyList<AddCall> AddCalls {
+        get {
+            lock (_lock) {
+                return [.. _addCalls];
+            }
+        }
+    }
+
+    /// <summary>The paths of the torrent files read, in order.</summary>
+    public List<string> FilesRead { get; } = [];
+
     public void RaiseAdded(TorrentInfo torrent) => Handler(() => _added)?.Invoke(this, torrent);
 
     public void RaiseFinished(TorrentInfo torrent) => Handler(() => _finished)?.Invoke(this, torrent);
@@ -59,12 +80,23 @@ internal sealed class FakeTorrentService: ITorrentService {
 
     public IReadOnlyList<TorrentInfo> GetSnapshot() => Snapshot;
 
-    public Task<TorrentFileInfo> ReadTorrentFileAsync(string path) => throw new NotSupportedException();
+    public Task<TorrentFileInfo> ReadTorrentFileAsync(string path) {
+        lock (_lock) {
+            FilesRead.Add(path);
+        }
 
-    public Task<AddResult> AddMagnetAsync(string uri, string folder) => throw new NotSupportedException();
+        return Task.FromResult(OnReadTorrentFile?.Invoke(path) ?? new TorrentFileInfo {
+            Name = Path.GetFileNameWithoutExtension(path),
+            InfoHash = "0123456789abcdef0123456789abcdef01234567",
+            Files = [new TorrentFileEntry(0, @"Folder\one.bin", 1024), new TorrentFileEntry(1, @"Folder\two.bin", 2048)],
+        });
+    }
+
+    public Task<AddResult> AddMagnetAsync(string uri, string folder) =>
+        Add(new AddCall(AddRequestKind.Magnet, uri, folder, null));
 
     public Task<AddResult> AddTorrentFileAsync(string path, string folder, IReadOnlySet<int>? skippedFiles = null) =>
-        throw new NotSupportedException();
+        Add(new AddCall(AddRequestKind.TorrentFile, path, folder, skippedFiles));
 
     public Task PauseAsync(string id) => Task.CompletedTask;
 
@@ -82,6 +114,25 @@ internal sealed class FakeTorrentService: ITorrentService {
     }
 
     public Task SetRunLimitsAsync(RunLimits limits) => Task.CompletedTask;
+
+    private Task<AddResult> Add(AddCall call) {
+        int number;
+        lock (_lock) {
+            _addCalls.Add(call);
+            number = _addCalls.Count;
+        }
+
+        var name = call.Kind == AddRequestKind.Magnet
+            ? InputParser.MagnetName(call.Value) ?? "Magnet"
+            : Path.GetFileNameWithoutExtension(call.Value);
+        var result = OnAdd?.Invoke(call) ?? AddResult.Added($"added-{number}", name);
+
+        if (result.Outcome == AddOutcome.Added && result.Id is { } id) {
+            Snapshot = [.. Snapshot, Torrents.Make(id, name: result.Name)];
+        }
+
+        return Task.FromResult(result);
+    }
 
     private static int Count(Delegate? handler) => handler?.GetInvocationList().Length ?? 0;
 

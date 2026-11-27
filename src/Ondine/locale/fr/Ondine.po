@@ -127,6 +127,116 @@ msgstr ""
 msgid "Licensed under the Apache License, Version 2.0."
 msgstr ""
 
+#: Ui/AddFlow.cs:117
+msgid "Magnet link"
+msgstr ""
+
+#: Ui/AddFlow.cs:135
+msgid "the magnet link"
+msgstr ""
+
+#: Ui/AddFlow.cs:136
+#, csharp-format
+msgid "Can't add {0}."
+msgstr ""
+
+#: Ui/AddMessages.cs:20
+#, csharp-format
+msgid "Added {0}"
+msgstr ""
+
+#: Ui/AddMessages.cs:22
+#, csharp-format
+msgid "Added {0} torrent"
+msgid_plural "Added {0} torrents"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/AddMessages.cs:26
+#, csharp-format
+msgid "Already in the list: {0}"
+msgstr ""
+
+#: Ui/AddMessages.cs:29
+#, csharp-format
+msgid "{0} torrent was already in the list"
+msgid_plural "{0} torrents were already in the list"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/AddMessages.cs:34
+#, csharp-format
+msgid "{0} item was not a torrent and was skipped"
+msgid_plural "{0} items were not torrents and were skipped"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/AddMessages.cs:51
+#, csharp-format
+msgid "{0} torrent couldn't be added:"
+msgid_plural "{0} torrents couldn't be added:"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Ui/AddMessages.cs:64
+#, csharp-format
+msgid "Not enough disk space for {0}: needs {1}, {2} free on {3}"
+msgstr ""
+
+#: Ui/AddMessages.cs:66
+msgid "This torrent couldn't be added."
+msgstr ""
+
+#: Ui/AddMessages.cs:70
+msgid "a torrent"
+msgstr ""
+
+#: Ui/AddTorrentDialog.cs:31
+msgid "&Save in:"
+msgstr ""
+
+#: Ui/AddTorrentDialog.cs:33
+msgid "&Browse..."
+msgstr ""
+
+#: Ui/AddTorrentDialog.cs:48
+msgid "&Files to download:"
+msgstr ""
+
+#: Ui/AddTorrentDialog.cs:52
+msgid "Files to download"
+msgstr ""
+
+#: Ui/AddTorrentDialog.cs:54
+msgid "File"
+msgstr ""
+
+#: Ui/AddTorrentDialog.cs:55 Ui/Columns.cs:30
+msgid "Size"
+msgstr ""
+
+#: Ui/AddTorrentDialog.cs:139
+#, csharp-format
+msgid "Add torrent {0} of {1}: {2}"
+msgstr ""
+
+#: Ui/AddTorrentDialog.cs:140
+#, csharp-format
+msgid "Add torrent: {0}"
+msgstr ""
+
+#: Ui/AddTorrentDialog.cs:145
+msgid "Choose where to save the torrent"
+msgstr ""
+
+#: Ui/AddTorrentDialog.cs:159
+msgid "Choose a folder to save in."
+msgstr ""
+
+#: Ui/AddTorrentDialog.cs:166
+msgid "Choose at least one file to download."
+msgstr ""
+
 #: Ui/Columns.cs:27
 msgid "Name"
 msgstr ""
@@ -137,10 +247,6 @@ msgstr ""
 
 #: Ui/Columns.cs:29
 msgid "Progress"
-msgstr ""
-
-#: Ui/Columns.cs:30
-msgid "Size"
 msgstr ""
 
 #: Ui/Columns.cs:31
@@ -364,147 +470,159 @@ msgid_plural "{0} seconds"
 msgstr[0] ""
 msgstr[1] ""
 
-#: Ui/MainWindow.cs:164
+#: Ui/MainWindow.cs:184
+msgid "Torrent files"
+msgstr ""
+
+#: Ui/MainWindow.cs:208
+msgid "The clipboard has no magnet link or torrent file."
+msgstr ""
+
+#: Ui/MainWindow.cs:220
+msgid "Open torrent files"
+msgstr ""
+
+#: Ui/MainWindow.cs:264
 #, csharp-format
 msgid "Showing {0}, {1} torrent"
 msgid_plural "Showing {0}, {1} torrents"
 msgstr[0] ""
 msgstr[1] ""
 
-#: Ui/MainWindow.cs:176
+#: Ui/MainWindow.cs:276
 msgid "Sorted in the order added"
 msgstr ""
 
-#: Ui/MainWindow.cs:177
+#: Ui/MainWindow.cs:277
 msgid "Sorted in the order added, newest first"
 msgstr ""
 
-#: Ui/MainWindow.cs:178
+#: Ui/MainWindow.cs:278
 #, csharp-format
 msgid "Sorted by {0}, ascending"
 msgstr ""
 
-#: Ui/MainWindow.cs:179
+#: Ui/MainWindow.cs:279
 #, csharp-format
 msgid "Sorted by {0}, descending"
 msgstr ""
 
-#: Ui/MainWindow.cs:235
+#: Ui/MainWindow.cs:383
 msgid "Torrents"
 msgstr ""
 
-#: Ui/MainWindow.cs:236
+#: Ui/MainWindow.cs:384
 #, csharp-format
 msgid "Torrents: {0}"
 msgstr ""
 
 #. TRANSLATORS: In menus, keep the tab and the shortcut after it, which the menu shows and the keyboard
 #. uses. The mnemonics (the letters after &) on each menu must differ from each other.
-#: Ui/MainWindow.cs:342
+#: Ui/MainWindow.cs:490
 msgid "&Open torrent file...\tCtrl+O"
 msgstr ""
 
-#: Ui/MainWindow.cs:344
+#: Ui/MainWindow.cs:492
 msgid "&Settings...\tCtrl+,"
 msgstr ""
 
-#: Ui/MainWindow.cs:346
+#: Ui/MainWindow.cs:494
 msgid "E&xit\tCtrl+Q"
 msgstr ""
 
-#: Ui/MainWindow.cs:347
+#: Ui/MainWindow.cs:495
 msgid "&File"
 msgstr ""
 
-#: Ui/MainWindow.cs:353
+#: Ui/MainWindow.cs:501
 msgid "&Pause or resume\tCtrl+P"
 msgstr ""
 
-#: Ui/MainWindow.cs:354
+#: Ui/MainWindow.cs:502
 msgid "&Remove...\tDelete"
 msgstr ""
 
-#: Ui/MainWindow.cs:355
+#: Ui/MainWindow.cs:503
 msgid "&Details..."
 msgstr ""
 
-#: Ui/MainWindow.cs:356
+#: Ui/MainWindow.cs:504
 msgid "Open download &folder\tCtrl+E"
 msgstr ""
 
-#: Ui/MainWindow.cs:358
+#: Ui/MainWindow.cs:506
 msgid "P&ause all"
 msgstr ""
 
-#: Ui/MainWindow.cs:359
+#: Ui/MainWindow.cs:507
 msgid "Resu&me all"
 msgstr ""
 
-#: Ui/MainWindow.cs:360
+#: Ui/MainWindow.cs:508
 msgid "&Torrent"
 msgstr ""
 
-#: Ui/MainWindow.cs:362 Ui/MainWindow.cs:430
+#: Ui/MainWindow.cs:510 Ui/MainWindow.cs:578
 msgid "&View"
 msgstr ""
 
-#: Ui/MainWindow.cs:367
+#: Ui/MainWindow.cs:515
 msgid "User &manual\tF1"
 msgstr ""
 
-#: Ui/MainWindow.cs:368
+#: Ui/MainWindow.cs:516
 msgid "Check for &updates..."
 msgstr ""
 
-#: Ui/MainWindow.cs:370
+#: Ui/MainWindow.cs:518
 msgid "&About Ondine\tShift+F1"
 msgstr ""
 
-#: Ui/MainWindow.cs:371
+#: Ui/MainWindow.cs:519
 msgid "&Help"
 msgstr ""
 
-#: Ui/MainWindow.cs:385
+#: Ui/MainWindow.cs:533
 msgid "&All"
 msgstr ""
 
-#: Ui/MainWindow.cs:386
+#: Ui/MainWindow.cs:534
 msgid "&Downloading"
 msgstr ""
 
-#: Ui/MainWindow.cs:387
+#: Ui/MainWindow.cs:535
 msgid "&Seeding"
 msgstr ""
 
-#: Ui/MainWindow.cs:388
+#: Ui/MainWindow.cs:536
 msgid "&Paused"
 msgstr ""
 
-#: Ui/MainWindow.cs:389
+#: Ui/MainWindow.cs:537
 msgid "With &errors"
 msgstr ""
 
-#: Ui/MainWindow.cs:395
+#: Ui/MainWindow.cs:543
 msgid "&Show"
 msgstr ""
 
-#: Ui/MainWindow.cs:400
+#: Ui/MainWindow.cs:548
 msgid "Added &order"
 msgstr ""
 
-#: Ui/MainWindow.cs:408
+#: Ui/MainWindow.cs:556
 msgid "&Ascending"
 msgstr ""
 
-#: Ui/MainWindow.cs:410
+#: Ui/MainWindow.cs:558
 msgid "Des&cending"
 msgstr ""
 
-#: Ui/MainWindow.cs:412
+#: Ui/MainWindow.cs:560
 msgid "Sort &by"
 msgstr ""
 
-#: Ui/MainWindow.cs:415
+#: Ui/MainWindow.cs:563
 msgid "&Columns..."
 msgstr ""
 
