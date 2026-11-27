@@ -23,30 +23,42 @@ internal interface ITorrentService {
     /// <summary>What a torrent file holds, without adding it. A file that can't be read gives a reason.</summary>
     Task<TorrentFileInfo> ReadTorrentFileAsync(string path);
 
-    /// <summary>Adds a magnet link, saving into <paramref name="folder"/>, and starts it.</summary>
+    /// <summary>
+    /// Adds a magnet link, saving into <paramref name="folder"/>, and starts it; while the kill switch is
+    /// blocking, it waits as Blocked by VPN.
+    /// </summary>
     Task<AddResult> AddMagnetAsync(string uri, string folder);
 
     /// <summary>
-    /// Adds a torrent file, saving into <paramref name="folder"/>, and starts it. The files whose indexes
-    /// are in <paramref name="skippedFiles"/> aren't downloaded.
+    /// Adds a torrent file, saving into <paramref name="folder"/>, and starts it; while the kill switch is
+    /// blocking, it waits as Blocked by VPN. The files whose indexes are in <paramref name="skippedFiles"/>
+    /// aren't downloaded.
     /// </summary>
     Task<AddResult> AddTorrentFileAsync(string path, string folder, IReadOnlySet<int>? skippedFiles = null);
 
-    /// <summary>Pauses a torrent; it stays paused until the user resumes it.</summary>
+    /// <summary>
+    /// Pauses a torrent; it stays paused until the user resumes it. A torrent the kill switch stopped becomes
+    /// the user's pause.
+    /// </summary>
     Task PauseAsync(string id);
 
     /// <summary>
-    /// Resumes a torrent. One that still doesn't fit on its drive stays stopped with the lack-of-space error,
-    /// and <see cref="TorrentFailed"/> is raised again.
+    /// Resumes a torrent. While the kill switch is blocking, nothing changes and the result says so. One that
+    /// still doesn't fit on its drive stays stopped with the lack-of-space error, and
+    /// <see cref="TorrentFailed"/> is raised again. One the kill switch stopped leaves the block set.
     /// </summary>
-    Task ResumeAsync(string id);
+    Task<ResumeResult> ResumeAsync(string id);
 
     /// <summary>Removes a torrent, and with <paramref name="deleteFiles"/> its downloaded files too.</summary>
     Task RemoveAsync(string id, bool deleteFiles);
 
     Task PauseAllAsync();
 
-    Task ResumeAllAsync();
+    /// <summary>
+    /// Resumes every torrent, as <see cref="ResumeAsync"/> does each: <see cref="ResumeResult.BlockedByVpn"/>
+    /// while the kill switch is blocking, <see cref="ResumeResult.NotEnoughSpace"/> when any of them doesn't fit.
+    /// </summary>
+    Task<ResumeResult> ResumeAllAsync();
 
     /// <summary>Applies changed settings to the running engine; the only way settings reach it.</summary>
     Task ApplyOptionsAsync(EngineOptions options);

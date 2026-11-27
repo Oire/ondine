@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Oire.Ondine.Engine;
+using Oire.Ondine.KillSwitch;
 using Oire.Ondine.Services;
 using Oire.Ondine.Services.Configuration;
 
@@ -80,5 +81,28 @@ public sealed class SettingsMapperTests {
         goal.SeedingTime.Should().Be(TimeSpan.FromMinutes(90));
         goal.IsReachedBy(0, TimeSpan.FromMinutes(90)).Should().BeTrue();
         goal.IsReachedBy(100, TimeSpan.FromMinutes(89)).Should().BeFalse("the ratio doesn't count for a time goal");
+    }
+
+    [Fact]
+    public void ToKillSwitchOptions_TheDefaults_AreOff() {
+        SettingsMapper.ToKillSwitchOptions(new VpnSettings()).Should().Be(KillSwitchOptions.Off);
+    }
+
+    [Fact]
+    public void ToKillSwitchOptions_MapsTheVpnPage() {
+        var options = SettingsMapper.ToKillSwitchOptions(new VpnSettings {
+            Enabled = true,
+            AdapterName = "wg0",
+            AdapterId = "{22222222-2222-2222-2222-222222222222}",
+            AutoResume = true,
+            FirstRunPromptShown = true,
+        });
+
+        options.Should().Be(new KillSwitchOptions {
+            Enabled = true,
+            AdapterName = "wg0",
+            AdapterId = "{22222222-2222-2222-2222-222222222222}",
+            AutoResume = true,
+        });
     }
 }

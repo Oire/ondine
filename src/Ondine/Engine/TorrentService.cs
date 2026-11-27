@@ -1,5 +1,7 @@
+using System.Net;
 using MonoTorrent;
 using MonoTorrent.Client;
+using Oire.Ondine.Engine.Binding;
 using Serilog;
 using static Oire.Ondine.Engine.EngineText;
 
@@ -20,10 +22,15 @@ namespace Oire.Ondine.Engine;
 /// five minutes, and on exit, with each torrent's cumulative totals.
 /// </para>
 /// <para>
+/// Nothing starts until the kill switch calls <see cref="StartAsync"/>, and nothing starts while
+/// <see cref="BindAddress"/> is blocked, which is exactly while the kill switch is: a torrent that would start
+/// then goes into the block set instead, persisted as <c>pausedByBlock</c>, and shows Blocked by VPN.
+/// </para>
+/// <para>
 /// Events are raised on the thread the change happens on, outside the lock, so a handler may call back in.
 /// </para>
 /// </remarks>
-internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
+internal sealed class TorrentService: ITorrentService, IEngineControl, IAsyncDisposable {
     /// <summary>How often seeding goals are checked.</summary>
     internal static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(1);
 
@@ -44,7 +51,9 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
     private readonly Lock _entriesLock = new();
     private readonly List<TorrentEntry> _entries = [];
     private volatile SeedingGoal _seedingGoal = SeedingGoal.Never;
+    private volatile EngineOptions _options;
     private int _checks;
+    private volatile bool _started;
     private volatile bool _disposed;
 
     /// <param name="builder">Builds the engine and, later, its settings with the current bind address.</param>
@@ -64,6 +73,7 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
         ArgumentNullException.ThrowIfNull(freeSpace);
         _storage = storage ?? throw new ArgumentNullException(nameof(storage));
         _time = time ?? TimeProvider.System;
+        _options = options;
         DiskSpace = new DiskSpaceChecker(freeSpace, options.ReserveDiskSpace);
         _engine = builder.Build(options);
         _timer = _time.CreateTimer(OnTimer, null, CheckInterval, CheckInterval);
@@ -84,6 +94,18 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
     /// <summary>The seeding goal in force.</summary>
     internal SeedingGoal SeedingGoal => _seedingGoal;
 
+    /// <summary>Whether <see cref="StartAsync"/> has run.</summary>
+    internal bool IsStarted => _started;
+
+    /// <summary>Called with each torrent <see cref="StopForBlockAsync"/> is about to stop; for tests.</summary>
+    internal Action<TorrentEntry>? StoppingForBlock { get; set; }
+
+    /// <summary>
+    /// Whether the kill switch is blocking. <see cref="BindAddress"/> is blocked exactly while it is, so the
+    /// answer is read from there, at the moment it's needed.
+    /// </summary>
+    private bool IsBlocked => _builder.BindAddress.Mode == BindMode.Blocked;
+
     private DateTimeOffset Now => _time.GetUtcNow();
 
     public IReadOnlyList<TorrentInfo> GetSnapshot() => [.. Entries().Select(ToInfo)];
@@ -96,8 +118,8 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
 
     /// <summary>
     /// Adds the torrents of the last session from <see cref="TorrentStorageService"/>, in the order they were
-    /// added, with their holds and totals, and starts those nothing holds. A torrent that no longer fits on its
-    /// drive stays stopped with the lack-of-space error, and <see cref="TorrentFailed"/> is raised for it.
+    /// added, with their holds and totals, without starting any: <see cref="StartAsync"/> starts them. Should it
+    /// have run already, the restored torrents are started as it starts them.
     /// </summary>
     public async Task RestoreAsync() {
         var failed = new List<TorrentInfo>();
@@ -105,7 +127,8 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
 
         try {
             foreach (var stored in _storage.Load()) {
-                if (await RestoreLockedAsync(stored).ConfigureAwait(false) is { } info) {
+                if (await RestoreLockedAsync(stored).ConfigureAwait(false) is { } entry && _started
+                    && await StartFirstTimeLockedAsync(entry).ConfigureAwait(false) is { } info) {
                     failed.Add(info);
                 }
             }
@@ -192,20 +215,30 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
         }
     }
 
-    public async Task ResumeAsync(string id) {
-        TorrentInfo? failed = null;
+    public async Task<ResumeResult> ResumeAsync(string id) {
+        TorrentInfo? failed;
+        ResumeResult result;
         await _lock.WaitAsync().ConfigureAwait(false);
 
         try {
-            if (Find(id) is { } entry) {
-                failed = await ResumeLockedAsync(entry).ConfigureAwait(false);
-                SaveLocked();
+            if (Find(id) is not { } entry) {
+                return ResumeResult.NotFound;
             }
+
+            if (IsBlocked) {
+                Logger.Information("Resume of torrent {Id} refused: the kill switch is blocking", id);
+                return ResumeResult.BlockedByVpn;
+            }
+
+            failed = await ResumeLockedAsync(entry).ConfigureAwait(false);
+            result = failed is null ? ResumeResult.Resumed : ResumeResult.NotEnoughSpace;
+            SaveLocked();
         } finally {
             _lock.Release();
         }
 
         Raise(TorrentFailed, failed);
+        return result;
     }
 
     public async Task PauseAllAsync() {
@@ -222,11 +255,16 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
         }
     }
 
-    public async Task ResumeAllAsync() {
+    public async Task<ResumeResult> ResumeAllAsync() {
         var failed = new List<TorrentInfo>();
         await _lock.WaitAsync().ConfigureAwait(false);
 
         try {
+            if (IsBlocked) {
+                Logger.Information("Resume of every torrent refused: the kill switch is blocking");
+                return ResumeResult.BlockedByVpn;
+            }
+
             foreach (var entry in Entries()) {
                 if (await ResumeLockedAsync(entry).ConfigureAwait(false) is { } info) {
                     failed.Add(info);
@@ -241,6 +279,8 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
         foreach (var info in failed) {
             Raise(TorrentFailed, info);
         }
+
+        return failed.Count == 0 ? ResumeResult.Resumed : ResumeResult.NotEnoughSpace;
     }
 
     public async Task RemoveAsync(string id, bool deleteFiles) {
@@ -280,9 +320,159 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
             // Built with the bind address as it is now, so a port change while protected stays on the
             // VPN's address, and while blocked there's still no listener and no DHT.
             await _engine.UpdateSettingsAsync(_builder.CreateSettings(options)).ConfigureAwait(false);
+            _options = options;
             DiskSpace.Enabled = options.ReserveDiskSpace;
         } finally {
             _lock.Release();
+        }
+    }
+
+    public async Task StartAsync() {
+        var failed = new List<TorrentInfo>();
+        await _lock.WaitAsync().ConfigureAwait(false);
+
+        try {
+            if (_disposed || _started) {
+                return;
+            }
+
+            _started = true;
+
+            if (IsBlocked) {
+                // The kill switch starts the engine only once it may run; should it be blocking after all, the
+                // torrents wait in the block set.
+                Logger.Warning("The engine was started while the kill switch is blocking; nothing starts");
+            }
+
+            foreach (var entry in Entries()) {
+                if (await StartFirstTimeLockedAsync(entry).ConfigureAwait(false) is { } info) {
+                    failed.Add(info);
+                }
+            }
+
+            SaveLocked();
+            Logger.Information("The engine started");
+        } finally {
+            _lock.Release();
+        }
+
+        foreach (var info in failed) {
+            Raise(TorrentFailed, info);
+        }
+    }
+
+    public async Task StopForBlockAsync() {
+        // First of all, before waiting for anything else to end: from here on no socket opens.
+        _builder.BindAddress.SetBlocked();
+        await _lock.WaitAsync().ConfigureAwait(false);
+
+        try {
+            if (_disposed) {
+                return;
+            }
+
+            // Built while blocked: no listener and no DHT. A failure is logged and the torrents stop all the same.
+            await ApplyBlockedSettingsLockedAsync().ConfigureAwait(false);
+            var stopped = 0;
+
+            foreach (var entry in Entries()) {
+                if (entry.Manager.State is TorrentState.Stopped or TorrentState.Stopping or TorrentState.Error) {
+                    continue;
+                }
+
+                entry.PausedByBlock = true;
+
+                try {
+                    StoppingForBlock?.Invoke(entry);
+                    await StopLockedAsync(entry).ConfigureAwait(false);
+                    stopped++;
+                } catch (Exception ex) when (ex is not OutOfMemoryException) {
+                    // One torrent that won't stop must not keep the others running.
+                    Logger.Error(ex, "Torrent {Id} didn't stop for the block", entry.Id);
+                }
+            }
+
+            SaveLocked();
+            Logger.Information("Blocked: {Count} torrents stopped", stopped);
+        } finally {
+            _lock.Release();
+        }
+    }
+
+    public async Task RebindAsync(IPAddress? ipv4, IPAddress? ipv6) {
+        await _lock.WaitAsync().ConfigureAwait(false);
+
+        try {
+            if (_disposed) {
+                return;
+            }
+
+            try {
+                if (ipv4 is null && ipv6 is not null) {
+                    throw new ArgumentException("An IPv6 address can't be bound without an IPv4 one.", nameof(ipv6));
+                }
+
+                if (ipv4 is null) {
+                    _builder.BindAddress.SetAny();
+                } else {
+                    _builder.BindAddress.SetBound(ipv4, ipv6);
+                }
+
+                await _engine.UpdateSettingsAsync(_builder.CreateSettings(_options)).ConfigureAwait(false);
+                Logger.Information(
+                    "Bound to {IPv4} and {IPv6}",
+                    ipv4?.ToString() ?? "any address",
+                    ipv6?.ToString() ?? (ipv4 is null ? "any address" : "no IPv6")
+                );
+            } catch (Exception ex) when (ex is not OutOfMemoryException) {
+                // Fail closed: whatever went wrong, nothing opens until the next rebind succeeds.
+                _builder.BindAddress.SetBlocked();
+                await ApplyBlockedSettingsLockedAsync().ConfigureAwait(false);
+                throw;
+            }
+        } finally {
+            _lock.Release();
+        }
+    }
+
+    public async Task ResumeAfterBlockAsync() {
+        var failed = new List<TorrentInfo>();
+        await _lock.WaitAsync().ConfigureAwait(false);
+
+        try {
+            if (_disposed) {
+                return;
+            }
+
+            if (IsBlocked || !_started) {
+                Logger.Warning("The block set wasn't resumed: the engine may not run yet");
+                return;
+            }
+
+            var resumed = 0;
+
+            foreach (var entry in Entries().Where(entry => entry.PausedByBlock)) {
+                entry.PausedByBlock = false;
+
+                if (entry.IsHeld) {
+                    continue;
+                }
+
+                if (await StartCheckedLockedAsync(entry).ConfigureAwait(false) is { } info) {
+                    failed.Add(info);
+                } else {
+                    resumed++;
+                }
+            }
+
+            SaveLocked();
+            Logger.Information("Resumed {Count} torrents after a block", resumed);
+        } finally {
+            _lock.Release();
+        }
+
+        foreach (var info in failed) {
+            Raise(TorrentFailed, info);
         }
     }
 
@@ -471,7 +661,15 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
             }
 
             var entry = Register(manager, kept, Now, skipped, new TransferTotals());
-            await manager.StartAsync().ConfigureAwait(false);
+
+            if (IsBlocked || !_started) {
+                // Nothing may start yet: it waits with the others, and starts when they do.
+                entry.PausedByBlock = true;
+                Logger.Information("Torrent {Id} waits for the engine to start", entry.Id);
+            } else {
+                await manager.StartAsync().ConfigureAwait(false);
+            }
+
             SaveLocked();
             Logger.Information("Added torrent {Id} to {Folder}", entry.Id, manager.SavePath);
             return (AddResult.Added(entry.Id, manager.Name), ToInfo(entry));
@@ -481,11 +679,10 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
     }
 
     /// <summary>
-    /// Adds one torrent of the last session to the engine, with its holds and totals, and starts it when
-    /// nothing holds it.
+    /// Adds one torrent of the last session to the engine, with its holds and totals, without starting it.
     /// </summary>
-    /// <returns>The torrent's snapshot when it was held for lack of space, to raise as failed.</returns>
-    private async Task<TorrentInfo?> RestoreLockedAsync(StoredTorrent stored) {
+    /// <returns>The torrent's entry, or null when it couldn't be restored or is already in the list.</returns>
+    private async Task<TorrentEntry?> RestoreLockedAsync(StoredTorrent stored) {
         var source = stored.Source!;
         TorrentManager manager;
 
@@ -533,20 +730,68 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
         entry.PausedByMetered = stored.PausedByMetered;
         entry.NoSpaceError = stored.NoSpaceError;
         entry.ResumedPastGoal = stored.ResumedPastGoal;
+        return entry;
+    }
+
+    /// <summary>
+    /// The first start of one torrent: it leaves the block set, and starts unless the user paused it, a metered
+    /// network holds it or it's held for lack of space. While the kill switch is blocking it goes back into the
+    /// block set instead.
+    /// </summary>
+    /// <returns>The torrent's snapshot when it doesn't fit on its drive, to raise as failed.</returns>
+    private async Task<TorrentInfo?> StartFirstTimeLockedAsync(TorrentEntry entry) {
+        entry.PausedByBlock = false;
 
         if (entry.IsHeld) {
+            return null;
+        }
+
+        if (IsBlocked) {
+            entry.PausedByBlock = true;
+            return null;
+        }
+
+        return await StartCheckedLockedAsync(entry).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Starts a stopped torrent after checking its disk space. One that doesn't fit stays stopped with the
+    /// lack-of-space error; one that fails to start is logged.
+    /// </summary>
+    /// <returns>The torrent's snapshot when it doesn't fit on its drive, to raise as failed.</returns>
+    private async Task<TorrentInfo?> StartCheckedLockedAsync(TorrentEntry entry) {
+        var manager = entry.Manager;
+
+        if (manager.State is not (TorrentState.Stopped or TorrentState.Paused)) {
             return null;
         }
 
         // A torrent restored from the cache is checked too, so it can't fill the drive.
         if (CheckSpace(manager) is { } shortage) {
             entry.NoSpaceError = shortage.Describe();
-            Logger.Information("Restored torrent {Id} not started: {Reason}", entry.Id, entry.NoSpaceError);
+            Logger.Information("Torrent {Id} not started: {Reason}", entry.Id, entry.NoSpaceError);
             return ToInfo(entry);
         }
 
-        await manager.StartAsync().ConfigureAwait(false);
+        try {
+            await manager.StartAsync().ConfigureAwait(false);
+        } catch (TorrentException ex) {
+            Logger.Warning(ex, "Torrent {Id} didn't start", entry.Id);
+        }
+
         return null;
+    }
+
+    /// <summary>
+    /// Applies settings built while <see cref="BindAddress"/> is blocked: no listener and no DHT. A failure is
+    /// only logged, since no socket can open while it's blocked anyway.
+    /// </summary>
+    private async Task ApplyBlockedSettingsLockedAsync() {
+        try {
+            await _engine.UpdateSettingsAsync(_builder.CreateSettings(_options)).ConfigureAwait(false);
+        } catch (Exception ex) when (ex is not OutOfMemoryException) {
+            Logger.Error(ex, "Taking the listener and DHT away failed");
+        }
     }
 
     /// <summary>
@@ -568,15 +813,21 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
         return valid;
     }
 
-    /// <summary>Stops a torrent for the user; it stays paused until resumed.</summary>
+    /// <summary>
+    /// Stops a torrent for the user; it stays paused until resumed. One the kill switch stopped becomes the
+    /// user's pause, so it no longer resumes with the block set.
+    /// </summary>
     private async Task PauseLockedAsync(TorrentEntry entry) {
+        entry.PausedByBlock = false;
         entry.UserPaused = true;
         await StopLockedAsync(entry).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Starts a torrent the user resumes, checking its disk space again first. A torrent past its seeding goal
-    /// seeds on: the goal doesn't stop it again.
+    /// Starts a torrent the user resumes, checking its disk space again first; called only while the kill
+    /// switch isn't blocking. One the kill switch stopped leaves the block set. A torrent past its seeding goal
+    /// seeds on: the goal doesn't stop it again. Before the engine's first start, it waits to start with the
+    /// others.
     /// </summary>
     /// <returns>The torrent's snapshot when it was refused for lack of space, to raise as failed.</returns>
     private async Task<TorrentInfo?> ResumeLockedAsync(TorrentEntry entry) {
@@ -584,6 +835,15 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
         var now = Now;
         entry.Fold(now);
         entry.UserPaused = false;
+
+        if (!_started) {
+            // The first start checks its space again and starts it.
+            entry.NoSpaceError = null;
+            entry.PausedByBlock = true;
+            return null;
+        }
+
+        entry.PausedByBlock = false;
 
         if (manager.State is not (TorrentState.Stopped or TorrentState.Paused or TorrentState.Error)) {
             return null;
@@ -779,7 +1039,7 @@ internal sealed class TorrentService: ITorrentService, IAsyncDisposable {
         var manager = entry.Manager;
         var (size, remaining) = Wanted(manager);
         var complete = manager.HasMetadata && remaining == 0;
-        var status = StatusMapper.Map(manager.State, entry.NoSpaceError);
+        var status = StatusMapper.Map(manager.State, entry.NoSpaceError, entry.PausedByBlock);
         var (seedsTotal, peersTotal) = SwarmTotals(manager);
         var (uploaded, downloaded, _) = entry.CurrentTotals(Now);
 

@@ -64,9 +64,18 @@ internal sealed class EngineTestHost: IAsyncDisposable {
 
     /// <summary>
     /// A service on <paramref name="storage"/> (a new data folder when null), whose events are recorded in
-    /// <see cref="Added"/>, <see cref="Finished"/> and <see cref="Failed"/>.
+    /// <see cref="Added"/>, <see cref="Finished"/> and <see cref="Failed"/>. With <paramref name="start"/>, it has
+    /// had its first start, as the kill switch gives it, so added torrents start at once.
     /// </summary>
-    public TorrentService CreateService(EngineOptions? options = null, TorrentStorageService? storage = null) {
+    /// <remarks>
+    /// The first start of a service with no torrents finishes before it returns (nothing in it waits), so it's
+    /// safe to wait for here. A service with stored torrents comes from <see cref="RestoreServiceAsync"/>.
+    /// </remarks>
+    public TorrentService CreateService(
+        EngineOptions? options = null,
+        TorrentStorageService? storage = null,
+        bool start = true
+    ) {
         storage ??= CreateStorage();
         var builder = new EngineBuilder(BindAddress, storage.CacheDirectory);
         var service = new TorrentService(builder, options ?? TestOptions, FreeSpace, storage, Time);
@@ -78,6 +87,21 @@ internal sealed class EngineTestHost: IAsyncDisposable {
             _created.Add((builder, service));
         }
 
+        if (start) {
+            service.StartAsync().GetAwaiter().GetResult();
+        }
+
+        return service;
+    }
+
+    /// <summary>
+    /// A service on <paramref name="storage"/> that restored the torrents kept there and then had its first
+    /// start, as Ondine does at startup with the kill switch off or protected.
+    /// </summary>
+    public async Task<TorrentService> RestoreServiceAsync(TorrentStorageService storage, EngineOptions? options = null) {
+        var service = CreateService(options, storage, start: false);
+        await service.RestoreAsync();
+        await service.StartAsync();
         return service;
     }
 

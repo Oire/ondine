@@ -345,8 +345,7 @@ public sealed class TorrentStorageServiceTests: IAsyncLifetime {
         storage.Load()[1].UserPaused.Should().BeTrue("a pause is saved at once");
         await _host.ShutDownAsync(service);
 
-        var restarted = _host.CreateService(storage: storage);
-        await restarted.RestoreAsync();
+        var restarted = await _host.RestoreServiceAsync(storage);
 
         restarted.GetSnapshot().Select(info => info.Id).Should().Equal(complete.Id, magnet.Id);
         await EngineTestHost.WaitForAsync(restarted, complete.Id, info => info.Status == TorrentStatus.Seeding);
@@ -366,8 +365,7 @@ public sealed class TorrentStorageServiceTests: IAsyncLifetime {
         await service.AddTorrentFileAsync(torrent.TorrentPath, _host.Downloads, new HashSet<int> { big });
         await _host.ShutDownAsync(service);
 
-        var restarted = _host.CreateService(storage: storage);
-        await restarted.RestoreAsync();
+        var restarted = await _host.RestoreServiceAsync(storage);
 
         var manager = restarted.EntryOf(torrent.Id)!.Manager;
         manager.Files.Single(file => file.Path == "big.bin").Priority.Should().Be(Priority.DoNotDownload);
@@ -387,9 +385,7 @@ public sealed class TorrentStorageServiceTests: IAsyncLifetime {
                 NoSpaceError = error,
             },
         ]);
-        var service = _host.CreateService(storage: storage);
-
-        await service.RestoreAsync();
+        var service = await _host.RestoreServiceAsync(storage);
         await Task.Delay(300, TestContext.Current.CancellationToken);
 
         var info = service.GetInfo(torrent.Id)!;
@@ -400,7 +396,7 @@ public sealed class TorrentStorageServiceTests: IAsyncLifetime {
     }
 
     [Fact]
-    public async Task TheService_TorrentsHeldByTheKillSwitchOrAMeteredNetwork_DoNotStartAfterARestart() {
+    public async Task TheService_AfterARestart_BlockedTorrentsWaitForTheFirstStart_AndMeteredOnesStayPaused() {
         var storage = _host.CreateStorage();
         var blocked = await TestTorrents.CreateAsync(_host.Sources, "Blocked", ("b.bin", 20_000));
         var metered = await TestTorrents.CreateAsync(_host.Sources, "Metered", ("m.bin", 20_000));
@@ -414,15 +410,47 @@ public sealed class TorrentStorageServiceTests: IAsyncLifetime {
                 SaveFolder = _host.Downloads, PausedByMetered = true,
             },
         ]);
-        var service = _host.CreateService(storage: storage);
+        var service = _host.CreateService(storage: storage, start: false);
 
         await service.RestoreAsync();
+        await Task.Delay(300, TestContext.Current.CancellationToken);
 
-        service.EntryOf(blocked.Id)!.Manager.State.Should().Be(TorrentState.Stopped);
+        service.EntryOf(blocked.Id)!.Manager.State.Should().Be(TorrentState.Stopped, "nothing starts before the first start");
+        service.GetInfo(blocked.Id)!.Status.Should().Be(TorrentStatus.BlockedByVpn);
         service.EntryOf(metered.Id)!.Manager.State.Should().Be(TorrentState.Stopped);
         var saved = storage.Load();
         saved.Single(torrent => torrent.Id == blocked.Id).PausedByBlock.Should().BeTrue();
         saved.Single(torrent => torrent.Id == metered.Id).PausedByMetered.Should().BeTrue();
+
+        await service.StartAsync();
+
+        await EngineTestHost.WaitForAsync(service, blocked.Id, info => info.Status == TorrentStatus.Downloading);
+        service.EntryOf(blocked.Id)!.PausedByBlock.Should().BeFalse("the first start clears the block set");
+        service.EntryOf(metered.Id)!.Manager.State.Should().Be(TorrentState.Stopped);
+        storage.Load().Single(torrent => torrent.Id == blocked.Id).PausedByBlock.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task TheService_RestoreAlone_StartsNothing() {
+        var storage = _host.CreateStorage();
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Waiting", ("w.bin", 20_000));
+        storage.Save([
+            new StoredTorrent {
+                Id = torrent.Id, Source = storage.StoreTorrentFile(torrent.Id, torrent.Metadata),
+                SaveFolder = torrent.SeedFolder,
+            },
+        ]);
+        var service = _host.CreateService(storage: storage, start: false);
+
+        await service.RestoreAsync();
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+
+        service.EntryOf(torrent.Id)!.Manager.State.Should().Be(TorrentState.Stopped);
+        service.IsStarted.Should().BeFalse();
+
+        await service.StartAsync();
+
+        await EngineTestHost.WaitForAsync(service, torrent.Id, info => info.Status == TorrentStatus.Seeding);
     }
 
     [Fact]
@@ -436,9 +464,7 @@ public sealed class TorrentStorageServiceTests: IAsyncLifetime {
             },
         ]);
         _host.FreeSpace.BytesFree = 1_000;
-        var service = _host.CreateService(storage: storage);
-
-        await service.RestoreAsync();
+        var service = await _host.RestoreServiceAsync(storage);
 
         var info = service.GetInfo(torrent.Id)!;
         info.Status.Should().Be(TorrentStatus.Error);
@@ -457,9 +483,7 @@ public sealed class TorrentStorageServiceTests: IAsyncLifetime {
                 SaveFolder = torrent.SeedFolder, UploadedBytes = 100_000, DownloadedBytes = 40_000, SeedingSeconds = 3_600,
             },
         ]);
-        var service = _host.CreateService(storage: storage);
-
-        await service.RestoreAsync();
+        var service = await _host.RestoreServiceAsync(storage);
         var info = await EngineTestHost.WaitForAsync(service, torrent.Id, info => info.Status == TorrentStatus.Seeding);
 
         info.Ratio.Should().Be(2.5);

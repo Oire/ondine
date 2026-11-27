@@ -82,8 +82,7 @@ public sealed class LoopbackDownloadTests: IAsyncLifetime {
             // Quitting keeps what was downloaded in the totals, and the next session seeds without news.
             await _host.ShutDownAsync(leecher);
             leecherStorage.Load().Single().DownloadedBytes.Should().BeGreaterThanOrEqualTo(size);
-            var restarted = _host.CreateService(storage: leecherStorage);
-            await restarted.RestoreAsync();
+            var restarted = await _host.RestoreServiceAsync(leecherStorage);
             await EngineTestHost.WaitForAsync(restarted, torrent.Id, info => info.Status == TorrentStatus.Seeding, Timeout);
             restarted.EntryOf(torrent.Id)!.CurrentTotals(_host.Time.GetUtcNow()).Downloaded
                 .Should().BeGreaterThanOrEqualTo(size);

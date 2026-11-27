@@ -77,12 +77,28 @@ public sealed class EngineBuilderTests: IDisposable {
     }
 
     [Theory]
+    [InlineData("fd00::1")]
+    [InlineData("fd7a:115c:a1e0::5")]
+    [InlineData("fc00::1")]
+    public void BoundWithAUniqueLocalIPv6Address_UsesItForIPv6(string address) {
+        var uniqueLocal = IPAddress.Parse(address);
+        var bindAddress = Bound(VpnIPv4, uniqueLocal);
+        var settings = Builder(bindAddress).CreateSettings(Options);
+
+        bindAddress.Mode.Should().Be(BindMode.Bound);
+        bindAddress.For(AddressFamily.InterNetworkV6).Should().Be(uniqueLocal);
+        settings.ListenEndPoints["ipv6"].Should().Be(new IPEndPoint(uniqueLocal, Port));
+    }
+
+    [Theory]
     [InlineData("fe80::1", "link-local")]
-    [InlineData("fd00::1", "unique local")]
+    [InlineData("febf::1", "link-local")]
     [InlineData("::1", "loopback")]
+    [InlineData("::", "unspecified")]
     [InlineData("ff02::1", "multicast")]
+    [InlineData("fe00::1", "reserved")]
     [InlineData("10.64.0.3", "IPv4")]
-    public void SetBound_RefusesAnIPv6AddressThatIsNotGlobalUnicast(string address, string kind) {
+    public void SetBound_RefusesAnIPv6AddressThatIsNeitherGlobalUnicastNorUniqueLocal(string address, string kind) {
         var bindAddress = BindAddress.CreateFor(killSwitchEnabled: true);
 
         var bind = () => bindAddress.SetBound(VpnIPv4, IPAddress.Parse(address));

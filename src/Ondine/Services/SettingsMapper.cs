@@ -1,4 +1,5 @@
 using Oire.Ondine.Engine;
+using Oire.Ondine.KillSwitch;
 using Oire.Ondine.Services.Configuration;
 
 namespace Oire.Ondine.Services;
@@ -37,6 +38,18 @@ internal static class SettingsMapper {
             SeedingGoalKind.Ratio => SeedingGoal.AtRatio(goal.Ratio),
             SeedingGoalKind.SeedingTime => SeedingGoal.After(TimeSpan.FromHours(goal.Hours)),
             _ => SeedingGoal.Never,
+        };
+    }
+
+    /// <summary>The kill switch options from the VPN protection page.</summary>
+    public static KillSwitchOptions ToKillSwitchOptions(VpnSettings vpn) {
+        ArgumentNullException.ThrowIfNull(vpn);
+
+        return new KillSwitchOptions {
+            Enabled = vpn.Enabled,
+            AdapterName = vpn.AdapterName,
+            AdapterId = vpn.AdapterId,
+            AutoResume = vpn.AutoResume,
         };
     }
 

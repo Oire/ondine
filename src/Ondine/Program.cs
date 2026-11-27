@@ -1,5 +1,6 @@
 using Oire.Ondine.Engine;
 using Oire.Ondine.Engine.Binding;
+using Oire.Ondine.KillSwitch;
 using Oire.Ondine.Services;
 using Oire.Ondine.Ui;
 using Serilog;
@@ -68,7 +69,11 @@ internal static class Program {
                 storage
             );
             torrents.SetSeedingGoal(SettingsMapper.ToSeedingGoal(settings.Connection));
-            var restore = RestoreTorrentsAsync(torrents);
+            using var network = new WindowsNetworkSource();
+            var killSwitch = new KillSwitchService(network, torrents, SettingsMapper.ToKillSwitchOptions(settings.Vpn));
+
+            // Nothing starts until the kill switch's first check says the engine may run.
+            var startup = StartTorrentsAsync(torrents, killSwitch);
             int exitCode;
 
             try {
@@ -78,7 +83,7 @@ internal static class Program {
                 });
             } finally {
                 // Saves the list with this session's totals, so ratio and seeding time survive the restart.
-                ShutDownTorrentsAsync(torrents, restore).GetAwaiter().GetResult();
+                ShutDownTorrentsAsync(torrents, killSwitch, startup).GetAwaiter().GetResult();
             }
 
             Log.Information("App shutdown: exit code {ExitCode}", exitCode);
@@ -93,18 +98,33 @@ internal static class Program {
         }
     }
 
-    /// <summary>Adds the torrents of the last session; a failure is logged and Ondine starts without them.</summary>
-    private static async Task RestoreTorrentsAsync(TorrentService torrents) {
+    /// <summary>
+    /// Adds the torrents of the last session, then lets the kill switch start the engine when it may run. A
+    /// failed restore is logged and Ondine starts without them.
+    /// </summary>
+    private static async Task StartTorrentsAsync(TorrentService torrents, KillSwitchService killSwitch) {
         try {
             await torrents.RestoreAsync().ConfigureAwait(false);
         } catch (Exception ex) {
             Log.Error(ex, "App startup: the torrents of the last session couldn't be restored");
         }
+
+        try {
+            await killSwitch.StartWatchingAsync().ConfigureAwait(false);
+        } catch (Exception ex) {
+            Log.Error(ex, "App startup: the kill switch didn't start");
+        }
     }
 
-    /// <summary>Waits for the restore to end, then stops the torrents and saves them.</summary>
-    private static async Task ShutDownTorrentsAsync(TorrentService torrents, Task restore) {
-        await restore.ConfigureAwait(false);
+    /// <summary>Waits for the startup to end, stops the kill switch, then stops the torrents and saves them.</summary>
+    private static async Task ShutDownTorrentsAsync(TorrentService torrents, KillSwitchService killSwitch, Task startup) {
+        await startup.ConfigureAwait(false);
+
+        try {
+            await killSwitch.DisposeAsync().ConfigureAwait(false);
+        } catch (Exception ex) {
+            Log.Error(ex, "App shutdown: the kill switch didn't stop cleanly");
+        }
 
         try {
             await torrents.DisposeAsync().ConfigureAwait(false);

@@ -106,8 +106,9 @@ internal sealed class BindAddress {
     /// <summary>Binds every new socket to the VPN adapter's addresses.</summary>
     /// <param name="ipv4">The adapter's IPv4 address.</param>
     /// <param name="ipv6">
-    /// The adapter's IPv6 address, or null. Only a global unicast address (2000::/3) is accepted, never
-    /// a link-local one. Temporary addresses must be filtered out before they get here.
+    /// The adapter's IPv6 address, or null. Only a global unicast (2000::/3) or unique-local (fc00::/7)
+    /// address is accepted, never a link-local, loopback, multicast or unspecified one. Temporary
+    /// addresses must be filtered out before they get here.
     /// </param>
     /// <exception cref="ArgumentException">An address is of the wrong kind.</exception>
     public void SetBound(IPAddress ipv4, IPAddress? ipv6) {
@@ -117,16 +118,31 @@ internal sealed class BindAddress {
             throw new ArgumentException($"{ipv4} is not an IPv4 unicast address.", nameof(ipv4));
         }
 
-        if (ipv6 is not null && !IsGlobalUnicast(ipv6)) {
-            throw new ArgumentException($"{ipv6} is not a global unicast IPv6 address.", nameof(ipv6));
+        if (ipv6 is not null && !IsBindableIPv6(ipv6)) {
+            throw new ArgumentException(
+                $"{ipv6} is neither a global unicast nor a unique-local IPv6 address.",
+                nameof(ipv6)
+            );
         }
 
         Update(BindMode.Bound, ipv4, ipv6);
     }
 
+    /// <summary>
+    /// Whether <paramref name="address"/> is an IPv6 address the kill switch binds to: global unicast
+    /// (2000::/3) or unique-local (fc00::/7), which some VPNs give their tunnel. Link-local (fe80::/10),
+    /// loopback, multicast and the unspecified address are never bound.
+    /// </summary>
+    internal static bool IsBindableIPv6(IPAddress address) =>
+        address.AddressFamily == AddressFamily.InterNetworkV6 && (IsGlobalUnicast(address) || IsUniqueLocal(address));
+
     /// <summary>Whether <paramref name="address"/> is an IPv6 global unicast address (2000::/3).</summary>
     internal static bool IsGlobalUnicast(IPAddress address) =>
         address.AddressFamily == AddressFamily.InterNetworkV6 && (address.GetAddressBytes()[0] & 0xE0) == 0x20;
+
+    /// <summary>Whether <paramref name="address"/> is an IPv6 unique-local address (fc00::/7).</summary>
+    internal static bool IsUniqueLocal(IPAddress address) =>
+        address.AddressFamily == AddressFamily.InterNetworkV6 && (address.GetAddressBytes()[0] & 0xFE) == 0xFC;
 
     /// <summary>
     /// Whether <paramref name="address"/> is an IPv4 address a socket can be bound to on purpose. The

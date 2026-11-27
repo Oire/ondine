@@ -19,14 +19,24 @@ internal static class StatusMapper {
     /// <param name="noSpaceError">
     /// The text of Ondine's lack-of-space stop, or null. It applies only while the torrent is stopped.
     /// </param>
+    /// <param name="pausedByBlock">
+    /// Whether the kill switch stopped it, or holds it until the engine may start. It applies only while the
+    /// torrent is stopped, and gives way to the lack-of-space error.
+    /// </param>
     /// <exception cref="ArgumentOutOfRangeException">A state this version doesn't know.</exception>
-    public static TorrentStatus Map(TorrentState state, string? noSpaceError) => state switch {
+    public static TorrentStatus Map(
+        TorrentState state,
+        string? noSpaceError,
+        bool pausedByBlock = false
+    ) => state switch {
         TorrentState.Metadata or TorrentState.FetchingHashes => TorrentStatus.FetchingDetails,
         TorrentState.Hashing or TorrentState.HashingPaused => TorrentStatus.Checking,
         TorrentState.Starting or TorrentState.Downloading => TorrentStatus.Downloading,
         TorrentState.Seeding => TorrentStatus.Seeding,
         TorrentState.Stopped or TorrentState.Stopping or TorrentState.Paused =>
-            noSpaceError is null ? TorrentStatus.Paused : TorrentStatus.Error,
+            noSpaceError is not null ? TorrentStatus.Error
+            : pausedByBlock ? TorrentStatus.BlockedByVpn
+            : TorrentStatus.Paused,
         TorrentState.Error => TorrentStatus.Error,
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, "A torrent state Ondine doesn't know."),
     };

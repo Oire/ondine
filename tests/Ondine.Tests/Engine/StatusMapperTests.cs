@@ -41,6 +41,24 @@ public sealed class StatusMapperTests {
     public void Map_AStoppedTorrentHeldForSpace_IsAnError(TorrentState state) =>
         StatusMapper.Map(state, "Not enough disk space").Should().Be(TorrentStatus.Error);
 
+    [Theory]
+    [InlineData(TorrentState.Stopped)]
+    [InlineData(TorrentState.Stopping)]
+    [InlineData(TorrentState.Paused)]
+    public void Map_AStoppedTorrentInTheBlockSet_IsBlockedByVpn(TorrentState state) =>
+        StatusMapper.Map(state, null, pausedByBlock: true).Should().Be(TorrentStatus.BlockedByVpn);
+
+    [Fact]
+    public void Map_TheSpaceErrorComesBeforeTheBlock() =>
+        StatusMapper.Map(TorrentState.Stopped, "Not enough disk space", pausedByBlock: true).Should().Be(TorrentStatus.Error);
+
+    [Theory]
+    [InlineData(TorrentState.Seeding, "Seeding")]
+    [InlineData(TorrentState.Downloading, "Downloading")]
+    [InlineData(TorrentState.Metadata, "FetchingDetails")]
+    public void Map_TheBlockDoesNotHideARunningState(TorrentState state, string expected) =>
+        StatusMapper.Map(state, null, pausedByBlock: true).Should().Be(Enum.Parse<TorrentStatus>(expected));
+
     [Fact]
     public void Map_TheSpaceHoldDoesNotHideARunningState() =>
         StatusMapper.Map(TorrentState.Downloading, "Not enough disk space").Should().Be(TorrentStatus.Downloading);

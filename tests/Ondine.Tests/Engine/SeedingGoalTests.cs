@@ -150,8 +150,7 @@ public sealed class SeedingGoalTests: IAsyncLifetime {
                 SaveFolder = _host.Downloads, UploadedBytes = 10 * Size, DownloadedBytes = 1,
             },
         ]);
-        var service = _host.CreateService(storage: storage);
-        await service.RestoreAsync();
+        var service = await _host.RestoreServiceAsync(storage);
         await EngineTestHost.WaitForAsync(service, torrent.Id, info => info.Status == TorrentStatus.Downloading);
         service.SetSeedingGoal(SeedingGoal.AtRatio(1.0));
 
@@ -178,8 +177,7 @@ public sealed class SeedingGoalTests: IAsyncLifetime {
                 SeedingSeconds = seedingSeconds,
             },
         ]);
-        var service = _host.CreateService(storage: storage);
-        await service.RestoreAsync();
+        var service = await _host.RestoreServiceAsync(storage);
         await EngineTestHost.WaitForAsync(service, torrent.Id, info => info.Status == TorrentStatus.Seeding);
         return (service, storage, torrent.Id);
     }

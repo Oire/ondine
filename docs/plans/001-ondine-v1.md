@@ -29,10 +29,10 @@ plan and shares no code.
 - [ ] Ctrl+O, dragging files onto the window, and opening a `.torrent` file or magnet link from outside (forwarded to the already running copy) all add torrents the same way
 - [ ] The main list shows Name, Status, Progress, Size, Download speed, Upload speed, Seeds, Peers, Time left and Ratio, updates every second without moving the focus or re-sorting under the user, and JAWS reads the focused row
 - [ ] Pause/resume (Ctrl+P), remove with or without files (Delete), Details (Enter on a row), and opening the download folder (Ctrl+E) work from the keyboard and from menus, and the user's own actions are announced through `LiveRegion`
-- [ ] With the kill switch on, every socket (listener, outgoing peers, DHT, HTTP and UDP trackers, web seeds) is bound to the chosen adapter's address. Tests prove it two ways: loopback test servers record the source address of every TCP, HTTP and UDP connection the engine's connectors make, and a socket bound to 127.0.0.1 can't reach one of the machine's own non-loopback addresses, while an unbound socket can
+- [x] With the kill switch on, every socket (listener, outgoing peers, DHT, HTTP and UDP trackers, web seeds) is bound to the chosen adapter's address. Tests prove it two ways: loopback test servers record the source address of every TCP, HTTP and UDP connection the engine's connectors make, and a socket bound to 127.0.0.1 can't reach one of the machine's own non-loopback addresses, while an unbound socket can
 - [ ] With the kill switch on, the engine never starts without the adapter and stops before anything else happens when the adapter's address disappears or changes. Torrents paused by a block resume by themselves only when automatic resume is on. Resume is refused while blocked, with the announcement "Resume blocked, your VPN is off"
 - [x] UPnP, NAT-PMP and local peer discovery are always off in v1, whatever the kill switch setting
-- [ ] With the kill switch on and the VPN not connected, nothing listens and nothing is sent: the engine has no listener and no DHT, and torrents added in that state wait as Blocked by VPN
+- [x] With the kill switch on and the VPN not connected, nothing listens and nothing is sent: the engine has no listener and no DHT, and torrents added in that state wait as Blocked by VPN
 - [ ] With "Reserve disk space when adding" on (the default), a torrent bigger than the free space on its drive is refused when it's added, with a message giving both sizes; a magnet link is checked when its details arrive, and stopped with the error "Not enough disk space" if it doesn't fit, which survives a restart. The files are preallocated
 - [ ] "Maximum active downloads" and "Maximum active seeds" (0 = no limit, the default) keep the rest Queued, and a queued torrent starts as soon as a slot frees up
 - [ ] With "Pause on metered networks" on (the default), torrents pause while Windows reports the connection as metered and resume when it isn't; the user can still resume one by hand
@@ -477,25 +477,29 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - Create: `src/Ondine/Engine/IEngineControl.cs`, `src/Ondine/Engine/ResumeResult.cs`
 - Modify: `src/Ondine/Engine/TorrentService.cs`, `src/Ondine/Engine/TorrentStorageService.cs`, `src/Ondine/Program.cs`
 - Create: `tests/Ondine.Tests/KillSwitch/KillSwitchServiceTests.cs`, `tests/Ondine.Tests/KillSwitch/AdapterMatcherTests.cs`, `tests/Ondine.Tests/KillSwitch/FakeNetworkSource.cs`, `tests/Ondine.Tests/Engine/BlockSetTests.cs`
+- As built: also `tests/Ondine.Tests/KillSwitch/RecordingEngineControl.cs` and `WindowsNetworkSourceTests.cs`; `src/Ondine/Engine/StatusMapper.cs`, `ITorrentService.cs`, `Binding/BindAddress.cs` and `Services/SettingsMapper.cs` changed too. `TorrentStorageService` needed no change: `pausedByBlock` was already kept.
 
 #### Steps
-- [ ] Write the adapter side:
+- [x] Write the adapter side:
   - `AdapterInfo`: Name, Id, Description, Kind, IsUp, IPv4, and IPv6, which holds only a global unicast or unique-local address.
   - `INetworkSource`: `GetAdapters()` and a `Changed` event.
   - `WindowsNetworkSource`, built on `NetworkInterface.GetAllNetworkInterfaces()`, `NetworkChange.NetworkAddressChanged` and `NetworkAvailabilityChanged`. Loopback and adapters that are down are listed but marked. Of an adapter's IPv6 addresses it keeps only a global unicast or unique-local one that isn't temporary (`SuffixOrigin.Random` addresses are skipped), preferring global unicast when it has both.
-- [ ] ➕ Accept unique-local IPv6 (fc00::/7) as well as global unicast (2000::/3), as Task 3's `BindAddress` now describes: change `BindAddress`'s IPv6 check (still refusing link-local `fe80::`, multicast and the unspecified address) and its tests, so a unique-local address is accepted and the builder's `"ipv6"` endpoint uses it.
-- [ ] Write `AdapterMatcher`: an exact name match first, then the stored Id. The built-in Windows VPN's PPP adapters can get a new Id on each connection; the name stays the same.
-- [ ] Write `IEngineControl`, implemented by `TorrentService`:
+  - As built: an IPv4 link-local address (169.254.0.0/16, what Windows gives an adapter nobody handed an address) doesn't count, so such an adapter blocks instead of looking protected. `AdapterInfo.IsLoopback` marks loopback.
+- [x] ➕ Accept unique-local IPv6 (fc00::/7) as well as global unicast (2000::/3), as Task 3's `BindAddress` now describes: change `BindAddress`'s IPv6 check (still refusing link-local `fe80::`, multicast and the unspecified address) and its tests, so a unique-local address is accepted and the builder's `"ipv6"` endpoint uses it.
+- [x] Write `AdapterMatcher`: an exact name match first, then the stored Id. The built-in Windows VPN's PPP adapters can get a new Id on each connection; the name stays the same.
+- [x] Write `IEngineControl`, implemented by `TorrentService`:
   - `StartAsync()`: the first start. Every restored torrent the user didn't pause starts, including those paused by an earlier block, and the block set is cleared.
   - `StopForBlockAsync()`: first applies listen settings with no listener and no DHT (`UpdateSettingsAsync`, as `EngineBuilder` builds them while Blocked), then stops every running torrent and adds it to the block set (persisted as `pausedByBlock`, not `userPaused`), so its status reads Blocked by VPN.
   - `RebindAsync(IPAddress? v4, IPAddress? v6)`, under the same lock as `ApplyOptionsAsync`.
   - `ResumeAfterBlockAsync()`: starts only the torrents in the block set, then clears it.
-- [ ] Adding while Blocked or before the first `StartAsync`: the torrent is added to the engine but not started, and goes straight into the block set, so it shows Blocked by VPN and starts with the others.
-- [ ] Give `TorrentService` the user's side of a block:
+  - As built: `RestoreAsync` only registers the stored torrents with their holds; `StartAsync` starts them, after the disk-space check, and those held for lack of space stay stopped. `StopForBlockAsync` sets `BindAddress` to Blocked itself, as its very first step, before it waits for the service lock; a torrent that fails to stop is logged and the rest are still stopped, through the same stop that tolerates MonoTorrent's fast-resume write race. `RebindAsync` sets `BindAddress` (Any for two nulls) and applies the listen settings under the lock; when anything in it fails, `BindAddress` goes back to Blocked with no listener and no DHT, and the exception goes on to the kill switch. `TorrentService` knows the switch is blocking from `BindAddress.Mode == Blocked`, which is true exactly while the switch blocks.
+- [x] Adding while Blocked or before the first `StartAsync`: the torrent is added to the engine but not started, and goes straight into the block set, so it shows Blocked by VPN and starts with the others.
+- [x] Give `TorrentService` the user's side of a block:
   - `ResumeAsync` while the kill switch is Blocked does nothing and returns `ResumeResult.BlockedByVpn`.
   - While Protected, resuming a block-paused torrent by hand removes it from the block set.
   - Pausing a block-paused torrent by hand turns it into a user pause.
-- [ ] Write `KillSwitchService`, implementing `IKillSwitchState`, following the flow in Technical details:
+  - As built: `ResumeResult` is a plain enum (Resumed, BlockedByVpn, NotEnoughSpace, NotFound), returned by `ResumeAsync` and `ResumeAllAsync`. `StatusMapper.Map` takes a "paused by block" flag, so a stopped torrent in the block set shows Blocked by VPN (the lack-of-space error still comes first).
+- [x] Write `KillSwitchService`, implementing `IKillSwitchState`, following the flow in Technical details:
   - **States:** Off, Protected and Blocked, plus a reason. With the switch enabled in settings it starts Blocked, matching `BindAddress` (Task 3), until the first check finds the adapter.
   - **Inputs:** `KillSwitchOptions` (enabled, adapter name and Id, automatic resume), mapped from `AppSettings.Vpn` in `Program`.
   - **When it checks:** `Evaluate()` runs on every `Changed` event, on a 2-second timer, and on `Configure(options)`, serialized so two checks never overlap.
@@ -504,7 +508,8 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - **Turning it off:** `BindAddress` back to Any, `RebindAsync`, and the block set is resumed.
   - **"Changed"** means either the IPv4 or the IPv6 address changed.
   - Raises `StateChanged`.
-- [ ] tests for `KillSwitchService`, with `FakeNetworkSource` and a recording `IEngineControl`:
+  - As built: `StartWatchingAsync()` subscribes to `Changed`, starts the timer and runs the first check; `ConfigureAsync(options)` and `EvaluateAsync()` are awaitable. `Program` restores the torrents, then starts watching, and on exit disposes the kill switch before the torrents. `SettingsMapper.ToKillSwitchOptions` maps `AppSettings.Vpn`. The reasons are plain words through `EngineText._`: "<adapter> is not connected", "No VPN adapter is chosen", "Can't use <adapter>: <message>".
+- [x] tests for `KillSwitchService`, with `FakeNetworkSource` and a recording `IEngineControl`:
   - With the switch off, the engine starts at once with "any" address.
   - With the switch on, the engine never starts without the adapter, and the first start resumes every torrent the user didn't pause, even with automatic resume off.
   - The stop happens before anything else when an address disappears or changes, for IPv4 and IPv6 alike.
@@ -515,7 +520,8 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - A binding failure leaves the state Blocked, with the reason.
   - With the switch enabled and the adapter missing at startup, the engine is built with no listener and no DHT, and a magnet link added then isn't started and shows Blocked by VPN.
   - `StopForBlockAsync` removes the listener and DHT before stopping torrents.
-- [ ] tests for the block set (`BlockSetTests`) and `AdapterMatcher`:
+  - As built: also a block that sends no "stopped" announce to a UDP tracker on 127.0.0.1 while a user pause does, and a stop for a block that still stops a torrent whose fast-resume file is busy. The real-engine tests live in `KillSwitchServiceTests` and `BlockSetTests`; `WindowsNetworkSourceTests` covers the address choice and the loopback adapter.
+- [x] tests for the block set (`BlockSetTests`) and `AdapterMatcher`:
   - Resume is refused while Blocked.
   - A manual resume while Protected removes the torrent from the block set.
   - The block set survives a save and reload as `pausedByBlock`.
@@ -1093,6 +1099,12 @@ Each `Evaluate()` runs on an adapter change event, the 2-second timer or `Config
   3. If the engine hasn't started: `StartAsync()`, which starts every torrent the user didn't pause.
   4. Otherwise, `ResumeAfterBlockAsync()` runs in two cases. One is that the switch was just turned on, because the user asked for this change. The other is recovery from an earlier Blocked state with automatic resume on. Otherwise the block set waits for the user.
   5. The state becomes Protected.
+
+Two points the steps above leave implicit (settled in Task 7):
+- **Turning the switch on while the adapter is missing** blocks at once; the torrents it stopped resume when protection is first reached, whatever the automatic-resume setting, because the user asked for the change. Choosing another adapter in Settings counts the same way. After that first protection, every later block is the VPN's doing.
+- **An address change while protected counts as a block:** the torrents it stopped resume by themselves only with automatic resume on.
+
+As built, `StopForBlockAsync()` sets `BindAddress` to Blocked as its own first step and `RebindAsync()` sets the new addresses itself, so the kill switch calls only the `IEngineControl` methods. A failed rebind leaves `BindAddress` Blocked.
 
 What the user can do while blocked:
 - **While Blocked:** Resume is refused, with the announcement "Resume blocked, your VPN is off".
