@@ -45,7 +45,9 @@ internal interface ITorrentService {
     /// <summary>
     /// Resumes a torrent. While the kill switch is blocking, nothing changes and the result says so. One that
     /// still doesn't fit on its drive stays stopped with the lack-of-space error, and
-    /// <see cref="TorrentFailed"/> is raised again. One the kill switch stopped leaves the block set.
+    /// <see cref="TorrentFailed"/> is raised again. One the kill switch stopped leaves the block set, and one a
+    /// metered network paused runs on that network. A queued torrent goes first in its group and starts; the
+    /// last of the group to start waits as Queued instead.
     /// </summary>
     Task<ResumeResult> ResumeAsync(string id);
 
@@ -68,4 +70,10 @@ internal interface ITorrentService {
     /// the user resumes it.
     /// </summary>
     void SetSeedingGoal(SeedingGoal goal);
+
+    /// <summary>
+    /// Sets how many torrents may download and seed at once, and starts and stops torrents to match at once; the
+    /// rest wait as Queued.
+    /// </summary>
+    Task SetRunLimitsAsync(RunLimits limits);
 }

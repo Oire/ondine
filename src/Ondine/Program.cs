@@ -69,11 +69,22 @@ internal static class Program {
                 storage
             );
             torrents.SetSeedingGoal(SettingsMapper.ToSeedingGoal(settings.Connection));
+            using var costs = new WindowsConnectionCostSource();
+            var metered = new MeteredNetworkService(
+                costs,
+                torrents,
+                SettingsMapper.ToPauseOnMetered(settings.Connection)
+            );
             using var network = new WindowsNetworkSource();
             var killSwitch = new KillSwitchService(network, torrents, SettingsMapper.ToKillSwitchOptions(settings.Vpn));
 
             // Nothing starts until the kill switch's first check says the engine may run.
-            var startup = StartTorrentsAsync(torrents, killSwitch);
+            var startup = StartTorrentsAsync(
+                torrents,
+                SettingsMapper.ToRunLimits(settings.Connection),
+                metered,
+                killSwitch
+            );
             int exitCode;
 
             try {
@@ -83,7 +94,7 @@ internal static class Program {
                 });
             } finally {
                 // Saves the list with this session's totals, so ratio and seeding time survive the restart.
-                ShutDownTorrentsAsync(torrents, killSwitch, startup).GetAwaiter().GetResult();
+                ShutDownTorrentsAsync(torrents, metered, killSwitch, startup).GetAwaiter().GetResult();
             }
 
             Log.Information("App shutdown: exit code {ExitCode}", exitCode);
@@ -99,14 +110,28 @@ internal static class Program {
     }
 
     /// <summary>
-    /// Adds the torrents of the last session, then lets the kill switch start the engine when it may run. A
-    /// failed restore is logged and Ondine starts without them.
+    /// Sets the active-torrent limits, adds the torrents of the last session, holds or releases them for a
+    /// metered network, then lets the kill switch start the engine when it may run. A failed restore is logged
+    /// and Ondine starts without them.
     /// </summary>
-    private static async Task StartTorrentsAsync(TorrentService torrents, KillSwitchService killSwitch) {
+    private static async Task StartTorrentsAsync(
+        TorrentService torrents,
+        RunLimits limits,
+        MeteredNetworkService metered,
+        KillSwitchService killSwitch
+    ) {
         try {
+            await torrents.SetRunLimitsAsync(limits).ConfigureAwait(false);
             await torrents.RestoreAsync().ConfigureAwait(false);
         } catch (Exception ex) {
             Log.Error(ex, "App startup: the torrents of the last session couldn't be restored");
+        }
+
+        // Before the first start, so nothing starts on a metered network only to pause a moment later.
+        try {
+            await metered.StartAsync().ConfigureAwait(false);
+        } catch (Exception ex) {
+            Log.Error(ex, "App startup: watching for metered networks didn't start");
         }
 
         try {
@@ -116,14 +141,28 @@ internal static class Program {
         }
     }
 
-    /// <summary>Waits for the startup to end, stops the kill switch, then stops the torrents and saves them.</summary>
-    private static async Task ShutDownTorrentsAsync(TorrentService torrents, KillSwitchService killSwitch, Task startup) {
+    /// <summary>
+    /// Waits for the startup to end, stops the kill switch and the metered-network watch, then stops the torrents
+    /// and saves them.
+    /// </summary>
+    private static async Task ShutDownTorrentsAsync(
+        TorrentService torrents,
+        MeteredNetworkService metered,
+        KillSwitchService killSwitch,
+        Task startup
+    ) {
         await startup.ConfigureAwait(false);
 
         try {
             await killSwitch.DisposeAsync().ConfigureAwait(false);
         } catch (Exception ex) {
             Log.Error(ex, "App shutdown: the kill switch didn't stop cleanly");
+        }
+
+        try {
+            await metered.DisposeAsync().ConfigureAwait(false);
+        } catch (Exception ex) {
+            Log.Error(ex, "App shutdown: watching for metered networks didn't stop cleanly");
         }
 
         try {

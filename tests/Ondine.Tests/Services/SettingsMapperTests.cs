@@ -84,6 +84,26 @@ public sealed class SettingsMapperTests {
     }
 
     [Fact]
+    public void ToRunLimits_TheDefaults_AreNoLimits() =>
+        SettingsMapper.ToRunLimits(new ConnectionSettings()).Should().Be(RunLimits.None);
+
+    [Fact]
+    public void ToRunLimits_MapsTheConnectionPage() =>
+        SettingsMapper.ToRunLimits(new ConnectionSettings { MaxActiveDownloads = 3, MaxActiveSeeds = 5 })
+            .Should().Be(new RunLimits { MaximumActiveDownloads = 3, MaximumActiveSeeds = 5 });
+
+    [Fact]
+    public void ToRunLimits_ANegativeLimitIsNoLimit() =>
+        SettingsMapper.ToRunLimits(new ConnectionSettings { MaxActiveDownloads = -1, MaxActiveSeeds = -2 })
+            .Should().Be(RunLimits.None);
+
+    [Fact]
+    public void ToPauseOnMetered_IsOnByDefault_AndFollowsTheSetting() {
+        SettingsMapper.ToPauseOnMetered(new ConnectionSettings()).Should().BeTrue();
+        SettingsMapper.ToPauseOnMetered(new ConnectionSettings { PauseOnMetered = false }).Should().BeFalse();
+    }
+
+    [Fact]
     public void ToKillSwitchOptions_TheDefaults_AreOff() {
         SettingsMapper.ToKillSwitchOptions(new VpnSettings()).Should().Be(KillSwitchOptions.Off);
     }

@@ -13,7 +13,7 @@ public sealed class StatusMapperTests {
     public void Map_KnowsEveryTorrentState() {
         // A state added by a MonoTorrent update must fail here, not show up as a crash in the list.
         foreach (var state in Enum.GetValues<TorrentState>()) {
-            var map = () => StatusMapper.Map(state, null);
+            var map = () => StatusMapper.Map(state, TorrentHolds.None);
 
             map.Should().NotThrow($"{state} needs a status");
         }
@@ -32,36 +32,67 @@ public sealed class StatusMapperTests {
     [InlineData(TorrentState.Paused, nameof(TorrentStatus.Paused))]
     [InlineData(TorrentState.Error, nameof(TorrentStatus.Error))]
     public void Map_FollowsTheStatusTable(TorrentState state, string expected) =>
-        StatusMapper.Map(state, null).Should().Be(Enum.Parse<TorrentStatus>(expected));
+        StatusMapper.Map(state, TorrentHolds.None).Should().Be(Enum.Parse<TorrentStatus>(expected));
 
     [Theory]
     [InlineData(TorrentState.Stopped)]
     [InlineData(TorrentState.Stopping)]
     [InlineData(TorrentState.Paused)]
     public void Map_AStoppedTorrentHeldForSpace_IsAnError(TorrentState state) =>
-        StatusMapper.Map(state, "Not enough disk space").Should().Be(TorrentStatus.Error);
+        StatusMapper.Map(state, TorrentHolds.NoSpace).Should().Be(TorrentStatus.Error);
 
     [Theory]
     [InlineData(TorrentState.Stopped)]
     [InlineData(TorrentState.Stopping)]
     [InlineData(TorrentState.Paused)]
     public void Map_AStoppedTorrentInTheBlockSet_IsBlockedByVpn(TorrentState state) =>
-        StatusMapper.Map(state, null, pausedByBlock: true).Should().Be(TorrentStatus.BlockedByVpn);
+        StatusMapper.Map(state, TorrentHolds.Vpn).Should().Be(TorrentStatus.BlockedByVpn);
 
     [Fact]
     public void Map_TheSpaceErrorComesBeforeTheBlock() =>
-        StatusMapper.Map(TorrentState.Stopped, "Not enough disk space", pausedByBlock: true).Should().Be(TorrentStatus.Error);
+        StatusMapper.Map(TorrentState.Stopped, TorrentHolds.NoSpace | TorrentHolds.Vpn).Should().Be(TorrentStatus.Error);
 
     [Theory]
     [InlineData(TorrentState.Seeding, "Seeding")]
     [InlineData(TorrentState.Downloading, "Downloading")]
     [InlineData(TorrentState.Metadata, "FetchingDetails")]
     public void Map_TheBlockDoesNotHideARunningState(TorrentState state, string expected) =>
-        StatusMapper.Map(state, null, pausedByBlock: true).Should().Be(Enum.Parse<TorrentStatus>(expected));
+        StatusMapper.Map(state, TorrentHolds.Vpn).Should().Be(Enum.Parse<TorrentStatus>(expected));
 
     [Fact]
     public void Map_TheSpaceHoldDoesNotHideARunningState() =>
-        StatusMapper.Map(TorrentState.Downloading, "Not enough disk space").Should().Be(TorrentStatus.Downloading);
+        StatusMapper.Map(TorrentState.Downloading, TorrentHolds.NoSpace).Should().Be(TorrentStatus.Downloading);
+
+    [Theory]
+    [InlineData(TorrentState.Stopped)]
+    [InlineData(TorrentState.Stopping)]
+    [InlineData(TorrentState.Paused)]
+    public void Map_AStoppedTorrentTheMeteredNetworkHolds_IsPausedMetered(TorrentState state) =>
+        StatusMapper.Map(state, TorrentHolds.Metered).Should().Be(TorrentStatus.PausedMetered);
+
+    [Theory]
+    [InlineData(TorrentState.Stopped)]
+    [InlineData(TorrentState.Stopping)]
+    [InlineData(TorrentState.Paused)]
+    public void Map_AStoppedTorrentThePlanQueued_IsQueued(TorrentState state) =>
+        StatusMapper.Map(state, TorrentHolds.None, queued: true).Should().Be(TorrentStatus.Queued);
+
+    [Theory]
+    [InlineData((int)(TorrentHolds.NoSpace | TorrentHolds.Vpn | TorrentHolds.Metered | TorrentHolds.User), "Error")]
+    [InlineData((int)(TorrentHolds.Vpn | TorrentHolds.Metered | TorrentHolds.User), "BlockedByVpn")]
+    [InlineData((int)(TorrentHolds.Metered | TorrentHolds.User), "PausedMetered")]
+    [InlineData((int)TorrentHolds.User, "Paused")]
+    public void Map_TheHoldsComeInTheOrderOfTheStatusTable_BeforeTheQueue(int holds, string expected) =>
+        StatusMapper.Map(TorrentState.Stopped, (TorrentHolds)holds, queued: true).Should().Be(Enum.Parse<TorrentStatus>(expected));
+
+    [Theory]
+    [InlineData(TorrentState.Seeding, "Seeding")]
+    [InlineData(TorrentState.Downloading, "Downloading")]
+    [InlineData(TorrentState.Hashing, "Checking")]
+    public void Map_NeitherTheMeteredHoldNorTheQueueHideARunningState(TorrentState state, string expected) {
+        StatusMapper.Map(state, TorrentHolds.Metered).Should().Be(Enum.Parse<TorrentStatus>(expected));
+        StatusMapper.Map(state, TorrentHolds.None, queued: true).Should().Be(Enum.Parse<TorrentStatus>(expected));
+    }
 
     [Fact]
     public void ErrorText_IsNullUnlessTheStatusIsAnError() =>

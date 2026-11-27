@@ -171,7 +171,9 @@ run `dotnet format Ondine.slnx` before pushing.
 - `WxKit` is pinned to `0.1.1` and `MonoTorrent` to `3.9.0-alpha.unstable.rev0000` (read its
   source at tag `release-v3.9.0-alpha-0000`). Moving either is a deliberate change, never a
   floating version. When moving MonoTorrent, check the settings API, `DhtEndPoint`, the copy of
-  its UDP tracker connection in `Engine/Binding`, and the binding tests.
+  its UDP tracker connection in `Engine/Binding`, and the binding tests. `TorrentService.StopLockedAsync`
+  works around two MonoTorrent stop races (a busy fast-resume file, and a finishing start that undoes a
+  stop); see whether a new version still has them.
 - Native AOT is off (`PublishAot` false): it's unverified for MonoTorrent.
 
 ## Structure

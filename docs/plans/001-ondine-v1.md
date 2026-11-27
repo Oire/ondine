@@ -34,7 +34,7 @@ plan and shares no code.
 - [x] UPnP, NAT-PMP and local peer discovery are always off in v1, whatever the kill switch setting
 - [x] With the kill switch on and the VPN not connected, nothing listens and nothing is sent: the engine has no listener and no DHT, and torrents added in that state wait as Blocked by VPN
 - [ ] With "Reserve disk space when adding" on (the default), a torrent bigger than the free space on its drive is refused when it's added, with a message giving both sizes; a magnet link is checked when its details arrive, and stopped with the error "Not enough disk space" if it doesn't fit, which survives a restart. The files are preallocated
-- [ ] "Maximum active downloads" and "Maximum active seeds" (0 = no limit, the default) keep the rest Queued, and a queued torrent starts as soon as a slot frees up
+- [x] "Maximum active downloads" and "Maximum active seeds" (0 = no limit, the default) keep the rest Queued, and a queued torrent starts as soon as a slot frees up
 - [ ] With "Pause on metered networks" on (the default), torrents pause while Windows reports the connection as metered and resume when it isn't; the user can still resume one by hand
 - [ ] View → Show filters the list (All, Downloading, Seeding, Paused, With errors); the choice is remembered, and the list's name and the status bar say what's shown
 - [x] Ratio and seeding time survive a restart, and restarting doesn't announce "finished" for torrents that were already seeding
@@ -534,24 +534,33 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - Create: `src/Ondine/Services/MeteredNetworkService.cs`, `src/Ondine/Services/IMeteredState.cs`, `src/Ondine/Services/IConnectionCostSource.cs`, `src/Ondine/Services/WindowsConnectionCostSource.cs`, `src/Ondine/Services/ConnectionCost.cs`
 - Modify: `src/Ondine/Engine/TorrentService.cs`, `src/Ondine/Engine/TorrentStorageService.cs`, `src/Ondine/Engine/StatusMapper.cs`, `src/Ondine/Services/SettingsMapper.cs`, `src/Ondine/Program.cs`
 - Create: `tests/Ondine.Tests/Engine/RunPlannerTests.cs`, `tests/Ondine.Tests/Services/MeteredNetworkServiceTests.cs`, `tests/Ondine.Tests/Services/FakeConnectionCostSource.cs`
+- As built: also `src/Ondine/Engine/RunCandidate.cs` (the planner's input), `RunDecision.cs` (Run, Queued, Held) and `IMeteredControl.cs` (what `MeteredNetworkService` asks of `TorrentService`); `TorrentEntry.cs`, `ITorrentService.cs` changed too, and `TorrentStorageService` needed no change. Tests: also `tests/Ondine.Tests/Engine/TorrentQueueTests.cs` (the limits on a real engine), `tests/Ondine.Tests/Services/RecordingMeteredControl.cs` and `WindowsConnectionCostSourceTests.cs`.
 
 #### Steps
-- [ ] Write `TorrentHolds` (a `[Flags]` enum: `User`, `Vpn`, `Metered`, `NoSpace`) and `RunLimits` (maximum active downloads and seeds, 0 = no limit). `TorrentService` keeps each torrent's holds, mapped to and from the persisted flags of Task 5; the block set of Task 7 is the `Vpn` hold, and a reached seeding goal sets `User`.
-- [ ] Write `RunPlanner.Plan(torrents, limits)`, pure logic. Each input has an Id, its holds, whether it's complete, and its added order. The result (`RunPlan`) says, for every torrent, Run, Queued or Held:
+- [x] Write `TorrentHolds` (a `[Flags]` enum: `User`, `Vpn`, `Metered`, `NoSpace`) and `RunLimits` (maximum active downloads and seeds, 0 = no limit). `TorrentService` keeps each torrent's holds, mapped to and from the persisted flags of Task 5; the block set of Task 7 is the `Vpn` hold, and a reached seeding goal sets `User`.
+  - As built: `TorrentEntry.Holds` keeps the flags; `NoSpace` comes and goes with the lack-of-space text. A torrent MonoTorrent stopped with an error has no hold but is held all the same (`RunCandidate.HasFailed`), until the user resumes it.
+  - As built: a block gives the `Vpn` hold, and a metered network the `Metered` hold, to every torrent that would run sooner or later (running, queued, or held by the other one), not only the running ones. Otherwise a queued torrent would start in a slot the hold freed, on the metered network or after a block the user didn't resume. A user's pause replaces both holds.
+- [x] Write `RunPlanner.Plan(torrents, limits)`, pure logic. Each input has an Id, its holds, whether it's complete, and its added order. The result (`RunPlan`) says, for every torrent, Run, Queued or Held:
   - A torrent with any hold is Held, and never counts against a limit.
   - The others are split into downloads (incomplete) and seeds (complete). Each group runs in added order up to its limit; the rest are Queued.
   - A torrent the user resumed by hand moves to the front of its group's order, so "Resume" on a queued torrent starts it, and the last-started one of that group is queued instead.
-- [ ] `TorrentService` runs the planner after every change (add, remove, pause, resume, a torrent finishing, a hold set or cleared, a limit changed) and starts or stops torrents to match. Queued torrents show the status Queued; the `TorrentState` mapping is unchanged for torrents that run.
-- [ ] Write `MeteredNetworkService`, implementing `IMeteredState` (`IsMetered`, `Changed`), over `IConnectionCostSource`:
+  - As built: the most recent hand resume comes first. That order lasts for the session (it isn't in `torrents.json`); pausing a torrent drops it, and Resume all moves no torrent ahead of the others.
+- [x] `TorrentService` runs the planner after every change (add, remove, pause, resume, a torrent finishing, a hold set or cleared, a limit changed) and starts or stops torrents to match. Queued torrents show the status Queued; the `TorrentState` mapping is unchanged for torrents that run.
+  - As built: the plan is applied under the service lock, stops first, then starts, each start after its space check (one that doesn't fit gets the `NoSpace` hold and the plan is made again). Nothing starts before `StartAsync` or while `BindAddress` is Blocked, checked again before each start; stopping is always allowed. The plan is also made again on every change of a torrent to Seeding, Downloading, Stopped or Error, which covers a finished download, a check that finds a torrent complete, and a torrent that fails. A complete torrent added counts as a download until its check finds it complete.
+  - **Found in Task 8 (MonoTorrent):** `StartingMode.WaitForStartingToComplete` sets the next mode (Downloading or Seeding) after awaiting its fast-resume write without looking whether a stop came in meanwhile. A stop in that window is undone: the torrent runs on, and `StopAsync` throws `ObjectDisposedException` from the disposed `StoppingMode`'s token. `StopLockedAsync` stops it again (up to three tries), and should a stale start undo a stop that did finish, the state change makes the plan again, which stops a torrent that has a hold or no slot. `DisposeAsync` tolerates the exception too.
+- [x] Write `MeteredNetworkService`, implementing `IMeteredState` (`IsMetered`, `Changed`), over `IConnectionCostSource`:
   - `WindowsConnectionCostSource` uses `Windows.Networking.Connectivity.NetworkInformation`: the connected profiles with internet access, skipping VPN profiles (their cost says nothing about the link underneath). A profile is metered when its `NetworkCostType` is Fixed or Variable, or it's roaming, or over its data limit. `NetworkStatusChanged` raises `Changed`.
   - When `IsMetered` turns true and "Pause on metered networks" is on, every running torrent gets the `Metered` hold (persisted as `pausedByMetered`), shows "Paused (metered network)", and a notification says "Paused: metered network". When it turns false, the `Metered` hold is cleared everywhere and the planner restarts them.
   - Resuming a torrent by hand while metered clears its `Metered` hold, so the user can override; it isn't paused again until the network changes.
   - Turning the setting off clears every `Metered` hold.
   - The kill switch's `Vpn` hold and the `Metered` hold are independent: a torrent runs only when it has neither.
-- [ ] `SettingsMapper` maps the limits and the metered setting; `TorrentService.SetRunLimits(RunLimits)` applies a change at once.
-- [ ] tests for `RunPlanner`: no limits, a download limit, a seed limit, holds not counting, a hand-resumed torrent jumping the queue, a finished download moving to the seed group, and a removed torrent freeing a slot.
-- [ ] tests for `MeteredNetworkService`, with `FakeConnectionCostSource`: metered pauses and unmetered resumes, the hand override, the setting off, a VPN profile ignored, and the `Vpn` and `Metered` holds together (VPN back while still metered keeps it paused).
-- [ ] tests for `StatusMapper`: Queued and PausedMetered.
+  - As built: `IConnectionCostSource.GetConnections()` lists every connected profile as a `ConnectionCost` (name, `IsVpn`, `HasInternetAccess`, the WinRT `NetworkCostType`, roaming, over the data limit), and `MeteredNetworkService.IsMeteredNetwork` skips VPN profiles and those without internet access, so the rule is tested with the fake. The connection is metered when any profile that counts is. Windows doesn't mark a VPN's profile, so `WindowsConnectionCostSource.IsVpnAdapter` goes by the adapter: PPP, tunnel and virtual (Wintun) interface types, or a description naming a VPN, TAP, TUN, Wintun, WireGuard or AmneziaWG.
+  - As built: the holds are set or cleared when `IsMetered` changes, not on every check while it stays metered, so a hand resume lasts until the network turns unmetered and metered again. The first check holds or releases in any case, so the last session's `pausedByMetered` doesn't linger. A torrent added while metered gets the `Metered` hold. `TorrentService` implements `IMeteredControl` (`HoldForMeteredAsync`, `ReleaseMeteredAsync`); `MeteredNetworkService.StartAsync()` subscribes and makes the first check, `ConfigureAsync(pauseOnMetered)` applies the setting. The "Paused: metered network" notification comes from `IMeteredState.Changed` in Task 15.
+- [x] `SettingsMapper` maps the limits and the metered setting; `TorrentService.SetRunLimits(RunLimits)` applies a change at once.
+  - As built: `ToRunLimits(ConnectionSettings)` (a negative limit is no limit) and `ToPauseOnMetered(ConnectionSettings)`. The method is `SetRunLimitsAsync(RunLimits)`, on `ITorrentService` too, since it starts and stops torrents. `Program` sets the limits, restores the torrents, makes the first metered check, and only then starts the kill switch, so nothing starts on a metered network only to pause; on exit it disposes the kill switch, then the metered watch, then the torrents.
+- [x] tests for `RunPlanner`: no limits, a download limit, a seed limit, holds not counting, a hand-resumed torrent jumping the queue, a finished download moving to the seed group, and a removed torrent freeing a slot.
+- [x] tests for `MeteredNetworkService`, with `FakeConnectionCostSource`: metered pauses and unmetered resumes, the hand override, the setting off, a VPN profile ignored, and the `Vpn` and `Metered` holds together (VPN back while still metered keeps it paused).
+- [x] tests for `StatusMapper`: Queued and PausedMetered.
 
 ### Task 9: Command line, single instance, and starting with Windows
 
@@ -998,7 +1007,8 @@ src/Ondine/
                    TorrentStorageJsonContext), TransferTotals,
                    SeedingGoal, SeedingGoalKind, EngineOptions, TorrentDetails
                    (+ Tracker/File/PeerDetails), IEngineControl, ResumeResult, EngineBuilder,
-                   DiskSpaceChecker, IFreeSpaceSource, RunPlanner, RunLimits, RunPlan, TorrentHolds
+                   DiskSpaceChecker, IFreeSpaceSource, RunPlanner, RunLimits, RunPlan, RunCandidate,
+                   RunDecision, TorrentHolds, IMeteredControl
   Engine/Binding/  BindAddress, BindMode, BindingUnavailableException, BoundSocketConnector,
                    HttpHandlerHolder, BoundUdpTrackerConnection, NullPortForwarder,
                    NullLocalPeerDiscovery

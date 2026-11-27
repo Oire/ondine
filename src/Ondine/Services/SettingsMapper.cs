@@ -41,6 +41,22 @@ internal static class SettingsMapper {
         };
     }
 
+    /// <summary>The active-torrent limits from the Connection page; 0, or less, is no limit.</summary>
+    public static RunLimits ToRunLimits(ConnectionSettings connection) {
+        ArgumentNullException.ThrowIfNull(connection);
+
+        return new RunLimits {
+            MaximumActiveDownloads = Math.Max(connection.MaxActiveDownloads, 0),
+            MaximumActiveSeeds = Math.Max(connection.MaxActiveSeeds, 0),
+        };
+    }
+
+    /// <summary>Whether torrents pause on metered networks, from the Connection page.</summary>
+    public static bool ToPauseOnMetered(ConnectionSettings connection) {
+        ArgumentNullException.ThrowIfNull(connection);
+        return connection.PauseOnMetered;
+    }
+
     /// <summary>The kill switch options from the VPN protection page.</summary>
     public static KillSwitchOptions ToKillSwitchOptions(VpnSettings vpn) {
         ArgumentNullException.ThrowIfNull(vpn);

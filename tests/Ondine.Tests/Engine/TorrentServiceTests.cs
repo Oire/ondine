@@ -279,6 +279,27 @@ public sealed class TorrentServiceTests: IAsyncLifetime {
     }
 
     [Fact]
+    public async Task APauseRightAfterAResume_LeavesTheTorrentStopped() {
+        // MonoTorrent's start sets the torrent's next mode when it's done, even when a stop came in meanwhile: the
+        // torrent runs on and the stop fails. The pause must stand all the same.
+        var service = CreateService();
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Flicker", ("f.bin", 20_000));
+        await service.AddTorrentFileAsync(torrent.TorrentPath, torrent.SeedFolder);
+        await WaitForAsync(service, torrent.Id, info => info.Status == TorrentStatus.Seeding);
+
+        for (var round = 0; round < 10; round++) {
+            await service.PauseAsync(torrent.Id);
+            await service.ResumeAsync(torrent.Id);
+            await Task.Delay(round * 3, TestContext.Current.CancellationToken);
+            await service.PauseAsync(torrent.Id);
+
+            await WaitForAsync(service, torrent.Id, info => info.Status == TorrentStatus.Paused);
+            await Task.Delay(200, TestContext.Current.CancellationToken);
+            service.EntryOf(torrent.Id)!.Manager.State.Should().Be(TorrentState.Stopped, $"round {round}");
+        }
+    }
+
+    [Fact]
     public async Task PauseAllAndResumeAll_ActOnEveryTorrent() {
         var service = CreateService();
 

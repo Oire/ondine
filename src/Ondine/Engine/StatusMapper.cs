@@ -14,29 +14,26 @@ internal static class StatusMapper {
     /// <summary>The HRESULT of ERROR_HANDLE_DISK_FULL.</summary>
     private const int HandleDiskFullHResult = unchecked((int)0x80070027);
 
-    /// <summary>The status for MonoTorrent's <paramref name="state"/> and Ondine's own holds.</summary>
+    /// <summary>The status for MonoTorrent's <paramref name="state"/>, Ondine's own holds and the plan.</summary>
     /// <param name="state">The torrent manager's state.</param>
-    /// <param name="noSpaceError">
-    /// The text of Ondine's lack-of-space stop, or null. It applies only while the torrent is stopped.
+    /// <param name="holds">
+    /// What keeps the torrent from running. The holds apply only while it's stopped, in this order: no space (an
+    /// Error), the kill switch (Blocked by VPN), a metered network (Paused (metered network)), the user (Paused).
     /// </param>
-    /// <param name="pausedByBlock">
-    /// Whether the kill switch stopped it, or holds it until the engine may start. It applies only while the
-    /// torrent is stopped, and gives way to the lack-of-space error.
+    /// <param name="queued">
+    /// Whether the planner queued it. It applies only while the torrent is stopped and nothing holds it.
     /// </param>
     /// <exception cref="ArgumentOutOfRangeException">A state this version doesn't know.</exception>
     public static TorrentStatus Map(
         TorrentState state,
-        string? noSpaceError,
-        bool pausedByBlock = false
+        TorrentHolds holds,
+        bool queued = false
     ) => state switch {
         TorrentState.Metadata or TorrentState.FetchingHashes => TorrentStatus.FetchingDetails,
         TorrentState.Hashing or TorrentState.HashingPaused => TorrentStatus.Checking,
         TorrentState.Starting or TorrentState.Downloading => TorrentStatus.Downloading,
         TorrentState.Seeding => TorrentStatus.Seeding,
-        TorrentState.Stopped or TorrentState.Stopping or TorrentState.Paused =>
-            noSpaceError is not null ? TorrentStatus.Error
-            : pausedByBlock ? TorrentStatus.BlockedByVpn
-            : TorrentStatus.Paused,
+        TorrentState.Stopped or TorrentState.Stopping or TorrentState.Paused => Stopped(holds, queued),
         TorrentState.Error => TorrentStatus.Error,
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, "A torrent state Ondine doesn't know."),
     };
@@ -119,4 +116,25 @@ internal static class StatusMapper {
     /// </summary>
     public static bool IsFinish(TorrentState oldState, TorrentState newState) =>
         oldState == TorrentState.Downloading && newState == TorrentState.Seeding;
+
+    /// <summary>The status of a stopped torrent: its first hold in the order of the status table, or Queued.</summary>
+    private static TorrentStatus Stopped(TorrentHolds holds, bool queued) {
+        if (holds.HasFlag(TorrentHolds.NoSpace)) {
+            return TorrentStatus.Error;
+        }
+
+        if (holds.HasFlag(TorrentHolds.Vpn)) {
+            return TorrentStatus.BlockedByVpn;
+        }
+
+        if (holds.HasFlag(TorrentHolds.Metered)) {
+            return TorrentStatus.PausedMetered;
+        }
+
+        if (holds.HasFlag(TorrentHolds.User)) {
+            return TorrentStatus.Paused;
+        }
+
+        return queued ? TorrentStatus.Queued : TorrentStatus.Paused;
+    }
 }
