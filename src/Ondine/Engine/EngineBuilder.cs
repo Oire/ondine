@@ -79,7 +79,8 @@ internal sealed class EngineBuilder: IDisposable {
 
     /// <summary>
     /// MonoTorrent's default factories, with every socket creator replaced by one that binds to
-    /// <see cref="BindAddress"/>, and port forwarding and local peer discovery replaced by no-ops.
+    /// <see cref="BindAddress"/>, port forwarding and local peer discovery replaced by no-ops, and the disk
+    /// writer in a <see cref="FileCreatingPieceWriter"/>, which keeps a file being made from wiping a write to it.
     /// </summary>
     public Factories CreateFactories() {
         var connector = new BoundSocketConnector(BindAddress);
@@ -94,6 +95,7 @@ internal sealed class EngineBuilder: IDisposable {
             .WithTrackerCreator("http", CreateHttpTracker)
             .WithTrackerCreator("https", CreateHttpTracker)
             .WithTrackerCreator("udp", CreateUdpTracker)
+            .WithPieceWriterCreator(maxOpenFiles => new FileCreatingPieceWriter(new DiskWriter(maxOpenFiles)))
             .WithPortForwarderCreator(() => new NullPortForwarder())
             .WithLocalPeerDiscoveryCreator(() => new NullLocalPeerDiscovery());
     }

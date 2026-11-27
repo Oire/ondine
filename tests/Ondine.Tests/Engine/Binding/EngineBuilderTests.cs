@@ -185,6 +185,16 @@ public sealed class EngineBuilderTests: IDisposable {
     }
 
     [Fact]
+    public void ThePieceWriter_CreatesEachFileBeforeWritingToIt() {
+        var builder = Builder(BindAddress.CreateFor(killSwitchEnabled: false));
+
+        using var writer = builder.CreateFactories().CreatePieceWriter(maxOpenFiles: 10);
+
+        writer.Should().BeOfType<FileCreatingPieceWriter>();
+        writer.MaximumOpenFiles.Should().Be(10);
+    }
+
+    [Fact]
     public void ToListenSettings_FollowsARebindAndKeepsTheOtherSettings() {
         var bindAddress = BindAddress.CreateFor(killSwitchEnabled: true);
         var builder = Builder(bindAddress);
