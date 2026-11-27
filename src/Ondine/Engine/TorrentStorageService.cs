@@ -70,7 +70,8 @@ internal sealed class TorrentStorageService {
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var usable = new List<StoredTorrent>();
 
-            foreach (var torrent in list.Torrents) {
+            // A list written by hand may say "torrents": null.
+            foreach (var torrent in list.Torrents ?? []) {
                 if (Problem(torrent) is { } problem) {
                     _logger.Warning("Skipped stored torrent {Id}: {Problem}", torrent?.Id, problem);
                     continue;

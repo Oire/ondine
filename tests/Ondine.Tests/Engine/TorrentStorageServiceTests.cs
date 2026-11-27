@@ -119,6 +119,63 @@ public sealed class TorrentStorageServiceTests: IAsyncLifetime {
     }
 
     [Fact]
+    public void MissingProperties_TakeTheDeclaredDefaults() {
+        var list = JsonSerializer.Deserialize(
+            """{ "torrents": [ {}, { "source": {} } ] }""",
+            TorrentStorageJsonContext.Default.StoredTorrentList
+        )!;
+
+        list.Version.Should().Be(StoredTorrentList.CurrentVersion);
+        list.Torrents.Should().HaveCount(2);
+        list.Torrents[0].Should().BeEquivalentTo(new StoredTorrent());
+        list.Torrents[0].Id.Should().BeEmpty();
+        list.Torrents[0].SaveFolder.Should().BeEmpty();
+        list.Torrents[0].SkippedFiles.Should().NotBeNull().And.BeEmpty();
+        list.Torrents[1].Source.Should().BeEquivalentTo(new TorrentSource());
+        list.Torrents[1].Source!.Value.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AnEmptyList_HasTheCurrentVersionAndNoTorrents() {
+        var list = JsonSerializer.Deserialize("{}", TorrentStorageJsonContext.Default.StoredTorrentList)!;
+
+        list.Version.Should().Be(StoredTorrentList.CurrentVersion);
+        list.Torrents.Should().NotBeNull().And.BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{ "version": 1 }""")]
+    [InlineData("""{ "version": 1, "torrents": null }""")]
+    public void Load_AListWithoutTorrents_GivesNoneAndKeepsTheFile(string json) {
+        var storage = _host.CreateStorage();
+        Directory.CreateDirectory(storage.DataFolder);
+        File.WriteAllText(storage.ListFile, json);
+
+        storage.Load().Should().BeEmpty();
+        File.Exists(storage.ListFile + ".bak").Should().BeFalse("the list isn't damaged");
+        File.ReadAllText(storage.ListFile).Should().Be(json);
+    }
+
+    [Fact]
+    public void Load_ATorrentWithOnlyItsIdSourceAndFolder_GetsTheDefaultsForTheRest() {
+        var storage = _host.CreateStorage();
+        Directory.CreateDirectory(storage.DataFolder);
+        File.WriteAllText(storage.ListFile, $$"""
+            { "torrents": [ { "id": "abc", "source": { "kind": "Magnet", "value": "{{MagnetLink}}" },
+                              "saveFolder": "C:\\Downloads" } ] }
+            """);
+
+        var torrent = storage.Load().Should().ContainSingle().Subject;
+
+        torrent.Should().BeEquivalentTo(new StoredTorrent {
+            Id = "abc",
+            Source = TorrentSource.FromMagnet(MagnetLink),
+            SaveFolder = @"C:\Downloads",
+        });
+    }
+
+    [Fact]
     public void Load_ADamagedList_IsKeptAsBakAndReplacedByAnEmptyOne() {
         var (logger, sink) = CollectingSink.CreateLogger();
         var storage = new TorrentStorageService(Path.Combine(_host.Root, "damaged"), logger);
