@@ -115,6 +115,18 @@ internal static class WindowMessages {
             .Select(static modifier => modifier.Name).Distinct()];
     }
 
+    /// <summary>Sends <paramref name="window"/> any message, as Windows or the shell would, and returns its answer.</summary>
+    public static nint Send(nint window, uint message, nint wParam, nint lParam) =>
+        SendMessage(window, message, wParam, lParam);
+
+    /// <summary>Whether <paramref name="window"/> is still a window.</summary>
+    public static bool Exists(nint window) => IsWindow(window);
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindow(nint window);
+
     [DllImport("user32.dll", ExactSpelling = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern short GetAsyncKeyState(int virtualKey);

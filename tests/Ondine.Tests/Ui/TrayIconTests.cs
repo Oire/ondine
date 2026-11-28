@@ -1,16 +1,20 @@
 using AwesomeAssertions;
 using Oire.Ondine.KillSwitch;
+using Oire.Ondine.Services;
+using Oire.Ondine.Tests.Localization;
+using Oire.Ondine.Tests.Services;
 using Oire.Ondine.Ui;
 using WxKit;
 
 namespace Oire.Ondine.Tests.Ui;
 
 /// <summary>
-/// <see cref="TrayIcon"/>, over a host of fake-backed windows: its menu, its tooltip, and close to tray. Each test
-/// takes its icon out of the tray before it ends.
+/// <see cref="TrayIcon"/>, over a host of fake-backed windows and a fake shell: its menu, its tooltip, the keyboard
+/// and the mouse on the icon, and close to tray. The shell's messages are sent to the icon's real window.
 /// </summary>
 public sealed class TrayIconTests: IDisposable {
     private readonly MainWindowFixture _fixture = new();
+    private readonly FakeTrayShell _shell = new();
 
     public void Dispose() => _fixture.Dispose();
 
@@ -23,7 +27,7 @@ public sealed class TrayIconTests: IDisposable {
             var host = _fixture.CreateHost();
             var window = host.Create();
             window.TorrentList.StopUpdating();
-            var tray = new TrayIcon(host, _fixture.Service, _fixture.KillSwitch, closeToTray);
+            var tray = new TrayIcon(host, _fixture.Service, _fixture.KillSwitch, closeToTray, _shell);
             try {
                 await body(host, window, tray);
             } finally {
@@ -54,11 +58,134 @@ public sealed class TrayIconTests: IDisposable {
         labels.Select(ColumnsDialogTests.Mnemonic).Should().OnlyHaveUniqueItems().And.NotContainNulls();
     });
 
+    /// <summary>What the shell sends the icon's window under version 4.</summary>
+    private static void Notify(TrayIcon tray, uint notification, int x = 0, int y = 0) =>
+        WindowMessages.Send(tray.Icon.WindowHandle, NotifyIconService.CallbackMessage,
+            (nint)(((y & 0xFFFF) << 16) | (x & 0xFFFF)), (nint)((NotifyIconService.IconId << 16) | notification));
+
+    /// <summary>The index of the menu item whose label starts with <paramref name="label"/>.</summary>
+    private static Func<IReadOnlyList<string?>, int> Item(string label) =>
+        items => items.ToList().FindIndex(item => item?.StartsWith(label, StringComparison.Ordinal) == true);
+
+    [Fact]
+    public Task TheIcon_IsInTheTray_WithTheTooltip_AndVersion4() => WithTray((_, _, tray) => {
+        _shell.Calls.Should().StartWith(["add Ondine: 0 downloading", "version 4"]);
+        tray.Icon.IsShown.Should().BeTrue();
+    });
+
+    [Theory]
+    [InlineData(NotifyIconService.NinKeySelect)]
+    [InlineData(NotifyIconService.NinSelect)]
+    [InlineData(NotifyIconService.WmLButtonDblClk)]
+    public Task EnterSpaceOrADoubleClickOnTheIcon_ShowTheWindowHiddenInTheTray(uint notification) =>
+        WithTray(async (_, window, tray) => {
+            window.Show();
+            window.Close();
+            window.IsShown.Should().BeFalse();
+
+            Notify(tray, notification);
+            await Gui.WaitUntil(() => window.IsShown);
+
+            window.IsIconized.Should().BeFalse();
+            _shell.Menus.Should().BeEmpty();
+        }, closeToTray: true);
+
+    [Fact]
+    public Task TheMenuKey_OpensTheMenuAtTheIcon_WithItsItemsAndTheSeparator() => WithTray((_, _, tray) => {
+        Notify(tray, NotifyIconService.WmContextMenu, 1830, 1050);
+
+        _shell.Menus.Should().ContainSingle();
+        var (items, x, y, rightToLeft) = _shell.Menus[0];
+        items.Should().Equal("&Show Ondine", "&Pause all", "&Resume all", null, "E&xit");
+        (x, y).Should().Be((1830, 1050));
+        rightToLeft.Should().BeFalse();
+    });
+
+    [Fact]
+    public Task TheMenusExit_ChosenFromTheKeyboard_Exits() => WithTray(async (_, window, tray) => {
+        window.Show();
+        _shell.Choose = Item("E&xit");
+
+        Notify(tray, NotifyIconService.WmContextMenu, 100, 100);
+        await Gui.WaitUntil(() => window.IsDestroyed);
+
+        tray.IsDisposed.Should().BeTrue();
+        _shell.Calls.Should().EndWith("delete");
+    }, closeToTray: true);
+
+    [Fact]
+    public Task TheMenusShow_ChosenFromTheKeyboard_ShowsTheWindow() => WithTray(async (_, window, tray) => {
+        _shell.Choose = Item("&Show");
+
+        Notify(tray, NotifyIconService.WmContextMenu);
+        await Gui.WaitUntil(() => window.IsShown);
+    });
+
+    [Fact]
+    public Task TheMenusPauseAll_GoesThroughTheWindow() {
+        _fixture.Service.Snapshot = [Torrents.Make("a", name: "Ubuntu")];
+
+        return WithTray(async (_, window, tray) => {
+            _shell.Choose = Item("&Pause");
+
+            Notify(tray, NotifyIconService.WmContextMenu);
+            await Gui.WaitUntil(() => window.Announcer.LastMessage == "Paused Ubuntu");
+
+            _fixture.Service.Actions.Should().Equal("pause all");
+        });
+    }
+
+    [Fact]
+    public Task EscapeInTheMenu_DoesNothing() => WithTray(async (_, window, tray) => {
+        Notify(tray, NotifyIconService.WmContextMenu);
+        await Task.Delay(100);
+
+        window.IsShown.Should().BeFalse();
+        tray.IsDisposed.Should().BeFalse();
+        _fixture.Service.Actions.Should().BeEmpty();
+    });
+
+    [Fact]
+    public Task InHebrew_TheMenuIsTranslatedAndRightToLeft() => Gui.Run(async () => {
+        using var scope = new InterfaceLanguageScope();
+        WindowCatalog.UseLanguage("he");
+        var host = _fixture.CreateHost();
+        var window = host.Create();
+        window.TorrentList.StopUpdating();
+        var tray = new TrayIcon(host, _fixture.Service, _fixture.KillSwitch, closeToTray: false, _shell);
+        try {
+            Notify(tray, NotifyIconService.WmContextMenu);
+
+            var (items, _, _, rightToLeft) = _shell.Menus.Should().ContainSingle().Subject;
+            rightToLeft.Should().BeTrue();
+            items.Should().HaveCount(5).And.NotContain("&Show Ondine");
+            items.OfType<string>().Select(ColumnsDialogTests.Mnemonic)
+                .Should().OnlyHaveUniqueItems().And.NotContainNulls();
+        } finally {
+            tray.Dispose();
+            window.Dispose();
+        }
+
+        await Gui.WaitUntil(() => window.IsDestroyed);
+    });
+
+    [Fact]
+    public Task Dispose_TakesTheIconOutOfTheTray() => WithTray((_, _, tray) => {
+        var window = tray.Icon.WindowHandle;
+
+        tray.Dispose();
+
+        _shell.Calls.Should().EndWith("delete");
+        tray.Icon.IsShown.Should().BeFalse();
+        WindowMessages.Exists(window).Should().BeFalse();
+    });
+
     [Fact]
     public Task RebuildingTheMenu_KeepsItsItems() => WithTray((_, _, tray) => {
         tray.RebuildMenu();
 
         tray.MenuLevel.Labels.Should().HaveCount(4);
+        tray.MenuLabels.Should().HaveCount(5, "with the separator before Exit");
     });
 
     [Fact]
@@ -81,7 +208,7 @@ public sealed class TrayIconTests: IDisposable {
         window.Close();
         await Gui.WaitUntil(() => window.IsDestroyed);
 
-        tray.IsDisposed.Should().BeTrue("the application can only end once the icon is gone");
+        tray.IsDisposed.Should().BeTrue("no icon is left in the tray once Ondine ends");
         host.Current.Should().BeNull();
     });
 

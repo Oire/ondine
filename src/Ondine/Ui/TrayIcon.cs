@@ -1,5 +1,7 @@
 using Oire.Ondine.Engine;
 using Oire.Ondine.KillSwitch;
+using Oire.Ondine.Services;
+using Serilog;
 using WxKit;
 using static WxKit.Gettext;
 
@@ -7,33 +9,38 @@ namespace Oire.Ondine.Ui;
 
 /// <summary>
 /// Ondine's icon in the system tray: a menu (Show, Pause all, Resume all, Exit), a tooltip that says what
-/// Ondine is doing, and a double-click that shows the window. It owns close to tray: with it on, closing the main
-/// window hides it here instead of exiting. File, then Exit, and the menu's Exit always exit.
+/// Ondine is doing, and Enter, Space, a click or a double-click that show the window. It owns close to tray: with it
+/// on, closing the main window hides it here instead of exiting. File, then Exit, and the menu's Exit always exit.
 /// </summary>
 /// <remarks>
-/// wxWidgets keeps the application running while a tray icon exists, so the icon goes when the main window
-/// really closes (<see cref="MainWindowHost.Exiting"/>). Everything here asks the host for the current window, so
-/// a window rebuilt for a language change is the one shown. The icon's own window takes only mouse messages, so
-/// reaching it from the keyboard (Windows+B) has to be checked by hand.
+/// The icon is Ondine's own (<see cref="NotifyIconService"/>), not wxWidgets' <c>TaskBarIcon</c>, which ignores the
+/// keyboard: here the Applications key and Shift+F10 open the menu, at the icon, with the keyboard in it. The icon
+/// goes when the main window really closes (<see cref="MainWindowHost.Exiting"/>). Everything here asks the host for
+/// the current window, so a window rebuilt for a language change is the one shown.
 /// </remarks>
 internal sealed class TrayIcon: IDisposable {
     /// <summary>How often the tooltip is brought up to date.</summary>
     public static readonly TimeSpan TooltipInterval = TimeSpan.FromSeconds(2);
 
+    private static readonly ILogger Logger = Log.ForContext<TrayIcon>();
+
     private readonly MainWindowHost _host;
     private readonly ITorrentService _torrents;
     private readonly IKillSwitchState _killSwitch;
-    private readonly TaskBarIcon _icon = new();
+    private readonly NotifyIconService _icon;
     private readonly Bitmap _picture;
+    private readonly nint _nativePicture;
     private readonly Timer _timer = new();
-    private readonly List<MenuItem> _items = [];
+    private readonly List<(string? Label, Action? Action)> _items = [];
     private bool _disposed;
 
     /// <param name="host">The main window's host.</param>
     /// <param name="torrents">The torrents, for the tooltip and the menu's Pause all and Resume all.</param>
     /// <param name="killSwitch">The kill switch, for the tooltip.</param>
     /// <param name="closeToTray">Whether closing the main window hides it in the tray.</param>
-    public TrayIcon(MainWindowHost host, ITorrentService torrents, IKillSwitchState killSwitch, bool closeToTray) {
+    /// <param name="shell">The shell calls; null for Windows' own. Tests pass a fake.</param>
+    public TrayIcon(MainWindowHost host, ITorrentService torrents, IKillSwitchState killSwitch, bool closeToTray,
+        ITrayShell? shell = null) {
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _torrents = torrents ?? throw new ArgumentNullException(nameof(torrents));
         _killSwitch = killSwitch ?? throw new ArgumentNullException(nameof(killSwitch));
@@ -41,11 +48,14 @@ internal sealed class TrayIcon: IDisposable {
 
         // A placeholder until Ondine has an icon of its own.
         _picture = ArtProvider.GetBitmap(ArtId.GoDown, ArtClient.Other, new Size(16, 16)) ?? new Bitmap(16, 16);
+        _nativePicture = NativeIcon.From(_picture);
+        _icon = new NotifyIconService(shell ?? new WindowsTrayShell());
 
         _host.HideOnClose = () => !_disposed && CloseToTray;
         _host.Exiting += OnExiting;
         RebuildMenu();
-        _icon.LeftDoubleClick += (_, _) => ShowWindow();
+        _icon.Selected += (_, _) => ShowWindow();
+        _icon.MenuRequested += (_, at) => ShowMenu(at);
         _killSwitch.StateChanged += OnKillSwitchChanged;
         _timer.Tick += (_, _) => UpdateTooltip();
         UpdateTooltip();
@@ -59,10 +69,17 @@ internal sealed class TrayIcon: IDisposable {
     public string Tooltip { get; private set; } = String.Empty;
 
     /// <summary>The menu's items, for the mnemonic tests.</summary>
-    internal MenuLevel MenuLevel => new("Tray menu", [.. _items.Select(static item => item.Label)]);
+    internal MenuLevel MenuLevel =>
+        new("Tray menu", [.. _items.Where(static item => item.Label is not null).Select(static item => item.Label!)]);
+
+    /// <summary>The menu as the shell shows it: each item's label, null for the separator.</summary>
+    internal IReadOnlyList<string?> MenuLabels => [.. _items.Select(static item => item.Label)];
 
     /// <summary>Whether the icon was disposed of, by itself on exit or by its owner.</summary>
     internal bool IsDisposed => _disposed;
+
+    /// <summary>The notification icon, for tests.</summary>
+    internal NotifyIconService Icon => _icon;
 
     /// <summary>What Settings calls when close to tray changes.</summary>
     public void SetCloseToTray(bool closeToTray) => CloseToTray = closeToTray;
@@ -70,22 +87,39 @@ internal sealed class TrayIcon: IDisposable {
     /// <summary>
     /// Makes the menu again, in the interface language now in force; what Settings calls after a language change.
     /// </summary>
-    /// <remarks>wxKit 0.1.1 frees a menu only when a menu bar owns it, so the old one stays allocated.</remarks>
     public void RebuildMenu() {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
         _items.Clear();
-        var menu = new Menu();
         // TRANSLATORS: The tray icon's menu. Its mnemonics (the letters after &) must differ from each other.
-        Add(menu, _("&Show Ondine"), ShowWindow);
-        Add(menu, _("&Pause all"), async () => await PauseAllAsync().ConfigureAwait(true));
-        Add(menu, _("&Resume all"), async () => await ResumeAllAsync().ConfigureAwait(true));
-        menu.AppendSeparator();
-        Add(menu, _("E&xit"), Exit);
-        _icon.Menu = menu;
+        _items.Add((_("&Show Ondine"), ShowWindow));
+        _items.Add((_("&Pause all"), async () => await PauseAllAsync().ConfigureAwait(true)));
+        _items.Add((_("&Resume all"), async () => await ResumeAllAsync().ConfigureAwait(true)));
+        _items.Add((null, null));
+        _items.Add((_("E&xit"), Exit));
     }
 
-    /// <summary>The menu's Show and a double-click: the main window in front, with the focus in the list.</summary>
+    /// <summary>
+    /// The Applications key, Shift+F10 or a right-click on the icon: the menu at <paramref name="at"/>, then what the
+    /// user chose in it, once the menu has closed.
+    /// </summary>
+    internal void ShowMenu(Point at) {
+        if (_disposed) {
+            return;
+        }
+
+        var rightToLeft = Application.LayoutDirection == LayoutDirection.RightToLeft;
+        var chosen = _icon.ShowMenu(MenuLabels, at, rightToLeft);
+        if (chosen >= 0 && chosen < _items.Count && _items[chosen].Action is { } action) {
+            // Outside the icon's window procedure, which Exit would destroy.
+            Application.Post(action);
+        }
+    }
+
+    /// <summary>
+    /// The menu's Show, and Enter, Space, a click or a double-click on the icon: the main window in front, with the
+    /// focus in the list.
+    /// </summary>
     internal void ShowWindow() => _host.Current?.ShowAndFocus();
 
     /// <summary>The menu's Pause all, which the window announces as its own does.</summary>
@@ -103,7 +137,7 @@ internal sealed class TrayIcon: IDisposable {
         }
     }
 
-    /// <summary>Takes the icon out of the tray, so the application can end. On the GUI thread.</summary>
+    /// <summary>Takes the icon out of the tray and frees it. On the GUI thread.</summary>
     public void Dispose() {
         if (_disposed) {
             return;
@@ -114,6 +148,7 @@ internal sealed class TrayIcon: IDisposable {
         _killSwitch.StateChanged -= OnKillSwitchChanged;
         _timer.Dispose();
         _icon.Dispose();
+        NativeIcon.Destroy(_nativePicture);
         _picture.Dispose();
     }
 
@@ -124,13 +159,13 @@ internal sealed class TrayIcon: IDisposable {
         }
 
         var tooltip = TrayTooltip.Text(_killSwitch.State, _torrents.GetSnapshot());
-        if (tooltip == Tooltip && _icon.IsIconInstalled) {
+        if (tooltip == Tooltip && _icon.IsShown) {
             return;
         }
 
         Tooltip = tooltip;
-        if (TaskBarIcon.IsAvailable) {
-            _icon.SetIcon(_picture, tooltip);
+        if (!_icon.Show(_nativePicture, tooltip)) {
+            Logger.Debug("Tray: the icon isn't in the system tray yet");
         }
     }
 
@@ -143,11 +178,5 @@ internal sealed class TrayIcon: IDisposable {
         } catch (InvalidOperationException) {
             // No application is running any more.
         }
-    }
-
-    private void Add(Menu menu, string label, Action action) {
-        var item = menu.Append(StandardId.Any, label);
-        item.Click += (_, _) => action();
-        _items.Add(item);
     }
 }

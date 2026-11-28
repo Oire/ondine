@@ -15,7 +15,7 @@ internal sealed class MainWindowHost {
 
     /// <summary>
     /// Raised when the main window really closes, and Ondine with it; not when it's hidden in the tray or rebuilt.
-    /// Whatever keeps the application running (the tray icon) goes then.
+    /// The tray icon goes then.
     /// </summary>
     public event EventHandler? Exiting;
 

@@ -61,7 +61,8 @@ public sealed class MnemonicTests {
         var host = fixture.CreateHost();
         var window = host.Create();
         window.TorrentList.StopUpdating();
-        var tray = new TrayIcon(host, fixture.Service, fixture.KillSwitch, closeToTray: false);
+        var tray = new TrayIcon(host, fixture.Service, fixture.KillSwitch, closeToTray: false,
+            new Services.FakeTrayShell());
         try {
             List<MenuLevel> levels = [.. window.MenuLevels, tray.MenuLevel];
             levels.Select(static level => level.Name).Should().Contain(["Menu bar", "Context menu", "Tray menu"]);

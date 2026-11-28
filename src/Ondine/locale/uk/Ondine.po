@@ -1406,19 +1406,19 @@ msgid "Can't open the folder {0}."
 msgstr "Не вдається відкрити папку {0}."
 
 #. TRANSLATORS: The tray icon's menu. Its mnemonics (the letters after &) must differ from each other.
-#: Ui/TrayIcon.cs:80
+#: Ui/TrayIcon.cs:95
 msgid "&Show Ondine"
 msgstr "&Показати Ondine"
 
-#: Ui/TrayIcon.cs:81
+#: Ui/TrayIcon.cs:96
 msgid "&Pause all"
 msgstr "Призупинити в&сі"
 
-#: Ui/TrayIcon.cs:82
+#: Ui/TrayIcon.cs:97
 msgid "&Resume all"
 msgstr "Відновити вс&і"
 
-#: Ui/TrayIcon.cs:84
+#: Ui/TrayIcon.cs:99
 msgid "E&xit"
 msgstr "В&ихід"
 

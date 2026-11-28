@@ -189,7 +189,12 @@ run `dotnet format Ondine.slnx` before pushing.
 - **Toasts** need `NotificationMessage.MswUseToasts(shortcutPath, appId)` once, with the
   **absolute** path of the Start-menu shortcut the installer made: wxWidgets creates a missing
   shortcut, pointing at the running exe, and rewrites one with another AppUserModelID.
-- **Tray:** dispose of the `TaskBarIcon`, or the app keeps running.
+- **Tray:** Ondine doesn't use wxKit's `TaskBarIcon`, whose icon ignores the keyboard
+  (`NIN_KEYSELECT`, `WM_CONTEXTMENU`; wxWidgets issue #16195). `Services/NotifyIconService` puts
+  Ondine's own icon in the tray through `Shell_NotifyIcon` with `NOTIFYICON_VERSION_4`, on a
+  hidden top-level window (a message-only one gets no `TaskbarCreated` broadcast), and shows a
+  native popup menu (`WindowsTrayShell`). Dispose of it so `NIM_DELETE` runs; `Program` also
+  takes it out on a crash.
 - **Single instance:** `SingleInstance.Claim(name, args)` returns null when another copy took
   the arguments; `MessageReceived` delivers them on the GUI thread.
 - **Upgrading to wxKit 0.2** renames `MenuItem.Checked`/`Enabled` to `IsChecked`/`IsEnabled`.

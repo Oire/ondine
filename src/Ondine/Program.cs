@@ -63,6 +63,11 @@ internal static class Program {
             if (e.ExceptionObject is Exception ex) {
                 Log.Fatal(ex, "Unhandled exception on a background thread");
             }
+
+            // The process ends after this: no dead icon left in the system tray.
+            if (e.IsTerminating) {
+                NotifyIconService.RemoveAll();
+            }
         };
 
         TaskScheduler.UnobservedTaskException += (_, e) => {
@@ -165,6 +170,8 @@ internal static class Program {
                     }
                 });
             } finally {
+                // Normally gone with the main window already; not when the event loop ended with an exception.
+                NotifyIconService.RemoveAll();
                 updates.Dispose();
 
                 // Saves the list with this session's totals, so ratio and seeding time survive the restart.
@@ -186,7 +193,7 @@ internal static class Program {
     /// <summary>
     /// Starts what works while the window is hidden: the tray icon, the notifications with their sounds, and the
     /// global show/hide key. All of it goes, on the GUI thread, when the main window really closes; the tray icon
-    /// first of all, since the application runs as long as it's there.
+    /// first of all, so no icon is left in the tray.
     /// </summary>
     private static void StartBackground(
         MainWindowHost host,
