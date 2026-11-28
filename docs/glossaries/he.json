@@ -3,6 +3,7 @@
   "languageName": "Hebrew",
   "nativeName": "עברית",
   "direction": "rtl",
+  "keys": {},
   "rules": [
     {
       "term": "Ondine",
@@ -165,6 +166,102 @@
       "translation": "KB, MB, GB, KB/s",
       "context": "Sizes and speeds, 1024-based, as Windows Explorer writes them",
       "notes": "In Latin letters, with a left-to-right mark before the number so it reads number first: 1.5 MB. Bytes: 512 בתים"
+    },
+    {
+      "term": "swarm",
+      "translation": "נחיל",
+      "context": "Everyone sharing a torrent, as the tracker reports it; the Seeds and Peers columns show 'x of y'",
+      "notes": "Masculine"
+    },
+    {
+      "term": "screen reader",
+      "translation": "קורא מסך",
+      "context": "Software that reads the screen aloud, such as JAWS or NVDA",
+      "notes": "Masculine; with the article «קורא המסך»"
+    },
+    {
+      "term": "router",
+      "translation": "נתב",
+      "context": "The home router that sits between the computer and the internet",
+      "notes": "Masculine; plural נתבים"
+    },
+    {
+      "term": "port forwarding",
+      "translation": "העברת יציאות",
+      "context": "Sending connections that reach a router's port on to one computer; Ondine never does this itself",
+      "notes": "Also «העברת היציאה» for one port; «עמוד העברת היציאות»"
+    },
+    {
+      "term": "DHCP reservation",
+      "translation": "שריון כתובת ב-DHCP",
+      "context": "A router setting that always gives the computer the same local address",
+      "notes": "Followed by the English name in parentheses; mentioned together with «הקצאה סטטית»"
+    },
+    {
+      "term": "static lease",
+      "translation": "הקצאה סטטית",
+      "context": "Another name routers use for a DHCP reservation",
+      "notes": "Followed by the English name in parentheses"
+    },
+    {
+      "term": "global hotkey",
+      "translation": "מקש הקיצור הגלובלי",
+      "context": "The key combination that shows or hides Ondine from any program (Ctrl+Alt+Shift+O by default); the only shortcut the user can change",
+      "notes": "Masculine; short form «הקיצור»"
+    },
+    {
+      "term": "loopback adapter",
+      "translation": "מתאם הלולאה החוזרת",
+      "context": "The virtual network adapter that points back to the computer itself; the VPN adapter list leaves it out unless 'show all' is checked",
+      "notes": "Definite form as used in the manual"
+    },
+    {
+      "term": "info hash",
+      "translation": "מזהה הגיבוב",
+      "context": "The code that identifies a torrent, shown in Details",
+      "notes": "Masculine"
+    },
+    {
+      "term": "tooltip",
+      "translation": "הטקסט שמופיע כשמצביעים עליו",
+      "context": "The text that shows when the pointer rests on a control; the tray icon's tooltip shows Ondine's state",
+      "notes": "No single word is used; the manual describes it"
+    },
+    {
+      "term": "context menu",
+      "translation": "תפריט ההקשר",
+      "context": "The menu of a torrent's actions, opened with the Applications key or Shift+F10",
+      "notes": "Definite form as used in the manual"
+    },
+    {
+      "term": "File Explorer",
+      "translation": "סייר הקבצים",
+      "context": "Windows' file manager; Ondine writes sizes the way it does",
+      "notes": "Definite form; «בסייר הקבצים»"
+    },
+    {
+      "term": "Start menu",
+      "translation": "תפריט התחלה",
+      "context": "Where Setup adds the Oire folder with Ondine's shortcuts",
+      "notes": "Masculine"
+    },
+    {
+      "term": "taskbar",
+      "translation": "שורת המשימות",
+      "context": "The Windows bar at the bottom of the screen; the system tray is at its end",
+      "notes": "Definite form"
+    },
+    {
+      "term": "release notes",
+      "translation": "הערות הגרסה",
+      "context": "What's new in a version, shown in the Update available dialog",
+      "notes": "Definite plural form"
+    },
+    {
+      "term": "Setup",
+      "translation": "תוכנית ההתקנה",
+      "context": "The installer program that installs Ondine; it runs in the same six languages",
+      "notes": "Definite form"
     }
   ]
 }

@@ -3,6 +3,7 @@
   "languageName": "Russian",
   "nativeName": "Русский",
   "direction": "ltr",
+  "keys": {},
   "rules": [
     {
       "term": "Ondine",
@@ -168,6 +169,102 @@
       "translation": "КБ, МБ, ГБ, КБ/с",
       "context": "Sizes and speeds, 1024-based, as Windows Explorer writes them",
       "notes": "Bytes: «512 байт»"
+    },
+    {
+      "term": "swarm",
+      "translation": "рой",
+      "context": "Everyone sharing a torrent, as the tracker reports it; the Seeds and Peers columns show 'x of y'",
+      "notes": "Masculine; «всего роя», «в рое»"
+    },
+    {
+      "term": "screen reader",
+      "translation": "программа экранного доступа",
+      "context": "Software that reads the screen aloud, such as JAWS or NVDA",
+      "notes": "The owner's choice, not «скринридер» or «экранный диктор». Feminine; «с программой экранного доступа»"
+    },
+    {
+      "term": "router",
+      "translation": "роутер",
+      "context": "The home router that sits between the computer and the internet",
+      "notes": "Masculine; «на роутере», «роутеры». Not «маршрутизатор»"
+    },
+    {
+      "term": "port forwarding",
+      "translation": "проброс портов",
+      "context": "Sending connections that reach a router's port on to one computer; Ondine never does this itself",
+      "notes": "Also «проброс» alone; «страница проброса портов»"
+    },
+    {
+      "term": "DHCP reservation",
+      "translation": "резервирование DHCP",
+      "context": "A router setting that always gives the computer the same local address",
+      "notes": "Mentioned together with «статическая аренда»"
+    },
+    {
+      "term": "static lease",
+      "translation": "статическая аренда",
+      "context": "Another name routers use for a DHCP reservation",
+      "notes": "Feminine; «статической арендой»"
+    },
+    {
+      "term": "global hotkey",
+      "translation": "глобальное сочетание клавиш",
+      "context": "The key combination that shows or hides Ondine from any program (Ctrl+Alt+Shift+O by default); the only shortcut the user can change",
+      "notes": "Neuter; «глобальное сочетание», never «горячая клавиша»"
+    },
+    {
+      "term": "loopback adapter",
+      "translation": "петлевой адаптер",
+      "context": "The virtual network adapter that points back to the computer itself; the VPN adapter list leaves it out unless 'show all' is checked",
+      "notes": "Adjective «петлевой»; «кроме петлевого»"
+    },
+    {
+      "term": "info hash",
+      "translation": "инфо-хеш",
+      "context": "The code that identifies a torrent, shown in Details",
+      "notes": "With a hyphen; masculine"
+    },
+    {
+      "term": "tooltip",
+      "translation": "подсказка",
+      "context": "The text that shows when the pointer rests on a control; the tray icon's tooltip shows Ondine's state",
+      "notes": "Feminine; «подсказка к значку»"
+    },
+    {
+      "term": "context menu",
+      "translation": "контекстное меню",
+      "context": "The menu of a torrent's actions, opened with the Applications key or Shift+F10",
+      "notes": "Neuter"
+    },
+    {
+      "term": "File Explorer",
+      "translation": "Проводник",
+      "context": "Windows' file manager; Ondine writes sizes the way it does",
+      "notes": "Capitalized; «в Проводнике»"
+    },
+    {
+      "term": "Start menu",
+      "translation": "меню «Пуск»",
+      "context": "Where Setup adds the Oire folder with Ondine's shortcuts",
+      "notes": "«Пуск» in guillemets"
+    },
+    {
+      "term": "taskbar",
+      "translation": "панель задач",
+      "context": "The Windows bar at the bottom of the screen; the system tray is at its end",
+      "notes": "Feminine; «в конце панели задач»"
+    },
+    {
+      "term": "release notes",
+      "translation": "примечания к выпуску",
+      "context": "What's new in a version, shown in the Update available dialog",
+      "notes": "Plural; «на примечаниях к выпуску»"
+    },
+    {
+      "term": "Setup",
+      "translation": "программа установки",
+      "context": "The installer program that installs Ondine; it runs in the same six languages",
+      "notes": "Feminine; not «инсталлятор» or «установщик»"
     }
   ]
 }

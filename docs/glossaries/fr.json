@@ -3,6 +3,7 @@
   "languageName": "French",
   "nativeName": "Français",
   "direction": "ltr",
+  "keys": {},
   "rules": [
     {
       "term": "Ondine",
@@ -167,6 +168,102 @@
       "translation": "Ko, Mo, Go, Ko/s",
       "context": "Sizes and speeds, 1024-based, as Windows Explorer writes them",
       "notes": "Bytes: « 512 octets »"
+    },
+    {
+      "term": "swarm",
+      "translation": "essaim",
+      "context": "Everyone sharing a torrent, as the tracker reports it; the Seeds and Peers columns show 'x of y'",
+      "notes": "Masculine; «l’essaim entier»"
+    },
+    {
+      "term": "screen reader",
+      "translation": "lecteur d’écran",
+      "context": "Software that reads the screen aloud, such as JAWS or NVDA",
+      "notes": "Masculine; plural «lecteurs d’écran»"
+    },
+    {
+      "term": "router",
+      "translation": "routeur",
+      "context": "The home router that sits between the computer and the internet",
+      "notes": "Masculine"
+    },
+    {
+      "term": "port forwarding",
+      "translation": "redirection de ports",
+      "context": "Sending connections that reach a router's port on to one computer; Ondine never does this itself",
+      "notes": "Also «la redirection» alone; the page is «page de redirection de ports»"
+    },
+    {
+      "term": "DHCP reservation",
+      "translation": "réservation DHCP",
+      "context": "A router setting that always gives the computer the same local address",
+      "notes": "Mentioned together with «bail statique»"
+    },
+    {
+      "term": "static lease",
+      "translation": "bail statique",
+      "context": "Another name routers use for a DHCP reservation",
+      "notes": "Masculine"
+    },
+    {
+      "term": "global hotkey",
+      "translation": "raccourci global",
+      "context": "The key combination that shows or hides Ondine from any program (Ctrl+Alt+Shift+O by default); the only shortcut the user can change",
+      "notes": "Masculine; «le raccourci global»"
+    },
+    {
+      "term": "loopback adapter",
+      "translation": "carte de bouclage",
+      "context": "The virtual network adapter that points back to the computer itself; the VPN adapter list leaves it out unless 'show all' is checked",
+      "notes": "Adapters are «cartes réseau», so «celle de bouclage»"
+    },
+    {
+      "term": "info hash",
+      "translation": "hachage des infos",
+      "context": "The code that identifies a torrent, shown in Details",
+      "notes": "Masculine; not «info hash»"
+    },
+    {
+      "term": "tooltip",
+      "translation": "info-bulle",
+      "context": "The text that shows when the pointer rests on a control; the tray icon's tooltip shows Ondine's state",
+      "notes": "Feminine; plural «info-bulles»"
+    },
+    {
+      "term": "context menu",
+      "translation": "menu contextuel",
+      "context": "The menu of a torrent's actions, opened with the Applications key or Shift+F10",
+      "notes": "Masculine"
+    },
+    {
+      "term": "File Explorer",
+      "translation": "Explorateur de fichiers",
+      "context": "Windows' file manager; Ondine writes sizes the way it does",
+      "notes": "Capitalized; «l’Explorateur de fichiers»"
+    },
+    {
+      "term": "Start menu",
+      "translation": "menu Démarrer",
+      "context": "Where Setup adds the Oire folder with Ondine's shortcuts",
+      "notes": "Masculine"
+    },
+    {
+      "term": "taskbar",
+      "translation": "barre des tâches",
+      "context": "The Windows bar at the bottom of the screen; the system tray is at its end",
+      "notes": "Feminine"
+    },
+    {
+      "term": "release notes",
+      "translation": "notes de version",
+      "context": "What's new in a version, shown in the Update available dialog",
+      "notes": "Plural"
+    },
+    {
+      "term": "Setup",
+      "translation": "programme d’installation",
+      "context": "The installer program that installs Ondine; it runs in the same six languages",
+      "notes": "Masculine; not «installateur»"
     }
   ]
 }

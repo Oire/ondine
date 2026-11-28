@@ -3,6 +3,7 @@
   "languageName": "German",
   "nativeName": "Deutsch",
   "direction": "ltr",
+  "keys": {},
   "rules": [
     {
       "term": "Ondine",
@@ -167,6 +168,102 @@
       "translation": "KB, MB, GB, KB/s",
       "context": "Sizes and speeds, 1024-based, as Windows Explorer writes them",
       "notes": "Bytes: „512 Bytes“"
+    },
+    {
+      "term": "swarm",
+      "translation": "Schwarm",
+      "context": "Everyone sharing a torrent, as the tracker reports it; the Seeds and Peers columns show 'x of y'",
+      "notes": "Masculine; «der ganze Schwarm»"
+    },
+    {
+      "term": "screen reader",
+      "translation": "Screenreader",
+      "context": "Software that reads the screen aloud, such as JAWS or NVDA",
+      "notes": "One word, masculine; «Ihr Screenreader»"
+    },
+    {
+      "term": "router",
+      "translation": "Router",
+      "context": "The home router that sits between the computer and the internet",
+      "notes": "Masculine; «in Ihrem Router»"
+    },
+    {
+      "term": "port forwarding",
+      "translation": "Portweiterleitung",
+      "context": "Sending connections that reach a router's port on to one computer; Ondine never does this itself",
+      "notes": "Feminine; also «Weiterleitung» alone"
+    },
+    {
+      "term": "DHCP reservation",
+      "translation": "DHCP-Reservierung",
+      "context": "A router setting that always gives the computer the same local address",
+      "notes": "Mentioned together with «statische Zuweisung»"
+    },
+    {
+      "term": "static lease",
+      "translation": "statische Zuweisung",
+      "context": "Another name routers use for a DHCP reservation",
+      "notes": "Feminine; not «statischer Lease»"
+    },
+    {
+      "term": "global hotkey",
+      "translation": "globale Tastenkombination",
+      "context": "The key combination that shows or hides Ondine from any program (Ctrl+Alt+Shift+O by default); the only shortcut the user can change",
+      "notes": "Feminine; «die globale Tastenkombination», never «Hotkey»"
+    },
+    {
+      "term": "loopback adapter",
+      "translation": "Loopback-Adapter",
+      "context": "The virtual network adapter that points back to the computer itself; the VPN adapter list leaves it out unless 'show all' is checked",
+      "notes": "Hyphenated, English loan word"
+    },
+    {
+      "term": "info hash",
+      "translation": "Info-Hash",
+      "context": "The code that identifies a torrent, shown in Details",
+      "notes": "Hyphenated; masculine"
+    },
+    {
+      "term": "tooltip",
+      "translation": "Kurzinfo",
+      "context": "The text that shows when the pointer rests on a control; the tray icon's tooltip shows Ondine's state",
+      "notes": "Feminine; «seine Kurzinfo»"
+    },
+    {
+      "term": "context menu",
+      "translation": "Kontextmenü",
+      "context": "The menu of a torrent's actions, opened with the Applications key or Shift+F10",
+      "notes": "Neuter"
+    },
+    {
+      "term": "File Explorer",
+      "translation": "Datei-Explorer",
+      "context": "Windows' file manager; Ondine writes sizes the way it does",
+      "notes": "Hyphenated; «im Datei-Explorer»"
+    },
+    {
+      "term": "Start menu",
+      "translation": "Startmenü",
+      "context": "Where Setup adds the Oire folder with Ondine's shortcuts",
+      "notes": "One word, neuter; «im Startmenü»"
+    },
+    {
+      "term": "taskbar",
+      "translation": "Taskleiste",
+      "context": "The Windows bar at the bottom of the screen; the system tray is at its end",
+      "notes": "Feminine; «am Ende der Taskleiste»"
+    },
+    {
+      "term": "release notes",
+      "translation": "Versionshinweise",
+      "context": "What's new in a version, shown in the Update available dialog",
+      "notes": "Plural; «bei den Versionshinweisen»"
+    },
+    {
+      "term": "Setup",
+      "translation": "Setup",
+      "context": "The installer program that installs Ondine; it runs in the same six languages",
+      "notes": "Neuter, «das Setup»; «Setup-Programm» is also used"
     }
   ]
 }
