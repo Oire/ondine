@@ -70,6 +70,19 @@ internal sealed class TorrentListModel {
     }
 
     /// <summary>
+    /// Focuses the torrent with <paramref name="focusedId"/> and selects those with <paramref name="selectedIds"/>,
+    /// as far as rows show them: what a window rebuilt for a language change takes over from the old one.
+    /// </summary>
+    /// <returns>The rows to focus and select now.</returns>
+    public ListSelection Choose(string? focusedId, IEnumerable<string> selectedIds) {
+        ArgumentNullException.ThrowIfNull(selectedIds);
+        var shown = RowIds().ToHashSet();
+        _focusedId = focusedId is not null && shown.Contains(focusedId) ? focusedId : _focusedId;
+        _selectedIds = [.. selectedIds.Where(shown.Contains)];
+        return Restore(RowIds());
+    }
+
+    /// <summary>
     /// Takes a new snapshot, in the order the torrents were added. The rows keep their order; torrents that are
     /// gone leave it, and new ones go at the end.
     /// </summary>

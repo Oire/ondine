@@ -4,6 +4,7 @@ using Oire.Ondine.Engine.Binding;
 using Oire.Ondine.KillSwitch;
 using Oire.Ondine.Services;
 using Oire.Ondine.Ui;
+using Oire.Ondine.Ui.SettingsPages;
 using Oire.Ondine.Utils;
 using Serilog;
 using Serilog.Formatting.Compact;
@@ -89,7 +90,8 @@ internal static class Program {
             InterfaceLanguage.Apply(settings.General.Language);
 
             // Keeps the Run entry pointing at this copy, as after Ondine was installed in another folder.
-            new AutostartService().Apply(settings.General.StartWithWindows);
+            var autostart = new AutostartService();
+            autostart.Apply(settings.General.StartWithWindows);
             if (instance.InitialRequests.Count > 0) {
                 Log.Information("App startup: started with {Count} torrent(s) to add", instance.InitialRequests.Count);
             }
@@ -120,7 +122,12 @@ internal static class Program {
             var startup = StartTorrentsAsync(restore, metered, killSwitch);
             // One for every main window, so a rebuilt one doesn't add what Ondine was started with again.
             var adds = new AddFlow(torrents, instance.InitialInput);
-            var host = new MainWindowHost(() => new MainWindow(torrents, killSwitch, metered, settingsService, adds));
+
+            // The applier rebuilds the window for a language change, and every window opens Settings through it.
+            SettingsApplier? applier = null;
+            var host = new MainWindowHost(() => new MainWindow(torrents, killSwitch, metered, settingsService, adds,
+                applier, network.GetAdapters));
+            applier = new SettingsApplier(settingsService, torrents, killSwitch, metered, autostart, host);
             int exitCode;
 
             try {
@@ -131,12 +138,15 @@ internal static class Program {
                     // Torrents opened from another program, which handed them to a copy of Ondine started for it.
                     instance.ArgumentsReceived += (_, e) => Application.Post(() => _ = host.Current?.AddAsync(e.Input));
                     _ = SortWhenRestoredAsync(restore, host);
-                    StartBackground(host, torrents, killSwitch, metered, settingsService);
+                    StartBackground(host, torrents, killSwitch, metered, settingsService, applier);
 
                     // Started by the Run entry: hidden in the tray with close to tray on, else minimized before it's
                     // shown, so it doesn't flash up first.
                     if (!instance.StartMinimized) {
                         mainWindow.Show();
+
+                        // Once the event loop runs; started minimized, it waits for a start the user sees.
+                        Application.Post(() => host.Current?.OfferVpnProtection());
                     } else if (!settingsService.Current.General.CloseToTray) {
                         mainWindow.Iconize();
                         mainWindow.Show();
@@ -173,10 +183,12 @@ internal static class Program {
         TorrentService torrents,
         KillSwitchService killSwitch,
         MeteredNetworkService metered,
-        SettingsService settings
+        SettingsService settings,
+        SettingsApplier applier
     ) {
         var general = settings.Current.General;
         var tray = new TrayIcon(host, torrents, killSwitch, general.CloseToTray);
+        applier.Tray = tray;
 
         // Once, with the installer's shortcut in full: wxWidgets makes a missing one, pointing at this exe.
         ToastSink.UseToasts(ToastShortcut.Resolve());
@@ -199,7 +211,10 @@ internal static class Program {
             Log.Error(ex, "App startup: the show/hide key's window couldn't be made");
         }
 
+        applier.Hotkeys = hotkeys;
         host.Exiting += (_, _) => {
+            applier.Tray = null;
+            applier.Hotkeys = null;
             tray.Dispose();
             hotkeys?.Dispose();
             notifier.Dispose();

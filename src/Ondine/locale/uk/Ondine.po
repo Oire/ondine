@@ -200,7 +200,7 @@ msgstr ""
 msgid "&Save in:"
 msgstr ""
 
-#: Ui/AddTorrentDialog.cs:33
+#: Ui/AddTorrentDialog.cs:33 Ui/SettingsPages/GeneralPage.cs:50
 msgid "&Browse..."
 msgstr ""
 
@@ -407,7 +407,7 @@ msgstr ""
 msgid "&Trackers:"
 msgstr ""
 
-#: Ui/DetailsDialog.cs:67
+#: Ui/DetailsDialog.cs:67 Ui/SettingsDialog.cs:39
 msgid "General"
 msgstr ""
 
@@ -439,7 +439,7 @@ msgstr ""
 msgid "Seed"
 msgstr ""
 
-#: Ui/DetailsDialog.cs:103
+#: Ui/DetailsDialog.cs:103 Ui/SettingsPages/VpnPage.cs:44
 msgid "&Refresh"
 msgstr ""
 
@@ -461,6 +461,20 @@ msgstr ""
 
 #: Ui/DetailsDialog.cs:247
 msgid "No trackers"
+msgstr ""
+
+#: Ui/FirstRunPrompt.cs:14
+msgid ""
+"With VPN protection on, torrents connect only through your VPN, and stop the "
+"moment the VPN drops. Do you want to set it up now?"
+msgstr ""
+
+#: Ui/FirstRunPrompt.cs:27
+msgid "&Set up VPN protection"
+msgstr ""
+
+#: Ui/FirstRunPrompt.cs:27
+msgid "&Not now"
 msgstr ""
 
 #: Ui/Formatting.cs:31
@@ -614,24 +628,24 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
-#: Ui/HotkeyHandler.cs:61
+#: Ui/HotkeyHandler.cs:64
 #, csharp-format
 msgid "{0} is taken by another program."
 msgstr ""
 
-#: Ui/MainWindow.cs:467
+#: Ui/MainWindow.cs:478
 msgid "Torrent files"
 msgstr ""
 
-#: Ui/MainWindow.cs:491
+#: Ui/MainWindow.cs:502
 msgid "The clipboard has no magnet link or torrent file."
 msgstr ""
 
-#: Ui/MainWindow.cs:503
+#: Ui/MainWindow.cs:514
 msgid "Open torrent files"
 msgstr ""
 
-#: Ui/MainWindow.cs:547
+#: Ui/MainWindow.cs:558
 #, csharp-format
 msgid "Showing {0}, {1} torrent"
 msgid_plural "Showing {0}, {1} torrents"
@@ -639,140 +653,140 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
-#: Ui/MainWindow.cs:559
+#: Ui/MainWindow.cs:570
 msgid "Sorted in the order added"
 msgstr ""
 
-#: Ui/MainWindow.cs:560
+#: Ui/MainWindow.cs:571
 msgid "Sorted in the order added, newest first"
 msgstr ""
 
-#: Ui/MainWindow.cs:561
+#: Ui/MainWindow.cs:572
 #, csharp-format
 msgid "Sorted by {0}, ascending"
 msgstr ""
 
-#: Ui/MainWindow.cs:562
+#: Ui/MainWindow.cs:573
 #, csharp-format
 msgid "Sorted by {0}, descending"
 msgstr ""
 
-#: Ui/MainWindow.cs:737
+#: Ui/MainWindow.cs:799
 msgid "Torrents"
 msgstr ""
 
-#: Ui/MainWindow.cs:738
+#: Ui/MainWindow.cs:800
 #, csharp-format
 msgid "Torrents: {0}"
 msgstr ""
 
 #. TRANSLATORS: In menus, keep the tab and the shortcut after it, which the menu shows and the keyboard
 #. uses. The mnemonics (the letters after &) on each menu must differ from each other.
-#: Ui/MainWindow.cs:844
+#: Ui/MainWindow.cs:905
 msgid "&Open torrent file...\tCtrl+O"
 msgstr ""
 
-#: Ui/MainWindow.cs:846
+#: Ui/MainWindow.cs:907
 msgid "&Settings...\tCtrl+,"
 msgstr ""
 
-#: Ui/MainWindow.cs:848
+#: Ui/MainWindow.cs:909
 msgid "E&xit\tCtrl+Q"
 msgstr ""
 
-#: Ui/MainWindow.cs:849
+#: Ui/MainWindow.cs:910
 msgid "&File"
 msgstr ""
 
-#: Ui/MainWindow.cs:853
+#: Ui/MainWindow.cs:914
 msgid "&Torrent"
 msgstr ""
 
-#: Ui/MainWindow.cs:855 Ui/MainWindow.cs:923
+#: Ui/MainWindow.cs:916 Ui/MainWindow.cs:984
 msgid "&View"
 msgstr ""
 
-#: Ui/MainWindow.cs:860
+#: Ui/MainWindow.cs:921
 msgid "User &manual\tF1"
 msgstr ""
 
-#: Ui/MainWindow.cs:861
+#: Ui/MainWindow.cs:922
 msgid "Check for &updates..."
 msgstr ""
 
-#: Ui/MainWindow.cs:863
+#: Ui/MainWindow.cs:924
 msgid "&About Ondine\tShift+F1"
 msgstr ""
 
-#: Ui/MainWindow.cs:864
+#: Ui/MainWindow.cs:925
 msgid "&Help"
 msgstr ""
 
-#: Ui/MainWindow.cs:878
+#: Ui/MainWindow.cs:939
 msgid "&All"
 msgstr ""
 
-#: Ui/MainWindow.cs:879
+#: Ui/MainWindow.cs:940
 msgid "&Downloading"
 msgstr ""
 
-#: Ui/MainWindow.cs:880
+#: Ui/MainWindow.cs:941
 msgid "&Seeding"
 msgstr ""
 
-#: Ui/MainWindow.cs:881
+#: Ui/MainWindow.cs:942
 msgid "&Paused"
 msgstr ""
 
-#: Ui/MainWindow.cs:882
+#: Ui/MainWindow.cs:943
 msgid "With &errors"
 msgstr ""
 
-#: Ui/MainWindow.cs:888
+#: Ui/MainWindow.cs:949
 msgid "&Show"
 msgstr ""
 
-#: Ui/MainWindow.cs:893
+#: Ui/MainWindow.cs:954
 msgid "Added &order"
 msgstr ""
 
-#: Ui/MainWindow.cs:901
+#: Ui/MainWindow.cs:962
 msgid "&Ascending"
 msgstr ""
 
-#: Ui/MainWindow.cs:903
+#: Ui/MainWindow.cs:964
 msgid "Des&cending"
 msgstr ""
 
-#: Ui/MainWindow.cs:905
+#: Ui/MainWindow.cs:966
 msgid "Sort &by"
 msgstr ""
 
-#: Ui/MainWindow.cs:908
+#: Ui/MainWindow.cs:969
 msgid "&Columns..."
 msgstr ""
 
-#: Ui/MainWindow.cs:944
+#: Ui/MainWindow.cs:1005
 msgid "&Pause or resume\tCtrl+P"
 msgstr ""
 
-#: Ui/MainWindow.cs:945
+#: Ui/MainWindow.cs:1006
 msgid "&Remove...\tDelete"
 msgstr ""
 
-#: Ui/MainWindow.cs:946
+#: Ui/MainWindow.cs:1007
 msgid "&Details..."
 msgstr ""
 
-#: Ui/MainWindow.cs:947
+#: Ui/MainWindow.cs:1008
 msgid "Open download &folder\tCtrl+E"
 msgstr ""
 
-#: Ui/MainWindow.cs:949
+#: Ui/MainWindow.cs:1010
 msgid "P&ause all"
 msgstr ""
 
-#: Ui/MainWindow.cs:950
+#: Ui/MainWindow.cs:1011
 msgid "Resu&me all"
 msgstr ""
 
@@ -883,6 +897,330 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
+#: Ui/SettingsDialog.cs:30 Ui/SettingsDialog.cs:187
+msgid "Settings"
+msgstr ""
+
+#: Ui/SettingsDialog.cs:41
+msgid "Connection"
+msgstr ""
+
+#: Ui/SettingsDialog.cs:43
+msgid "VPN protection"
+msgstr ""
+
+#: Ui/SettingsDialog.cs:45
+msgid "Notifications"
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:50
+msgid "Incoming &port (0 picks one at random):"
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:52
+msgid "Maximum &connections:"
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:54
+msgid "&Download limit in KB/s (0 for no limit):"
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:56
+msgid "&Upload limit in KB/s (0 for no limit):"
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:58
+msgid "Maximum active down&loads (0 for no limit):"
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:60
+msgid "Maximum active &seeds (0 for no limit):"
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:63
+msgid "Torrents over these limits wait as Queued."
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:65
+msgid "Pause on &metered networks"
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:67
+msgid "You can still resume a paused torrent by hand."
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:71
+msgid "Seeding &goal:"
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:72
+msgid "Keep seeding"
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:73
+msgid "Stop at a ratio"
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:74
+msgid "Stop after seeding for a number of hours"
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:78
+msgid "Stop at &ratio:"
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:79
+msgid "Stop after this many &hours:"
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:82
+msgid "When a torrent reaches its goal, it stops seeding and shows as Paused."
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:114
+#, csharp-format
+msgid "The port must be a whole number from {0} to {1}."
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:116
+#, csharp-format
+msgid "Maximum connections must be a whole number from {0} to {1}."
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:118
+#, csharp-format
+msgid "The download limit must be a whole number of KB/s from {0} to {1}."
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:120
+#, csharp-format
+msgid "The upload limit must be a whole number of KB/s from {0} to {1}."
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:122
+#, csharp-format
+msgid "Maximum active downloads must be a whole number from {0} to {1}."
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:124
+#, csharp-format
+msgid "Maximum active seeds must be a whole number from {0} to {1}."
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:127
+#, csharp-format
+msgid "The ratio must be a number from {0} to {1}."
+msgstr ""
+
+#: Ui/SettingsPages/ConnectionPage.cs:131
+#, csharp-format
+msgid "The hours must be a number from {0} to {1}."
+msgstr ""
+
+#. TRANSLATORS: The first interface language in Settings: whichever language Windows is in.
+#: Ui/SettingsPages/GeneralPage.cs:26
+msgid "System"
+msgstr ""
+
+#: Ui/SettingsPages/GeneralPage.cs:27
+msgid "Interface &language:"
+msgstr ""
+
+#: Ui/SettingsPages/GeneralPage.cs:32
+msgid "&Start Ondine when I sign in to Windows"
+msgstr ""
+
+#: Ui/SettingsPages/GeneralPage.cs:35
+msgid "&Close to the notification area"
+msgstr ""
+
+#: Ui/SettingsPages/GeneralPage.cs:37
+msgid "Ask &where to save and which files to download"
+msgstr ""
+
+#: Ui/SettingsPages/GeneralPage.cs:40
+msgid "&Reserve disk space when adding"
+msgstr ""
+
+#: Ui/SettingsPages/GeneralPage.cs:42
+msgid "Check for &updates on startup"
+msgstr ""
+
+#: Ui/SettingsPages/GeneralPage.cs:47
+msgid "Default download &folder:"
+msgstr ""
+
+#: Ui/SettingsPages/GeneralPage.cs:59
+msgid "Show or hide Ondine from an&ywhere:"
+msgstr ""
+
+#: Ui/SettingsPages/GeneralPage.cs:64
+msgid ""
+"To change the key, press the new one in the field, with Ctrl or Alt. "
+"Backspace turns it off."
+msgstr ""
+
+#: Ui/SettingsPages/GeneralPage.cs:95
+msgid "Choose the default download folder."
+msgstr ""
+
+#: Ui/SettingsPages/GeneralPage.cs:115
+msgid "Choose the default download folder"
+msgstr ""
+
+#: Ui/SettingsPages/HotkeyField.cs:42
+msgid "None"
+msgstr ""
+
+#: Ui/SettingsPages/HotkeyField.cs:69
+msgid "Press the key together with Ctrl or Alt."
+msgstr ""
+
+#: Ui/SettingsPages/NotificationsPage.cs:19
+msgid "Tell me when"
+msgstr ""
+
+#: Ui/SettingsPages/NotificationsPage.cs:21
+msgid "A download &finishes"
+msgstr ""
+
+#: Ui/SettingsPages/NotificationsPage.cs:22
+msgid "The &VPN connection is lost"
+msgstr ""
+
+#: Ui/SettingsPages/NotificationsPage.cs:23
+msgid "The VPN connection is &back"
+msgstr ""
+
+#: Ui/SettingsPages/NotificationsPage.cs:24
+msgid "A torrent stops with an &error"
+msgstr ""
+
+#: Ui/SettingsPages/NotificationsPage.cs:25
+msgid "Torrents &pause on a metered network"
+msgstr ""
+
+#: Ui/SettingsPages/NotificationsPage.cs:28
+msgid "Show Windows &notifications"
+msgstr ""
+
+#: Ui/SettingsPages/NotificationsPage.cs:30
+msgid "Play Ondine's &sounds"
+msgstr ""
+
+#: Ui/SettingsPages/NotificationsPage.cs:32
+msgid ""
+"Windows also plays its own sound with each notification. To turn it off for "
+"Ondine, open Windows Settings, then System, then Notifications, then Ondine, "
+"and turn off \"Play a sound when a notification arrives\"."
+msgstr ""
+
+#: Ui/SettingsPages/SettingsApplier.cs:91
+msgid "The settings couldn't be saved, so they last only until Ondine closes."
+msgstr ""
+
+#: Ui/SettingsPages/SettingsApplier.cs:130
+msgid "Language changed"
+msgstr ""
+
+#: Ui/SettingsPages/SettingsApplier.cs:137
+msgid "Windows didn't let Ondine start when you sign in."
+msgstr ""
+
+#: Ui/SettingsPages/SettingsApplier.cs:138
+msgid "Windows didn't let Ondine stop starting when you sign in."
+msgstr ""
+
+#: Ui/SettingsPages/SettingsApplier.cs:161
+#, csharp-format
+msgid "The connection settings couldn't be applied: {0}"
+msgstr ""
+
+#: Ui/SettingsPages/SettingsApplier.cs:176
+#, csharp-format
+msgid "The limits on active torrents couldn't be applied: {0}"
+msgstr ""
+
+#: Ui/SettingsPages/SettingsApplier.cs:186
+#, csharp-format
+msgid "Pausing on metered networks couldn't be changed: {0}"
+msgstr ""
+
+#: Ui/SettingsPages/SettingsApplier.cs:201
+#, csharp-format
+msgid "VPN protection couldn't be changed: {0}"
+msgstr ""
+
+#: Ui/SettingsPages/VpnPage.cs:35
+msgid "&Use VPN protection (the kill switch)"
+msgstr ""
+
+#: Ui/SettingsPages/VpnPage.cs:37
+msgid ""
+"With VPN protection on, torrents connect only through the adapter chosen "
+"here, and stop the moment its address goes or changes."
+msgstr ""
+
+#: Ui/SettingsPages/VpnPage.cs:42
+msgid "VPN &network adapter:"
+msgstr ""
+
+#: Ui/SettingsPages/VpnPage.cs:52
+msgid "Automatically r&esume torrents when the VPN is back"
+msgstr ""
+
+#: Ui/SettingsPages/VpnPage.cs:57
+msgid "Current &state:"
+msgstr ""
+
+#: Ui/SettingsPages/VpnPage.cs:63
+msgid ""
+"Proxy-based tools, such as Xray, sing-box, v2rayN, Hiddify or Outline, "
+"appear here only in their TUN mode, which makes them a network adapter. Turn "
+"it on in the tool first."
+msgstr ""
+
+#: Ui/SettingsPages/VpnPage.cs:88 Ui/StatusBarText.cs:59 Ui/TrayTooltip.cs:24
+msgid "Protected by the VPN"
+msgstr ""
+
+#: Ui/SettingsPages/VpnPage.cs:90 Ui/StatusBarText.cs:61 Ui/TrayTooltip.cs:25
+msgid "Blocked, the VPN is off"
+msgstr ""
+
+#: Ui/SettingsPages/VpnPage.cs:91 Ui/StatusBarText.cs:62
+#, csharp-format
+msgid "Blocked: {0}"
+msgstr ""
+
+#: Ui/SettingsPages/VpnPage.cs:92
+msgid "Off"
+msgstr ""
+
+#. TRANSLATORS: A network adapter in Settings: its name, then the driver's description of it.
+#: Ui/SettingsPages/VpnPage.cs:105
+#, csharp-format
+msgid "{0} ({1})"
+msgstr ""
+
+#: Ui/SettingsPages/VpnPage.cs:110
+msgid "Choose the VPN's network adapter, or turn VPN protection off."
+msgstr ""
+
+#: Ui/SettingsPages/VpnPage.cs:131
+#, csharp-format
+msgid "Refreshed, {0} adapter"
+msgid_plural "Refreshed, {0} adapters"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. TRANSLATORS: The adapter chosen in Settings, which isn't there now.
+#: Ui/SettingsPages/VpnPage.cs:156
+#, csharp-format
+msgid "{0} (not connected)"
+msgstr ""
+
 #: Ui/StatusBarText.cs:40
 #, csharp-format
 msgid "{0} torrent"
@@ -899,19 +1237,6 @@ msgstr ""
 #: Ui/StatusBarText.cs:48
 #, csharp-format
 msgid "Down {0}, up {1}"
-msgstr ""
-
-#: Ui/StatusBarText.cs:59 Ui/TrayTooltip.cs:24
-msgid "Protected by the VPN"
-msgstr ""
-
-#: Ui/StatusBarText.cs:61 Ui/TrayTooltip.cs:25
-msgid "Blocked, the VPN is off"
-msgstr ""
-
-#: Ui/StatusBarText.cs:62
-#, csharp-format
-msgid "Blocked: {0}"
 msgstr ""
 
 #: Ui/StatusBarText.cs:66

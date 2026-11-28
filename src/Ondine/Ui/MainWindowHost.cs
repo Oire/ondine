@@ -41,8 +41,8 @@ internal sealed class MainWindowHost {
 
     /// <summary>
     /// Replaces the main window with a new one, made now (in the interface language now in force): in the same
-    /// place and size, shown if the old one was, with the focus on the same torrent. The old one removes its
-    /// handlers and is destroyed.
+    /// place and size, shown if the old one was, with the focus and the selection on the same torrents. The old one
+    /// removes its handlers and is destroyed.
     /// </summary>
     public MainWindow Rebuild() {
         var old = Current;
@@ -54,9 +54,10 @@ internal sealed class MainWindowHost {
                 next.Size = old.Size;
             }
 
-            if (old.TorrentList.Model.FocusedId is { } focused) {
-                next.TorrentList.FocusTorrent(focused);
-            }
+            // The sort and the filter are in the settings, which the new window reads; the focus and the selection
+            // follow the same torrents.
+            var focused = old.TorrentList.FocusedTorrent?.Id ?? old.TorrentList.Model.FocusedId;
+            next.TorrentList.Choose(focused, old.TorrentList.SelectedTorrents.Select(static torrent => torrent.Id));
 
             if (old.IsMaximized) {
                 next.Maximize();

@@ -134,6 +134,18 @@ internal static class Gui {
         }
     }
 
+    /// <summary>
+    /// Ends <paramref name="dialog"/>'s modal loop with <paramref name="id"/> if it's still running after three
+    /// seconds: a test whose own action should have closed the dialog then fails on the id, instead of leaving a
+    /// modal loop running under the tests that follow.
+    /// </summary>
+    public static void EndModalLater(Dialog dialog, int id) =>
+        _ = Task.Delay(TimeSpan.FromSeconds(3)).ContinueWith(_ => Application.Post(() => {
+            if (!dialog.IsDestroyed && dialog.IsModal) {
+                dialog.EndModal(id);
+            }
+        }), TaskScheduler.Default);
+
     /// <summary>The exceptions that escaped event handlers since the last call.</summary>
     public static Exception[] TakeUnhandled() {
         lock (Unhandled) {

@@ -133,6 +133,12 @@ internal sealed class TorrentListView: ListView, IDisposable {
     }
 
     /// <summary>
+    /// Focuses the torrent with <paramref name="focusedId"/> and selects those with <paramref name="selectedIds"/>,
+    /// as far as rows show them.
+    /// </summary>
+    public void Choose(string? focusedId, IEnumerable<string> selectedIds) => Apply(Model.Choose(focusedId, selectedIds));
+
+    /// <summary>
     /// Replaces the columns with <paramref name="columns"/>, Name first. Each fits its heading; Name is then
     /// widened to fit the longest name.
     /// </summary>

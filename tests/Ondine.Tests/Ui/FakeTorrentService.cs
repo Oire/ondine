@@ -200,12 +200,29 @@ internal sealed class FakeTorrentService: ITorrentService {
         return Task.FromResult(OnResumeAll?.Invoke() ?? ResumeResult.Resumed);
     }
 
-    public Task ApplyOptionsAsync(EngineOptions options) => Task.CompletedTask;
+    /// <summary>Every set of engine options applied, in order.</summary>
+    public List<EngineOptions> OptionsApplied { get; } = [];
 
-    public void SetSeedingGoal(SeedingGoal goal) {
+    /// <summary>Every seeding goal set, in order.</summary>
+    public List<SeedingGoal> GoalsSet { get; } = [];
+
+    /// <summary>Every set of active-torrent limits set, in order.</summary>
+    public List<RunLimits> LimitsSet { get; } = [];
+
+    /// <summary>Thrown by <see cref="ApplyOptionsAsync"/>, when a test sets it.</summary>
+    public Exception? ApplyOptionsFailure { get; set; }
+
+    public Task ApplyOptionsAsync(EngineOptions options) {
+        OptionsApplied.Add(options);
+        return ApplyOptionsFailure is { } failure ? Task.FromException(failure) : Task.CompletedTask;
     }
 
-    public Task SetRunLimitsAsync(RunLimits limits) => Task.CompletedTask;
+    public void SetSeedingGoal(SeedingGoal goal) => GoalsSet.Add(goal);
+
+    public Task SetRunLimitsAsync(RunLimits limits) {
+        LimitsSet.Add(limits);
+        return Task.CompletedTask;
+    }
 
     private Task<AddResult> Add(AddCall call) {
         int number;

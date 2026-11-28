@@ -3,11 +3,20 @@ using Oire.Ondine.KillSwitch;
 namespace Oire.Ondine.Tests.Ui;
 
 /// <summary>
-/// An <see cref="IKillSwitchState"/> whose state a test sets, raising the event from the caller's thread.
+/// An <see cref="IKillSwitchState"/> whose state a test sets, raising the event from the caller's thread. As an
+/// <see cref="IKillSwitchControl"/>, it records the options Settings puts in force.
 /// </summary>
-internal sealed class FakeKillSwitchState: IKillSwitchState {
+internal sealed class FakeKillSwitchState: IKillSwitchState, IKillSwitchControl {
     private readonly Lock _lock = new();
     private EventHandler? _changed;
+
+    /// <summary>Every set of options put in force, in order.</summary>
+    public List<KillSwitchOptions> Configured { get; } = [];
+
+    public Task ConfigureAsync(KillSwitchOptions options) {
+        Configured.Add(options);
+        return Task.CompletedTask;
+    }
 
     public event EventHandler? StateChanged {
         add { lock (_lock) { _changed += value; } }

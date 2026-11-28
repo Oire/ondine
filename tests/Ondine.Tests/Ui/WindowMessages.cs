@@ -24,6 +24,9 @@ internal static class WindowMessages {
     /// <summary>The virtual-key code of Space.</summary>
     public const int Space = 0x20;
 
+    /// <summary>The virtual-key code of Escape.</summary>
+    public const int Escape = 0x1B;
+
     /// <summary>
     /// What Windows sends a frame when the user chooses the menu item with <paramref name="id"/>: the id in the low
     /// word (wxWidgets' own ids are negative, so only its 16 bits), and 0, a menu, in the high word.
@@ -50,6 +53,12 @@ internal static class WindowMessages {
         SendMessage(window, WmKeyDown, virtualKey, 1);
         SendMessage(window, WmKeyUp, virtualKey, unchecked((nint)0xC0000001));
     }
+
+    /// <summary>
+    /// Posts a key press to <paramref name="window"/>, as a real key arrives: through the message loop, whose
+    /// handling of Escape (wxWidgets' CharHook for it, and so a dialog's Cancel) runs as it would for the user.
+    /// </summary>
+    public static void PostKeyDown(nint window, int virtualKey) => PostMessage(window, WmKeyDown, virtualKey, 1);
 
     /// <summary>
     /// Like <see cref="PressKey"/>, with the character Windows makes of the key in between, as it does for real

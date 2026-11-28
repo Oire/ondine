@@ -21,7 +21,7 @@ namespace Oire.Ondine.KillSwitch;
 /// that setting says. A changed address while protected is a block like any other.
 /// </para>
 /// </remarks>
-internal sealed class KillSwitchService: IKillSwitchState, IAsyncDisposable {
+internal sealed class KillSwitchService: IKillSwitchState, IKillSwitchControl, IAsyncDisposable {
     /// <summary>How often the adapter is checked without a change event.</summary>
     internal static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(2);
 

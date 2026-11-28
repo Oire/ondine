@@ -35,10 +35,10 @@ internal sealed class HotkeyHandler: IDisposable {
     /// <summary>
     /// Registers the key <paramref name="setting"/> names, such as "Ctrl+Alt+Shift+O", in place of the one before;
     /// empty for none. A key another program has is announced in the main window: "Ctrl+Alt+Shift+O is taken by
-    /// another program".
+    /// another program", unless <paramref name="announce"/> is false: the Settings dialog says so itself.
     /// </summary>
     /// <returns>False when the key couldn't be registered, or the setting isn't a key Ondine can register.</returns>
-    public bool Apply(string? setting) {
+    public bool Apply(string? setting, bool announce = true) {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
         if (!Hotkey.TryParse(setting, out var hotkey)) {
@@ -51,7 +51,10 @@ internal sealed class HotkeyHandler: IDisposable {
             return true;
         }
 
-        _host.Current?.Announcer.Announce(TakenMessage(hotkey!), AnnouncementPriority.Medium);
+        if (announce) {
+            _host.Current?.Announcer.Announce(TakenMessage(hotkey!), AnnouncementPriority.Medium);
+        }
+
         return false;
     }
 

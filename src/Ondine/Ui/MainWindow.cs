@@ -3,6 +3,7 @@ using Oire.Ondine.Engine;
 using Oire.Ondine.KillSwitch;
 using Oire.Ondine.Services;
 using Oire.Ondine.Services.Configuration;
+using Oire.Ondine.Ui.SettingsPages;
 using Serilog;
 using WxKit;
 using static WxKit.Gettext;
@@ -33,6 +34,8 @@ internal sealed class MainWindow: Frame, IDisposable {
     private readonly IMeteredState _metered;
     private readonly SettingsService _settings;
     private readonly AddFlow _adds;
+    private readonly SettingsApplier? _applier;
+    private readonly Func<IReadOnlyList<AdapterInfo>> _adapters;
     private readonly Panel _panel;
     private readonly StaticText _listLabel;
     private readonly Dictionary<ListFilter, MenuItem> _filterItems = [];
@@ -45,6 +48,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     private string[] _statusFields = [];
     private bool _released;
     private bool _showingDetails;
+    private bool _showingSettings;
     private bool _exiting;
 
     /// <param name="torrents">The torrent service.</param>
@@ -55,13 +59,20 @@ internal sealed class MainWindow: Frame, IDisposable {
     /// Adds torrents; one is shared by every main window, so a rebuilt one doesn't add what Ondine was started
     /// with again. Null makes one of the window's own.
     /// </param>
+    /// <param name="applier">
+    /// Puts what the Settings dialog changes in force; null leaves its OK and Apply doing nothing.
+    /// </param>
+    /// <param name="adapters">The network adapters, for the VPN protection page of Settings; null lists none.</param>
     public MainWindow(ITorrentService torrents, IKillSwitchState killSwitch, IMeteredState metered,
-        SettingsService settings, AddFlow? adds = null) : base(null, App.Name) {
+        SettingsService settings, AddFlow? adds = null, SettingsApplier? applier = null,
+        Func<IReadOnlyList<AdapterInfo>>? adapters = null) : base(null, App.Name) {
         _torrents = torrents ?? throw new ArgumentNullException(nameof(torrents));
         _killSwitch = killSwitch ?? throw new ArgumentNullException(nameof(killSwitch));
         _metered = metered ?? throw new ArgumentNullException(nameof(metered));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _adds = adds ?? new AddFlow(torrents);
+        _applier = applier;
+        _adapters = adapters ?? (static () => []);
         var view = settings.Current.View;
 
         // A panel gives the frame its standard background and keyboard navigation.
@@ -614,6 +625,57 @@ internal sealed class MainWindow: Frame, IDisposable {
         AboutBox.Show(info, this);
     }
 
+    /// <summary>
+    /// File, then Settings (Ctrl+,): the Settings dialog, open on <paramref name="page"/>. OK and Apply put the
+    /// settings in force; a new interface language rebuilds this window once the dialog has closed.
+    /// </summary>
+    internal void ShowSettings(SettingsPage page = SettingsPage.General) {
+        if (_showingSettings || !IsAlive) {
+            return;
+        }
+
+        _showingSettings = true;
+        bool languageChanged;
+        try {
+            using var dialog = new SettingsDialog(this, _settings.Current, _killSwitch, _adapters, page);
+            if (_applier is not null) {
+                dialog.Apply = _applier.ApplyAsync;
+            }
+
+            ShowModalDialog(dialog);
+            languageChanged = dialog.LanguageChanged;
+        } finally {
+            _showingSettings = false;
+        }
+
+        if (languageChanged && _applier is { } applier) {
+            // Once this command has returned: the new window replaces this one, which is destroyed.
+            var language = _settings.Current.General.Language;
+            PostIfAlive(() => applier.ApplyLanguage(language));
+        }
+    }
+
+    /// <summary>
+    /// On the first start: asks whether to set up VPN protection, records in the settings that it asked, and opens
+    /// Settings on its VPN protection page when the answer is yes. Once it's been answered, it asks nothing.
+    /// </summary>
+    internal void OfferVpnProtection() {
+        if (!IsAlive || _settings.Current.Vpn.FirstRunPromptShown) {
+            return;
+        }
+
+        bool setUp;
+        using (var prompt = FirstRunPrompt.Create(this)) {
+            setUp = FirstRunPrompt.WantsSetup(ShowModalDialog(prompt));
+        }
+
+        var current = _settings.Current;
+        _settings.Update(current with { Vpn = current.Vpn with { FirstRunPromptShown = true } });
+        if (setUp) {
+            ShowSettings(SettingsPage.Vpn);
+        }
+    }
+
     /// <summary>Pauses <paramref name="torrents"/>, then says so.</summary>
     private async Task PauseAsync(IReadOnlyList<TorrentInfo> torrents) {
         List<TorrentInfo> paused = [];
@@ -838,12 +900,11 @@ internal sealed class MainWindow: Frame, IDisposable {
 
         var file = new Menu();
         var fileItems = Level("File");
-        // Settings arrives with Task 16.
         // TRANSLATORS: In menus, keep the tab and the shortcut after it, which the menu shows and the keyboard
         // uses. The mnemonics (the letters after &) on each menu must differ from each other.
         var open = _("&Open torrent file...\tCtrl+O");
         AddItem(fileItems, file, open, async () => await OpenTorrentFilesAsync().ConfigureAwait(true));
-        AddItem(fileItems, file, _("&Settings...\tCtrl+,"), action: null, enabled: false);
+        AddItem(fileItems, file, _("&Settings...\tCtrl+,"), () => ShowSettings());
         file.AppendSeparator();
         AddItem(fileItems, file, _("E&xit\tCtrl+Q"), Exit);
         bar.Append(file, _("&File"));

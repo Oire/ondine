@@ -38,9 +38,9 @@ plan and shares no code.
 - [ ] With "Pause on metered networks" on (the default), torrents pause while Windows reports the connection as metered and resume when it isn't; the user can still resume one by hand
 - [x] View → Show filters the list (All, Downloading, Seeding, Paused, With errors); the choice is remembered, and the list's name and the status bar say what's shown
 - [x] Ratio and seeding time survive a restart, and restarting doesn't announce "finished" for torrents that were already seeding
-- [ ] Finished downloads, VPN lost, VPN back and errors raise Windows toasts and play Ondine's own sounds; each event, and the sounds, can be turned off in Settings
-- [ ] A global hotkey (Ctrl+Alt+Shift+O by default, changeable or off in Settings) shows Ondine from anywhere, and hides it when it's in front
-- [ ] Settings (General, Connection, VPN protection, Notifications) are saved to `%APPDATA%\Oire\Ondine\settings.json` and survive a missing or damaged file
+- [x] Finished downloads, VPN lost, VPN back and errors raise Windows toasts and play Ondine's own sounds; each event, and the sounds, can be turned off in Settings
+- [x] A global hotkey (Ctrl+Alt+Shift+O by default, changeable or off in Settings) shows Ondine from anywhere, and hides it when it's in front
+- [x] Settings (General, Connection, VPN protection, Notifications) are saved to `%APPDATA%\Oire\Ondine\settings.json` and survive a missing or damaged file
 - [ ] The interface is available in English, Russian, Ukrainian, French, Hebrew and German, and a test proves the embedded catalogs load. Changing the language in Settings applies at once, without a restart. Hebrew lays out right to left, and no catalog has fuzzy entries or duplicate menu mnemonics
 - [ ] Every window passes an automated layout check (no overlapping controls, nothing outside its window, no clipped label), and screenshots of every window in English and Hebrew are written for review
 - [ ] Help → User manual (F1) opens the HTML manual in the interface language, and Help → About is Shift+F1
@@ -838,49 +838,57 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - Create: `src/Ondine/Ui/SettingsPages/SettingsApplier.cs`, `src/Ondine/Ui/SettingsPages/HotkeyField.cs`, `src/Ondine/Ui/FirstRunPrompt.cs`
 - Modify: `src/Ondine/Ui/MainWindow.cs`, `src/Ondine/Ui/MainWindowHost.cs`, `src/Ondine/Program.cs`
 - Create: `tests/Ondine.Tests/Ui/SettingsDialogTests.cs`, `tests/Ondine.Tests/Ui/SettingsApplierTests.cs`, `tests/Ondine.Tests/Ui/HotkeyFieldTests.cs`, `tests/Ondine.Tests/Ui/FirstRunPromptTests.cs`, `tests/Ondine.Tests/Ui/LanguageRebuildTests.cs`
+- As built: also `Ui/SettingsPages/SettingsPage.cs` (the tabs, an enum), `FieldError.cs` (the field and the message of a check that failed), `SettingsApplyResult.cs` (saved, language changed, problems) and `PageLayout.cs` (labels, fields, notes and borders the pages share); `KillSwitch/IKillSwitchControl.cs` (`ConfigureAsync`, which `KillSwitchService` implements) and `Services/IMeteredWatch.cs` (`ConfigureAsync(bool)`, which `MeteredNetworkService` implements), so the applier's tests use fakes; `Ui/TorrentListModel.cs` and `Ui/TorrentListView.cs` (`Choose`: focus and selection by Id), `Ui/HotkeyHandler.cs` (`Apply(setting, announce)`); the catalogs regenerated; tests `FakeAutostart`, `FakeKillSwitchState` and `FakeMeteredState` (which also record what's configured), `FakeTorrentService` (records options, goals and limits), `MainWindowFixture` (an applier per host, adapters), `WindowMessages.PostKeyDown`, `Gui.EndModalLater`.
 
 #### Steps
-- [ ] Write `SettingsDialog` after wxKit's `samples/Settings/SettingsDialog.cs`:
+- [x] Write `SettingsDialog` after wxKit's `samples/Settings/SettingsDialog.cs`:
   - A `Dialog` with a `Notebook` of four pages and a `StdDialogButtonSizer` with OK, Cancel and Apply. Escape cancels.
   - Each page reads from a copy of `AppSettings`, and writes back only on OK or Apply.
-- [ ] **General page:**
+  - As built: each page is a `Panel` with `Check()` (a `FieldError` or null) and `WriteTo(section)`. OK and Apply check the pages in order; the first field that fails gets its tab chosen, a warning box naming the field and its range, then the focus, and nothing is applied. The dialog's `Apply` delegate is `SettingsApplier.ApplyAsync`, set by `MainWindow.ShowSettings(page)` (File, then Settings, Ctrl+,); what couldn't be applied is shown in one error box. OK and Apply ignore a second press while applying. The stock Apply button is "&Apply" on Windows, so no page uses A as a mnemonic. The dialog has its own `LiveRegion`.
+- [x] **General page:**
   - Interface language: a choice listing "System" first, then native names from `LanguageList`.
   - Checkboxes: start with Windows, close to tray, ask where to save and which files, reserve disk space when adding, check for updates on startup.
   - Default download folder, with a Browse… button.
   - Show or hide Ondine from anywhere: `HotkeyField`, a read-only text field that records the key combination pressed in it (Backspace clears it, meaning none). It shows the combination in words through `Hotkey` (Task 15), "Ctrl+Alt+Shift+O", which screen readers read, and refuses a combination without Ctrl or Alt.
   - The list's columns aren't here: they're in View → Columns….
-- [ ] **Connection page:**
+  - As built: the field takes keys in its own `CharHook`, which wxWidgets sends to the focused window before the dialog's navigation and mnemonics, so Alt+letter is recorded; Tab, Escape, Enter, the arrows, Home, End, the page keys, Insert and the modifiers alone go on, and so does Alt+F4. A key a combination could end in, pressed without Ctrl or Alt, is refused with "Press the key together with Ctrl or Alt."; each recorded key, and "None" after Backspace, is announced. Tests call `HandleKey`. A setting that isn't a key shows as None. A note under the field says how to change it. While the old key is registered, pressing that same key reaches Windows' hotkey, not the field.
+- [x] **Connection page:**
   - Port (0 = random), maximum connections, download and upload limits in KB/s (0 = unlimited).
   - Maximum active downloads and maximum active seeds (0 = no limit), with a note that the rest wait as Queued.
   - "Pause on metered networks" checkbox, with a note that a torrent can still be resumed by hand.
   - Seeding goal: "Keep seeding" (the default), "Stop at ratio" or "Stop after seeding for (hours)", as a choice, with a number field for the last two. A note under it says what reaching the goal does: the torrent stops seeding and shows as Paused.
   - Validation errors name the field and the allowed range.
-- [ ] **VPN protection page:**
+  - As built: plain text fields, read in the interface language's number format (a point is taken for the ratio and hours too): port 0 to 65535, connections 1 to 10000, limits 0 to 1000000 KB/s, active downloads and seeds 0 to 1000, ratio 0.1 to 100, hours 1 to 10000. The seeding goal has two fields, "Stop at ratio" and "Stop after this many hours", each enabled, and checked, only while its goal is chosen; the other keeps its last value.
+- [x] **VPN protection page:**
   - On/off checkbox.
   - An adapter choice listing name and description, with a "&Refresh" button.
   - Automatic resume checkbox.
   - The current state as read-only text.
   - A static note on TUN mode for proxy-based tools.
-- [ ] **Notifications page:** a checkbox for each event (download finished, VPN lost, VPN back, errors, paused for a metered network), whether toasts are shown, and whether Ondine's sounds play. A note says Windows also plays its own sound with each toast, and how to turn that off for Ondine (Windows Settings → System → Notifications → Ondine → "Play a sound when a notification arrives").
-- [ ] Write `SettingsApplier`, which on OK or Apply saves through `SettingsService` and then hands each change to the part that owns it:
+  - As built: the adapters come from `INetworkSource.GetAdapters` (a `Func` the main window gets from `Program`), loopback left out, each "Name (Description)" unless they're the same. An adapter chosen before that isn't there now is listed first as "Name (not connected)" and stays chosen. Turning protection on with no adapter chosen is refused. The state ("Off", "Protected by the VPN", "Blocked: …") and the adapters are read when the page opens and on Refresh, which announces "Refreshed, 3 adapters"; nothing changes under the user by itself.
+- [x] **Notifications page:** a checkbox for each event (download finished, VPN lost, VPN back, errors, paused for a metered network), whether toasts are shown, and whether Ondine's sounds play. A note says Windows also plays its own sound with each toast, and how to turn that off for Ondine (Windows Settings → System → Notifications → Ondine → "Play a sound when a notification arrives").
+- [x] Write `SettingsApplier`, which on OK or Apply saves through `SettingsService` and then hands each change to the part that owns it:
   - **General:** `IAutostart`, the default folder, the ask-before-adding flag, close to tray (`TrayIcon.SetCloseToTray`), the hotkey (`IHotkeyRegistrar`), and the reserve-disk-space flag (through `ITorrentService.ApplyOptionsAsync`, never MonoTorrent directly).
   - **The language applies at once.** After OK or Apply with a new language, the Settings dialog closes, `InterfaceLanguage.Apply` runs, and `MainWindowHost` rebuilds the window: a new `MainWindow` is created at the old one's position and size, the list's sort, filter, focus and selection are restored by torrent Id, `TrayIcon.RebuildMenu()` runs, the host's `Current` switches to the new window, and only then is the old one disposed (which detaches its handlers, Task 11). Rebuilding is what flips the layout direction for Hebrew, since open windows keep theirs. `LiveRegion` then announces "Language changed" in the new language. There's no Language menu: the setting is one place, and changing the language is rare.
   - **Connection:** `ITorrentService.ApplyOptionsAsync` (port, connections, speed limits, via `SettingsMapper`), `SetSeedingGoal`, `SetRunLimits`, and the metered setting to `MeteredNetworkService`.
   - **VPN protection:** `KillSwitchService.Configure`.
   - **Notifications:** `NotificationFilter`, and the sound flag to `Notifier`.
-- [ ] GUI tests:
+  - As built: `ApplyAsync(edited)` saves the four pages over the settings in force (the view, and the first-run answer, stay as they are) and hands over only what changed, compared through `SettingsMapper`; a refusal (autostart, a key another program has, an exception from the engine, the kill switch or the metered watch) becomes a plain sentence in the result, and the rest is still applied. Notifications need nothing handed over: `Notifier` reads the settings, through `NotificationFilter`, for each event, the sounds included. The tray icon and the hotkey handler are properties `Program.StartBackground` sets (and clears on exit); the hotkey is applied without the main window's announcement, since the dialog shows the problem. The language: `ApplyAsync` reports it, the dialog closes (Apply too), and `MainWindow.ShowSettings` posts `ApplyLanguage(setting)`, which runs `InterfaceLanguage.Apply`, `MainWindowHost.Rebuild` (now restoring the selection as well as the focus, by Id, through `TorrentListView.Choose`; sort and filter come from the saved view), `TrayIcon.RebuildMenu`, raises the new window when the old one was shown, and announces "Language changed".
+- [x] GUI tests:
   - Every input on every page has a label and an accessible name.
   - The tab names.
   - Escape cancels without saving.
   - Validation rejects an out-of-range port.
-- [ ] Write `FirstRunPrompt`. On the first start, a `MessageDialog` with `OK | Cancel` explains the kill switch in two sentences:
+- [x] Write `FirstRunPrompt`. On the first start, a `MessageDialog` with `OK | Cancel` explains the kill switch in two sentences:
   - `SetOKCancelLabels` gives "&Set up VPN protection" and "&Not now".
   - OK opens Settings on its VPN protection page. Escape and the close button mean Not now.
   - The answer is recorded in settings.
-- [ ] tests for `SettingsApplier`, with fakes of `ITorrentService`, `IKillSwitchState` (and the kill switch's `Configure`), `IAutostart` and `IHotkeyRegistrar`: each page's change reaches its owner, engine options go only through `ApplyOptionsAsync`, the limits and metered setting arrive, and Cancel reaches none of them.
-- [ ] `LanguageRebuildTests` (GUI): switching to Hebrew rebuilds the main window right to left with the same torrent focused and the same filter; switching back to English restores left to right; after the rebuild, raising `TorrentFinished` on the fake service causes no unhandled exception, and `MainWindowHost.Current` is the new window.
-- [ ] tests for the hotkey field: recording a combination, Backspace clearing it, and a plain letter without modifiers refused.
-- [ ] tests for `FirstRunPrompt`: the labels, the id mapping, and the Cancel style, built without showing.
+  - As built: `MainWindow.OfferVpnProtection`, posted by `Program` once the window is shown (not when started minimized or in the tray, so it waits for a start the user sees); it sets `VpnSettings.FirstRunPromptShown` whatever the answer. Its text: "With VPN protection on, torrents connect only through your VPN, and stop the moment the VPN drops. Do you want to set it up now?"
+- [x] tests for `SettingsApplier`, with fakes of `ITorrentService`, `IKillSwitchState` (and the kill switch's `Configure`), `IAutostart` and `IHotkeyRegistrar`: each page's change reaches its owner, engine options go only through `ApplyOptionsAsync`, the limits and metered setting arrive, and Cancel reaches none of them.
+- [x] `LanguageRebuildTests` (GUI): switching to Hebrew rebuilds the main window right to left with the same torrent focused and the same filter; switching back to English restores left to right; after the rebuild, raising `TorrentFinished` on the fake service causes no unhandled exception, and `MainWindowHost.Current` is the new window.
+- [x] tests for the hotkey field: recording a combination, Backspace clearing it, and a plain letter without modifiers refused.
+- [x] tests for `FirstRunPrompt`: the labels, the id mapping, and the Cancel style, built without showing.
+  - As built: `SettingsDialogTests` (tabs; every field, check box and button named after its label, the label made just before each field; mnemonics unique per page with the buttons; values shown and collected; the language list; each number's range and message; ratio and hours only for their goal; no adapter refused; loopback left out and a missing adapter kept; Refresh; Apply shows problems; a new language reported; a real Escape, posted through the message loop to the focused field, closes it with Cancel and nothing saved or handed over), `SettingsApplierTests` (15: nothing changed, saved with the view kept, autostart and its refusal, close to tray on a real tray icon, the hotkey and a taken one, reserve disk space and the connection page only through `ApplyOptionsAsync`, goal, limits and metered, the kill switch, a new language reported and not yet applied, the first-run answer kept, an engine refusal, Cancel in the dialog reaching none), `LanguageRebuildTests` (Hebrew and back, focus, selection and filter kept, no handlers left, `TorrentFinished` from a thread-pool thread after a rebuild, and the whole path through the dialog's Apply), `HotkeyFieldTests`, `FirstRunPromptTests` (also the main window: Set up opens the VPN page, Not now asks once). Tests that wait for a modal dialog to close end it themselves after three seconds (`Gui.EndModalLater`), so a failure doesn't hang the run. Mutation checks: restoring only the focus fails the selection check; leaving the applier off the dialog fails the Apply-path test. English and Hebrew screenshots of the four pages and a layout check (nothing outside its page, no overlaps, no clipped label) looked at through a scratch test, not committed: nothing found. JAWS reading of the dialog, the hotkey field with real keys, and the task dialog (skipped: not automatable); ondine.exe not run, since it would register the real hotkey.
 
 ### Task 17: Coverage tests for every window: mnemonics, labels, right-to-left, layout and screenshots
 

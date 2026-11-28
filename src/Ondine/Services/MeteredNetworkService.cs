@@ -24,7 +24,7 @@ namespace Oire.Ondine.Services;
 /// at once.
 /// </para>
 /// </remarks>
-internal sealed class MeteredNetworkService: IMeteredState, IAsyncDisposable {
+internal sealed class MeteredNetworkService: IMeteredState, IMeteredWatch, IAsyncDisposable {
     private static readonly ILogger Logger = Log.ForContext<MeteredNetworkService>();
 
     private readonly IConnectionCostSource _source;

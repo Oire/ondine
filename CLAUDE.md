@@ -259,7 +259,8 @@ the GUI thread, giving up after 10 seconds.
   timeout (a `CancellationToken`), never inside `Gui.Run`.
 - **Test seams:** `Ui/` tests never drive the real engine or network. They use the small
   interfaces the engine side implements (`ITorrentService`, `IKillSwitchState`,
-  `IMeteredState`, `IAutostart`, `IHotkeyRegistrar`) with hand-written fakes.
+  `IKillSwitchControl`, `IMeteredState`, `IMeteredWatch`, `IAutostart`, `IHotkeyRegistrar`)
+  with hand-written fakes.
 - A test that can't pass until a later task is written anyway with `Skip = "Until Task N"`.
 - The screenshot tests (trait `Category=Screenshots`) run only on request:
   `dotnet test --project tests/Ondine.Tests -- --filter-not-trait "Category=Screenshots"` is the
