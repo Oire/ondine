@@ -149,14 +149,16 @@ internal sealed class MainWindow: Frame, IDisposable {
             e.Skip();
         };
 
-        // Ctrl+V has no menu item, as in SIC!: the window takes it as a key, wherever the focus is.
+        // Ctrl+V and Ctrl+Shift+P have no menu item, as Ctrl+V in SIC!: the window takes them as keys, wherever
+        // the focus is.
         CharHook += async (_, e) => {
-            if (!IsPasteKey(e.KeyCode, e.Modifiers)) {
+            if (IsPasteKey(e.KeyCode, e.Modifiers)) {
+                await PasteFromClipboardAsync().ConfigureAwait(true);
+            } else if (IsPauseOrResumeAllKey(e.KeyCode, e.Modifiers)) {
+                await PauseOrResumeAllAsync().ConfigureAwait(true);
+            } else {
                 e.Skip();
-                return;
             }
-
-            await PasteFromClipboardAsync().ConfigureAwait(true);
         };
 
         // Files dropped anywhere on the window; Windows hands a drop to the nearest window that accepts files.
@@ -282,6 +284,24 @@ internal sealed class MainWindow: Frame, IDisposable {
             await PauseAsync(chosen).ConfigureAwait(true);
         } else {
             await ResumeAsync(chosen).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>
+    /// Ctrl+Shift+P, Pause or resume over every torrent: Pause all when any torrent runs, Resume all when none does,
+    /// whatever the Show filter hides, with what those items say.
+    /// </summary>
+    internal async Task PauseOrResumeAllAsync() {
+        var all = _torrents.GetSnapshot();
+        if (all.Count == 0) {
+            Announcer.Announce(TorrentActions.NoTorrents, AnnouncementPriority.Medium);
+            return;
+        }
+
+        if (TorrentActions.Toggle(all) == ToggleAction.Pause) {
+            await PauseAllAsync().ConfigureAwait(true);
+        } else {
+            await ResumeAllAsync().ConfigureAwait(true);
         }
     }
 
@@ -544,6 +564,10 @@ internal sealed class MainWindow: Frame, IDisposable {
     /// <summary>Whether a key is the paste key, Ctrl+V.</summary>
     internal static bool IsPasteKey(KeyCode key, KeyModifiers modifiers) =>
         key == (KeyCode)'V' && modifiers == KeyModifiers.Control;
+
+    /// <summary>Whether a key is Ctrl+Shift+P, which pauses or resumes every torrent.</summary>
+    internal static bool IsPauseOrResumeAllKey(KeyCode key, KeyModifiers modifiers) =>
+        key == (KeyCode)'P' && modifiers == (KeyModifiers.Control | KeyModifiers.Shift);
 
     /// <summary>
     /// Ctrl+V: adds the <c>.torrent</c> files or the magnet links on the clipboard. With neither, says so.

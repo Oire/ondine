@@ -386,6 +386,109 @@ public sealed class MainWindowActionsTests: IDisposable {
     }
 
     [Fact]
+    public void CtrlShiftP_IsThePauseOrResumeAllKey_AndNothingElse() {
+        MainWindow.IsPauseOrResumeAllKey((KeyCode)'P', KeyModifiers.Control | KeyModifiers.Shift).Should().BeTrue();
+        MainWindow.IsPauseOrResumeAllKey((KeyCode)'P', KeyModifiers.Control).Should().BeFalse("Ctrl+P is the menu's");
+        MainWindow.IsPauseOrResumeAllKey((KeyCode)'P', KeyModifiers.Shift).Should().BeFalse();
+        MainWindow.IsPauseOrResumeAllKey((KeyCode)'P', KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Alt)
+            .Should().BeFalse();
+        MainWindow.IsPauseOrResumeAllKey((KeyCode)'V', KeyModifiers.Control | KeyModifiers.Shift).Should().BeFalse();
+        MainWindow.IsPasteKey((KeyCode)'P', KeyModifiers.Control | KeyModifiers.Shift).Should().BeFalse();
+    }
+
+    [Fact]
+    public Task CtrlShiftP_IsNoMenuShortcut_SoTheMenusKeepTheirItems() => WithWindow(window => {
+        var labels = window.MenuLevels.SelectMany(static level => level.Labels).ToList();
+
+        labels.Should().NotContain(static label => label.Contains("Ctrl+Shift+P", StringComparison.OrdinalIgnoreCase));
+        window.MenuItemsOf("Torrent").Select(static item => item.Label).Should().Contain(["P&ause all", "Resu&me all"]);
+    });
+
+    [Fact]
+    public Task PauseOrResumeAll_PausesEveryTorrent_WhenAnyRuns_EvenOneTheFilterHides() {
+        _fixture.Service.Snapshot = [
+            Torrents.Make("a", TorrentStatus.Paused),
+            Torrents.Make("b", TorrentStatus.Seeding, isComplete: true),
+            Torrents.Make("c", TorrentStatus.Queued),
+        ];
+
+        return WithWindow(async window => {
+            window.SetFilter(ListFilter.Paused);
+
+            await window.PauseOrResumeAllAsync();
+
+            _fixture.Service.Actions.Should().Equal("pause all");
+            window.Announcer.LastMessage.Should().Be("Paused 3 torrents");
+        });
+    }
+
+    [Fact]
+    public Task PauseOrResumeAll_ResumesEveryTorrent_WhenNoneRuns() {
+        _fixture.Service.Snapshot = [
+            Torrents.Make("a", TorrentStatus.Paused),
+            Torrents.Make("b", TorrentStatus.Queued),
+            Torrents.Make("c", TorrentStatus.Error),
+        ];
+
+        return WithWindow(async window => {
+            await window.PauseOrResumeAllAsync();
+
+            _fixture.Service.Actions.Should().Equal("resume all");
+            window.Announcer.LastMessage.Should().Be("Resumed 3 torrents");
+        });
+    }
+
+    [Fact]
+    public Task PauseOrResumeAll_TwiceInARow_PausesThenResumes() {
+        _fixture.Service.Snapshot = [Torrents.Make("a"), Torrents.Make("b", TorrentStatus.Paused)];
+
+        return WithWindow(async window => {
+            await window.PauseOrResumeAllAsync();
+            window.Announcer.LastMessage.Should().Be("Paused 2 torrents");
+
+            await window.PauseOrResumeAllAsync();
+            window.Announcer.LastMessage.Should().Be("Resumed 2 torrents");
+
+            _fixture.Service.Actions.Should().Equal("pause all", "resume all");
+        });
+    }
+
+    [Fact]
+    public Task PauseOrResumeAll_WhileTheKillSwitchBlocks_SaysTheVpnIsOff() {
+        _fixture.Service.Snapshot = [Torrents.Make("a", TorrentStatus.BlockedByVpn)];
+        _fixture.Service.OnResumeAll = static () => ResumeResult.BlockedByVpn;
+
+        return WithWindow(async window => {
+            await window.PauseOrResumeAllAsync();
+
+            window.Announcer.LastMessage.Should().Be("Resume blocked, your VPN is off");
+        });
+    }
+
+    [Fact]
+    public Task PauseOrResumeAll_ThatFails_ShowsResumeAllsError() {
+        _fixture.Service.Snapshot = [Torrents.Make("a", TorrentStatus.Paused, "Ubuntu")];
+        _fixture.Service.OnResumeAll = static () => throw new IOException("The disk went away.");
+
+        return WithWindow(async window => {
+            var shown = Answer(window, StandardId.Ok);
+
+            await window.PauseOrResumeAllAsync();
+
+            shown.Should().ContainSingle().Which.Message.Should().Be("Can't resume Ubuntu.");
+            shown[0].Style.Should().HaveFlag(MessageDialogStyle.IconError);
+        });
+    }
+
+    [Fact]
+    public Task PauseOrResumeAll_WithNoTorrents_SaysSo() => WithWindow(async window => {
+        await window.PauseOrResumeAllAsync();
+
+        window.Announcer.LastMessage.Should().Be("There are no torrents.");
+        _fixture.Service.Actions.Should().BeEmpty();
+    });
+
+    [Fact]
     public Task PauseAll_AndResumeAll_WithNoTorrents_SaySo() => WithWindow(async window => {
         await window.PauseAllAsync();
         window.Announcer.LastMessage.Should().Be("There are no torrents.");
