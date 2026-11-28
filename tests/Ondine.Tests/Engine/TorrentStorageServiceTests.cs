@@ -295,6 +295,57 @@ public sealed class TorrentStorageServiceTests: IAsyncLifetime {
     }
 
     [Fact]
+    public void Load_ATorrentCopyThatCantBeLookedAt_IsKeptAndLogged() {
+        var (logger, sink) = CollectingSink.CreateLogger();
+        var storage = new TorrentStorageService(Path.Combine(_host.Root, "denied"), logger);
+        var denied = storage.StoreTorrentFile("aa11", [1, 2, 3]);
+        storage.Save([new StoredTorrent { Id = "aa11", Source = denied, SaveFolder = @"C:\D" }]).Should().BeTrue();
+        IReadOnlyList<StoredTorrent> loaded;
+
+        using (FileReadDenial.Apply(storage.PathOf(denied))) {
+            File.Exists(storage.PathOf(denied)).Should().BeFalse("File.Exists can't tell it from a missing file");
+            loaded = storage.Load();
+        }
+
+        loaded.Select(torrent => torrent.Id).Should().Equal("aa11");
+        sink.Events.Should().Contain(logged => logged.Level == LogEventLevel.Warning && logged.Exception is UnauthorizedAccessException);
+    }
+
+    [Fact]
+    public void Load_ATorrentCopyThatIsAFolder_IsSkipped() {
+        var storage = _host.CreateStorage();
+        var source = TorrentSource.FromFile(@"torrents\aa11.torrent");
+        Directory.CreateDirectory(storage.PathOf(source));
+        storage.Save([new StoredTorrent { Id = "aa11", Source = source, SaveFolder = @"C:\D" }]).Should().BeTrue();
+
+        storage.Load().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task TheService_ATorrentCopyThatCantBeLookedAtAtStartup_IsKeptForTheNextStart() {
+        var storage = _host.CreateStorage();
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Denied", ("d.bin", 20_000));
+        var source = storage.StoreTorrentFile(torrent.Id, torrent.Metadata);
+        storage.Save([new StoredTorrent { Id = torrent.Id, Source = source, SaveFolder = torrent.SeedFolder }]);
+        var service = _host.CreateService(storage: storage, start: false);
+
+        // A security tool or a broken permission keeps Ondine from seeing the copy for now.
+        using (FileReadDenial.Apply(storage.PathOf(source))) {
+            await service.RestoreAsync();
+            await service.StartAsync();
+            await service.SaveAsync();
+        }
+
+        service.GetSnapshot().Should().BeEmpty();
+        storage.Load().Select(stored => stored.Id).Should().Equal([torrent.Id], "saving didn't drop it from the list");
+        await _host.ShutDownAsync(service);
+
+        var restarted = await _host.RestoreServiceAsync(storage);
+
+        restarted.GetSnapshot().Select(info => info.Id).Should().Equal(torrent.Id);
+    }
+
+    [Fact]
     public void Load_SkipsEntriesWithoutIdSourceOrFolderAndDuplicates() {
         var storage = _host.CreateStorage();
         var magnet = TorrentSource.FromMagnet(MagnetLink);

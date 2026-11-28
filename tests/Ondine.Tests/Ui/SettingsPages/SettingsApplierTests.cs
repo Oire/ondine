@@ -134,6 +134,85 @@ public sealed class SettingsApplierTests: IDisposable {
     });
 
     [Fact]
+    public Task AHotkeyTheOtherProgramLetGo_IsRegisteredOnTheNextApply_ThoughNothingChanged() => WithApplier(async applier => {
+        var key = Hotkey.Parse("Ctrl+Alt+F9")!;
+        _registrar.Taken.Add(key);
+        var edited = Current with { General = Current.General with { ShowHideHotkey = "Ctrl+Alt+F9" } };
+        await applier.ApplyAsync(edited);
+
+        var stillTaken = await applier.ApplyAsync(edited);
+
+        stillTaken.Problems.Should().Equal("Ctrl+Alt+F9 is taken by another program.");
+
+        _registrar.Taken.Remove(key);
+        var result = await applier.ApplyAsync(edited);
+
+        result.Problems.Should().BeEmpty();
+        _registrar.Requests.Should().Equal(key, key, key);
+        _registrar.Current.Should().Be(key);
+
+        await applier.ApplyAsync(edited);
+
+        _registrar.Requests.Should().HaveCount(3, "once it's registered, the same settings change nothing");
+    });
+
+    [Fact]
+    public Task AHotkeyTakenAtStartup_IsTriedAgainOnApply() => WithApplier(async applier => {
+        var key = Hotkey.Parse(Current.General.ShowHideHotkey)!;
+        _registrar.Taken.Add(key);
+        applier.Hotkeys!.Apply(Current.General.ShowHideHotkey, announce: false).Should().BeFalse();
+        _registrar.Taken.Remove(key);
+
+        var result = await applier.ApplyAsync(Current);
+
+        result.Problems.Should().BeEmpty();
+        _registrar.Current.Should().Be(key);
+    });
+
+    [Fact]
+    public Task WhatFailedToApply_IsTriedAgainOnTheNextApply_ThoughNothingChanged() => WithApplier(async applier => {
+        _fixture.Autostart.Refuses = true;
+        _fixture.Service.ApplyOptionsFailure = new InvalidOperationException("The port is in use.");
+        _fixture.Service.RunLimitsFailure = new InvalidOperationException("Not now.");
+        _fixture.Metered.ConfigureFailure = new InvalidOperationException("Not now.");
+        _fixture.KillSwitch.ConfigureFailure = new InvalidOperationException("Not now.");
+        var edited = Current with {
+            General = Current.General with { StartWithWindows = true },
+            Connection = Current.Connection with { Port = 6881, MaxActiveSeeds = 1, PauseOnMetered = false },
+            Vpn = Current.Vpn with { AutoResume = true },
+        };
+        var failed = await applier.ApplyAsync(edited);
+        failed.Problems.Should().HaveCount(5);
+
+        var stillFailing = await applier.ApplyAsync(edited);
+
+        stillFailing.Problems.Should().BeEquivalentTo(failed.Problems);
+
+        _fixture.Autostart.Refuses = false;
+        _fixture.Service.ApplyOptionsFailure = null;
+        _fixture.Service.RunLimitsFailure = null;
+        _fixture.Metered.ConfigureFailure = null;
+        _fixture.KillSwitch.ConfigureFailure = null;
+        var result = await applier.ApplyAsync(edited);
+
+        result.Problems.Should().BeEmpty();
+        _fixture.Autostart.Requests.Should().Equal(true, true, true);
+        _fixture.Autostart.IsEnabled.Should().BeTrue();
+        _fixture.Service.OptionsApplied.Should().HaveCount(3).And.AllSatisfy(options => options.Port.Should().Be(6881));
+        _fixture.Service.LimitsSet.Should().HaveCount(3);
+        _fixture.Metered.Configured.Should().Equal(false, false, false);
+        _fixture.KillSwitch.Configured.Should().HaveCount(3);
+
+        await applier.ApplyAsync(edited);
+
+        _fixture.Autostart.Requests.Should().HaveCount(3, "once applied, the same settings change nothing");
+        _fixture.Service.OptionsApplied.Should().HaveCount(3);
+        _fixture.Service.LimitsSet.Should().HaveCount(3);
+        _fixture.Metered.Configured.Should().HaveCount(3);
+        _fixture.KillSwitch.Configured.Should().HaveCount(3);
+    });
+
+    [Fact]
     public Task ReservingDiskSpace_GoesOnlyThroughApplyOptions() => WithApplier(async applier => {
         await applier.ApplyAsync(Current with { General = Current.General with { ReserveDiskSpace = false } });
 

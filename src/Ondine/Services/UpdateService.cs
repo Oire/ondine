@@ -26,7 +26,8 @@ namespace Oire.Ondine.Services;
 /// </para>
 /// <para>
 /// The appcast and the installer are read from the address <see cref="BindAddress"/> gives, as the torrents'
-/// connections are: only through the VPN adapter with the kill switch on, and not at all while it's blocking.
+/// connections are: only through the VPN adapter with the kill switch on, and not at all while it's blocking. A change
+/// of that address closes their connections, so a download started before it doesn't go on over the old one.
 /// </para>
 /// <para>
 /// Installing goes NetSparkle's way: a small script in the temporary folder waits for Ondine's process to end (up to
@@ -43,6 +44,9 @@ internal sealed class UpdateService: IUpdateService, IDisposable {
     private readonly SparkleUpdater? _sparkle;
     private readonly string _downloadFolder;
 
+    // The bound connections of the public constructor's downloaders, closed with the service.
+    private readonly UpdateConnectionTracker? _connections;
+
     // One check at a time: NetSparkle keeps the last result in the updater itself.
     private readonly SemaphoreSlim _checking = new(1, 1);
     private bool _installing;
@@ -52,8 +56,13 @@ internal sealed class UpdateService: IUpdateService, IDisposable {
     /// <param name="installedVersion">This copy's version, the one the About box shows.</param>
     /// <param name="bindAddress">The engine's bind address, which the update connections are bound to as well.</param>
     public UpdateService(string installedVersion, BindAddress bindAddress)
+        : this(installedVersion, new UpdateConnectionTracker(bindAddress)) {
+    }
+
+    private UpdateService(string installedVersion, UpdateConnectionTracker connections)
         : this(installedVersion, App.AppcastUrl, App.UpdatePublicKey, DefaultDownloadFolder,
-            new BoundAppCastDownloader(bindAddress), new BoundFileDownloader(bindAddress)) {
+            new BoundAppCastDownloader(connections), new BoundFileDownloader(connections)) {
+        _connections = connections;
     }
 
     /// <summary>The service for any appcast and key, read and downloaded the way the downloaders say.</summary>
@@ -204,6 +213,7 @@ internal sealed class UpdateService: IUpdateService, IDisposable {
 
         _disposed = true;
         _sparkle?.Dispose();
+        _connections?.Dispose();
         _checking.Dispose();
     }
 

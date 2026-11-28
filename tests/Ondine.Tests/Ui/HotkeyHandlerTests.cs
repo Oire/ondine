@@ -37,6 +37,7 @@ public sealed class HotkeyHandlerTests: IDisposable {
 
         _registrar.Requests.Should().Equal(Hotkey.Parse("Ctrl+Alt+Shift+O"));
         window.Announcer.LastMessage.Should().BeNull();
+        handler.LastApplyFailed.Should().BeFalse();
     });
 
     [Fact]
@@ -46,6 +47,12 @@ public sealed class HotkeyHandlerTests: IDisposable {
         handler.Apply("ctrl+alt+shift+o").Should().BeFalse();
 
         window.Announcer.LastMessage.Should().Be("Ctrl+Alt+Shift+O is taken by another program.");
+        handler.LastApplyFailed.Should().BeTrue("the Settings dialog tries it again");
+
+        _registrar.Taken.Clear();
+        handler.Apply("Ctrl+Alt+Shift+O").Should().BeTrue();
+
+        handler.LastApplyFailed.Should().BeFalse();
     });
 
     [Fact]
@@ -64,6 +71,7 @@ public sealed class HotkeyHandlerTests: IDisposable {
 
         _registrar.Requests.Should().Equal([null]);
         window.Announcer.LastMessage.Should().BeNull();
+        handler.LastApplyFailed.Should().BeFalse("trying it again wouldn't make it a key");
     });
 
     [Fact]

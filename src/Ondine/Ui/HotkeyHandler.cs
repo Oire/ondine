@@ -33,6 +33,12 @@ internal sealed class HotkeyHandler: IDisposable {
     internal Func<MainWindow, bool> IsInFront { get; set; } = static window => window.IsInFront;
 
     /// <summary>
+    /// Whether another program had the key the last <see cref="Apply"/> named, so it isn't in force though the settings
+    /// name it: the Settings dialog tries it again, even unchanged.
+    /// </summary>
+    public bool LastApplyFailed { get; private set; }
+
+    /// <summary>
     /// Registers the key <paramref name="setting"/> names, such as "Ctrl+Alt+Shift+O", in place of the one before;
     /// empty for none. A key another program has is announced in the main window: "Ctrl+Alt+Shift+O is taken by
     /// another program", unless <paramref name="announce"/> is false: the Settings dialog says so itself.
@@ -40,6 +46,7 @@ internal sealed class HotkeyHandler: IDisposable {
     /// <returns>False when the key couldn't be registered, or the setting isn't a key Ondine can register.</returns>
     public bool Apply(string? setting, bool announce = true) {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        LastApplyFailed = false;
 
         if (!Hotkey.TryParse(setting, out var hotkey)) {
             Logger.Warning("Hotkey: the setting {Setting} isn't a key combination, so no key is registered", setting);
@@ -51,6 +58,7 @@ internal sealed class HotkeyHandler: IDisposable {
             return true;
         }
 
+        LastApplyFailed = true;
         if (announce) {
             _host.Current?.Announcer.Announce(TakenMessage(hotkey!), AnnouncementPriority.Medium);
         }

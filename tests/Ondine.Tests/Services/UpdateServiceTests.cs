@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Text;
 using AwesomeAssertions;
 using NetSparkleUpdater;
 using Oire.Ondine.Engine.Binding;
@@ -17,6 +18,9 @@ namespace Oire.Ondine.Tests.Services;
 /// starts, so no installer ever runs.
 /// </summary>
 public sealed class UpdateServiceTests: IDisposable {
+    /// <summary>How many bytes of a body <see cref="AcceptAndSendPartOfAsync"/> sends.</summary>
+    private const int PartSent = 10;
+
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     private readonly LocalAppcast _appcast = new();
@@ -265,7 +269,8 @@ public sealed class UpdateServiceTests: IDisposable {
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         var url = $"http://127.0.0.1:{port}/appcast.xml";
         var bindAddress = BindAddress.CreateFor(killSwitchEnabled: true);
-        var appcast = new BoundAppCastDownloader(bindAddress);
+        using var connections = new UpdateConnectionTracker(bindAddress);
+        var appcast = new BoundAppCastDownloader(connections);
 
         await ReadQuietlyAsync(appcast.DownloadAndGetAppCastDataAsync(url));
 
@@ -281,6 +286,124 @@ public sealed class UpdateServiceTests: IDisposable {
         }
 
         await reading.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task ADownloadUnderWay_IsCutWhenVpnProtectionTurnsOn() {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var bindAddress = BindAddress.CreateFor(killSwitchEnabled: false);
+        using var connections = new UpdateConnectionTracker(bindAddress);
+        using var downloader = new BoundFileDownloader(connections);
+        var path = Path.Combine(Path.GetTempPath(), $"ondine-test-{Guid.NewGuid():N}.exe");
+        Exception? error = null;
+        downloader.DownloadFileCompleted += (_, e) => error = e.Error;
+        using var timeout = new CancellationTokenSource(Timeout);
+
+        try {
+            var downloading = downloader.DownloadFile(new Uri($"http://127.0.0.1:{port}/ondine.exe"), path);
+            using var server = await AcceptAndSendPartOfAsync(listener, timeout.Token);
+            await WaitUntilAsync(() => connections.OpenCount == 1, timeout.Token);
+
+            // The kill switch turns on and the VPN isn't up yet: nothing may go on over the old connection.
+            bindAddress.SetBlocked();
+
+            await downloading.WaitAsync(timeout.Token);
+            error.Should().NotBeNull("the download was cut, not finished");
+            await WaitForCloseAsync(server, timeout.Token);
+            connections.OpenCount.Should().Be(0);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task AfterTheBindAddressChanges_TheSameClientConnectsFromTheNewOne() {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var url = $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/ondine.exe";
+        var bindAddress = BindAddress.CreateFor(killSwitchEnabled: false);
+        using var connections = new UpdateConnectionTracker(bindAddress);
+        using var timeout = new CancellationTokenSource(Timeout);
+        var client = connections.CreateClient();
+        var bound = IPAddress.Parse("127.0.0.2");
+
+        var sending = client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        using (var first = await AcceptAndSendPartOfAsync(listener, timeout.Token)) {
+            using var response = await sending;
+            await using var body = await response.Content.ReadAsStreamAsync(timeout.Token);
+            await body.ReadExactlyAsync(new byte[PartSent], timeout.Token);
+
+            bindAddress.SetBound(bound, null);
+
+            var reading = async () => await body.ReadExactlyAsync(new byte[1], timeout.Token);
+            var thrown = (await reading.Should().ThrowAsync<Exception>()).Which;
+            (thrown is IOException or ObjectDisposedException).Should().BeTrue(thrown.ToString());
+            await WaitForCloseAsync(first, timeout.Token);
+        }
+
+        var again = client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        using (var second = await AcceptAndSendPartOfAsync(listener, timeout.Token)) {
+            ((IPEndPoint)second.Client.RemoteEndPoint!).Address.Should().Be(bound);
+            using var response = await again;
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        client.Dispose();
+        await WaitUntilAsync(() => connections.OpenCount == 0, timeout.Token);
+    }
+
+    [Fact]
+    public void ADisposedTracker_MakesNoMoreClients() {
+        var connections = new UpdateConnectionTracker(BindAddress.CreateFor(killSwitchEnabled: false));
+
+        connections.Dispose();
+        var creating = connections.CreateClient;
+
+        creating.Should().Throw<ObjectDisposedException>();
+    }
+
+    /// <summary>
+    /// Accepts one connection, reads its request, and answers with the headers of a 1,000-byte body and only
+    /// <see cref="PartSent"/> bytes of it, as a download under way.
+    /// </summary>
+    private static async Task<TcpClient> AcceptAndSendPartOfAsync(TcpListener listener, CancellationToken token) {
+        var client = await listener.AcceptTcpClientAsync(token);
+        var stream = client.GetStream();
+        var request = new StringBuilder();
+        var buffer = new byte[1024];
+
+        while (!request.ToString().Contains("\r\n\r\n", StringComparison.Ordinal)) {
+            var read = await stream.ReadAsync(buffer, token);
+            if (read == 0) {
+                break;
+            }
+
+            request.Append(Encoding.ASCII.GetString(buffer, 0, read));
+        }
+
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: 1000\r\n\r\n"), token);
+        await stream.WriteAsync(new byte[PartSent], token);
+        return client;
+    }
+
+    /// <summary>Returns once the other side has closed <paramref name="client"/>'s connection.</summary>
+    private static async Task WaitForCloseAsync(TcpClient client, CancellationToken token) {
+        var buffer = new byte[1024];
+        try {
+            while (await client.GetStream().ReadAsync(buffer, token) > 0) {
+            }
+        } catch (IOException) {
+            // Reset rather than closed: closed all the same.
+        }
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition, CancellationToken token) {
+        while (!condition()) {
+            await Task.Delay(10, token);
+        }
     }
 
     /// <summary>Waits for a read that may fail, as one whose connection is refused or cut.</summary>

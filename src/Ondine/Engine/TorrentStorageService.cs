@@ -67,7 +67,7 @@ internal sealed class TorrentStorageService {
     /// <summary>
     /// The stored torrents in the order they were added. A missing list gives none, as does a damaged one, which is
     /// set aside. Entries that can't be used (no Id, no source, a missing <c>.torrent</c> copy, an Id seen before)
-    /// are skipped and logged.
+    /// are skipped and logged. A copy that's there but can't be looked at now is kept, for the restore to try.
     /// </summary>
     /// <exception cref="IOException">
     /// The list is there but couldn't be read, even after <see cref="ReadAttempts"/> tries, or a damaged one couldn't
@@ -261,12 +261,28 @@ internal sealed class TorrentStorageService {
                 return $"its torrent file's path {source.Value} isn't valid: {ex.Message}";
             }
 
-            if (!File.Exists(path)) {
+            if (IsMissing(path)) {
                 return $"its torrent file {path} is missing";
             }
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Whether the file at <paramref name="path"/> is really gone. One that can't be looked at (access denied, held by
+    /// another program) isn't missing: <see cref="File.Exists"/> would say false, and the torrent would be dropped
+    /// from the list for good, when a later start might read it.
+    /// </summary>
+    private bool IsMissing(string path) {
+        try {
+            return File.GetAttributes(path).HasFlag(FileAttributes.Directory);
+        } catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) {
+            return true;
+        } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+            _logger.Warning(ex, "Couldn't look at the torrent file {Path}; its torrent is kept for a later start", path);
+            return false;
+        }
     }
 
 }

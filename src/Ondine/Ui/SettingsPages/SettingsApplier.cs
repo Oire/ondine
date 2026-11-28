@@ -27,7 +27,9 @@ namespace Oire.Ondine.Ui.SettingsPages;
 /// <see cref="NotificationFilter"/>, for each event, the sounds included.</item>
 /// <item>The interface language: once the dialog has closed, <see cref="ApplyLanguage"/>.</item>
 /// </list>
-/// Only what changed is handed over, so applying the same settings twice changes nothing.
+/// Only what changed is handed over, so applying the same settings twice changes nothing, except what failed the
+/// last time: the settings are saved before they're handed over, so it would look applied when it isn't. Applying
+/// again tries it again.
 /// </remarks>
 internal sealed class SettingsApplier {
     private static readonly ILogger Logger = Log.ForContext<SettingsApplier>();
@@ -38,6 +40,13 @@ internal sealed class SettingsApplier {
     private readonly IMeteredWatch _metered;
     private readonly IAutostart _autostart;
     private readonly MainWindowHost? _host;
+
+    // What couldn't be applied the last time, tried again on the next apply though the saved settings already have it.
+    private bool _autostartFailed;
+    private bool _optionsFailed;
+    private bool _limitsFailed;
+    private bool _meteredFailed;
+    private bool _killSwitchFailed;
 
     /// <param name="settings">Where the settings are saved.</param>
     /// <param name="torrents">The engine's options, the seeding goal and the active-torrent limits.</param>
@@ -131,14 +140,18 @@ internal sealed class SettingsApplier {
     }
 
     private void ApplyGeneral(GeneralSettings previous, GeneralSettings next, List<string> problems) {
-        if (previous.StartWithWindows != next.StartWithWindows && !_autostart.Apply(next.StartWithWindows)) {
-            problems.Add(next.StartWithWindows
-                ? _("Windows didn't let Ondine start when you sign in.")
-                : _("Windows didn't let Ondine stop starting when you sign in."));
+        if (previous.StartWithWindows != next.StartWithWindows || _autostartFailed) {
+            _autostartFailed = !_autostart.Apply(next.StartWithWindows);
+            if (_autostartFailed) {
+                problems.Add(next.StartWithWindows
+                    ? _("Windows didn't let Ondine start when you sign in.")
+                    : _("Windows didn't let Ondine stop starting when you sign in."));
+            }
         }
 
-        if (Hotkeys is { } hotkeys && !String.Equals(previous.ShowHideHotkey, next.ShowHideHotkey,
-            StringComparison.OrdinalIgnoreCase)) {
+        // A key another program had, at startup or the last time, is tried again: it may have let it go since.
+        if (Hotkeys is { } hotkeys && (hotkeys.LastApplyFailed || !String.Equals(previous.ShowHideHotkey,
+            next.ShowHideHotkey, StringComparison.OrdinalIgnoreCase))) {
             if (!hotkeys.Apply(next.ShowHideHotkey, announce: false) && Hotkey.TryParse(next.ShowHideHotkey,
                 out var hotkey) && hotkey is not null) {
                 problems.Add(HotkeyHandler.TakenMessage(hotkey));
@@ -148,10 +161,12 @@ internal sealed class SettingsApplier {
 
     private async Task ApplyConnectionAsync(AppSettings previous, AppSettings next, List<string> problems) {
         var options = SettingsMapper.ToEngineOptions(next);
-        if (options != SettingsMapper.ToEngineOptions(previous)) {
+        if (options != SettingsMapper.ToEngineOptions(previous) || _optionsFailed) {
             try {
                 await _torrents.ApplyOptionsAsync(options).ConfigureAwait(true);
+                _optionsFailed = false;
             } catch (Exception ex) when (ex is not OutOfMemoryException) {
+                _optionsFailed = true;
                 Logger.Error(ex, "Settings: the connection settings couldn't be applied to the engine");
                 problems.Add(_("The connection settings couldn't be applied."));
             }
@@ -163,20 +178,24 @@ internal sealed class SettingsApplier {
         }
 
         var limits = SettingsMapper.ToRunLimits(next.Connection);
-        if (limits != SettingsMapper.ToRunLimits(previous.Connection)) {
+        if (limits != SettingsMapper.ToRunLimits(previous.Connection) || _limitsFailed) {
             try {
                 await _torrents.SetRunLimitsAsync(limits).ConfigureAwait(true);
+                _limitsFailed = false;
             } catch (Exception ex) when (ex is not OutOfMemoryException) {
+                _limitsFailed = true;
                 Logger.Error(ex, "Settings: the active-torrent limits couldn't be applied");
                 problems.Add(_("The limits on active torrents couldn't be applied."));
             }
         }
 
         var pause = SettingsMapper.ToPauseOnMetered(next.Connection);
-        if (pause != SettingsMapper.ToPauseOnMetered(previous.Connection)) {
+        if (pause != SettingsMapper.ToPauseOnMetered(previous.Connection) || _meteredFailed) {
             try {
                 await _metered.ConfigureAsync(pause).ConfigureAwait(true);
+                _meteredFailed = false;
             } catch (Exception ex) when (ex is not OutOfMemoryException) {
+                _meteredFailed = true;
                 Logger.Error(ex, "Settings: pausing on metered networks couldn't be changed");
                 problems.Add(_("Pausing on metered networks couldn't be changed."));
             }
@@ -185,13 +204,15 @@ internal sealed class SettingsApplier {
 
     private async Task ApplyVpnAsync(VpnSettings previous, VpnSettings next, List<string> problems) {
         var options = SettingsMapper.ToKillSwitchOptions(next);
-        if (options == SettingsMapper.ToKillSwitchOptions(previous)) {
+        if (options == SettingsMapper.ToKillSwitchOptions(previous) && !_killSwitchFailed) {
             return;
         }
 
         try {
             await _killSwitch.ConfigureAsync(options).ConfigureAwait(true);
+            _killSwitchFailed = false;
         } catch (Exception ex) when (ex is not OutOfMemoryException) {
+            _killSwitchFailed = true;
             Logger.Error(ex, "Settings: the kill switch settings couldn't be applied");
             problems.Add(_("VPN protection couldn't be changed."));
         }
