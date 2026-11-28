@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using Oire.Ondine.Utils;
 using Serilog;
-using WxKit;
 
 namespace Oire.Ondine.Services;
 
@@ -12,37 +11,25 @@ namespace Oire.Ondine.Services;
 /// procedure. The window is made on the GUI thread, so wxWidgets' message loop hands it its <c>WM_HOTKEY</c>.
 /// </summary>
 /// <remarks>
-/// The window is one of Windows' own "Message" class, with its procedure replaced by one here, which the service
-/// keeps alive in a field. Disposing of the service frees the key and destroys the window.
+/// The window is a <see cref="SubclassedWindow"/> of Windows' own "Message" class. Disposing of the service frees the
+/// key and destroys the window.
 /// </remarks>
 internal sealed class HotkeyService: IHotkeyRegistrar {
     private const int HotkeyId = 1;
     private const uint WmHotkey = 0x0312;
     private const uint ModNoRepeat = 0x4000;
-    private const int GwlpWndProc = -4;
     private static readonly nint HwndMessage = -3;
 
     private static readonly ILogger Logger = Log.ForContext<HotkeyService>();
 
-    // Kept in a field, so the garbage collector leaves the delegate Windows calls alone.
-    private readonly WindowProcedure _procedure;
-    private readonly nint _previousProcedure;
+    private readonly SubclassedWindow _hidden;
     private nint _window;
 
     /// <exception cref="InvalidOperationException">Not on the GUI thread.</exception>
     /// <exception cref="Win32Exception">Windows couldn't make the window.</exception>
     public HotkeyService() {
-        if (!Application.IsGuiThread) {
-            throw new InvalidOperationException("The hotkey window has to be made on the GUI thread.");
-        }
-
-        _window = CreateWindowEx(0, "Message", "Ondine hotkey", 0, 0, 0, 0, 0, HwndMessage, 0, 0, 0);
-        if (_window == 0) {
-            throw new Win32Exception(Marshal.GetLastPInvokeError(), "The hotkey window couldn't be made.");
-        }
-
-        _procedure = OnMessage;
-        _previousProcedure = SetWindowLongPtr(_window, GwlpWndProc, Marshal.GetFunctionPointerForDelegate(_procedure));
+        _hidden = new SubclassedWindow("Message", "Ondine hotkey", 0, 0, HwndMessage, HandleMessage);
+        _window = _hidden.Handle;
     }
 
     public event EventHandler? Pressed;
@@ -89,44 +76,18 @@ internal sealed class HotkeyService: IHotkeyRegistrar {
             Current = null;
         }
 
-        _ = SetWindowLongPtr(_window, GwlpWndProc, _previousProcedure);
-        _ = DestroyWindow(_window);
+        _hidden.Dispose();
         _window = 0;
     }
 
-    private nint OnMessage(nint window, uint message, nint wParam, nint lParam) {
-        if (message == WmHotkey && wParam == HotkeyId) {
-            // Nothing may escape into Windows' call.
-            try {
-                Pressed?.Invoke(this, EventArgs.Empty);
-            } catch (Exception ex) {
-                Logger.Error(ex, "Hotkey: handling the key failed");
-            }
-
-            return 0;
+    private bool HandleMessage(uint message, nint wParam, nint lParam) {
+        if (message != WmHotkey || wParam != HotkeyId) {
+            return false;
         }
 
-        return CallWindowProc(_previousProcedure, window, message, wParam, lParam);
+        Pressed?.Invoke(this, EventArgs.Empty);
+        return true;
     }
-
-    [DllImport("user32.dll", EntryPoint = "CreateWindowExW", CharSet = CharSet.Unicode, ExactSpelling = true,
-        SetLastError = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern nint CreateWindowEx(uint extendedStyle, string className, string windowName, uint style,
-        int x, int y, int width, int height, nint parent, nint menu, nint instance, nint parameter);
-
-    [DllImport("user32.dll", ExactSpelling = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool DestroyWindow(nint window);
-
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", ExactSpelling = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern nint SetWindowLongPtr(nint window, int index, nint value);
-
-    [DllImport("user32.dll", EntryPoint = "CallWindowProcW", ExactSpelling = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern nint CallWindowProc(nint procedure, nint window, uint message, nint wParam, nint lParam);
 
     [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

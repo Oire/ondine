@@ -364,7 +364,8 @@ public partial class InstallerTests {
             .Select(line => Field(line, "Source"))
             .Select(source => {
                 source.Should().StartWith(prefix, "everything that ships comes from the publish folder");
-                var relative = source![prefix.Length..].Replace("{#MyAppExeName}", $"{AssemblyName()}.exe", StringComparison.Ordinal);
+                var relative = source![prefix.Length..]
+                    .Replace("{#MyAppExeName}", $"{AssemblyName()}.exe", StringComparison.Ordinal);
                 return relative.Split('\\')[0];
             })
             .ToList();

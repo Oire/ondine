@@ -27,7 +27,7 @@ public sealed class MainWindowAddTests: IDisposable {
     private static ParsedInput Input(int ignored, params AddRequest[] requests) => new(requests, ignored, false);
 
     /// <summary>Builds and shows a window, runs <paramref name="body"/>, then destroys the window.</summary>
-    private Task WithWindow(Func<MainWindow, Task> body, AddFlow? adds = null) => Gui.Run(async () => {
+    private Task WithWindow(Func<MainWindow, Task> body, TorrentAdder? adds = null) => Gui.Run(async () => {
         var window = _fixture.Create(adds);
         try {
             window.TorrentList.StopUpdating();
@@ -164,7 +164,7 @@ public sealed class MainWindowAddTests: IDisposable {
             await window.AddAsync(Input(0, AddRequest.Magnet(Ubuntu)));
 
             window.TorrentList.Model.Filter.Should().Be(ListFilter.All);
-            window.ListLabel.Should().Be("Torrents");
+            window.ListLabel.Should().Be("T&orrents");
             window.TorrentList.FocusedTorrent!.Id.Should().Be("added-1");
             window.Announcer.LastMessage.Should().Be("Added Ubuntu");
         });
@@ -223,7 +223,7 @@ public sealed class MainWindowAddTests: IDisposable {
 
     [Fact]
     public Task TheRequestsOndineStartedWith_AreAddedOnce_EvenAfterARebuild() {
-        var adds = new AddFlow(_fixture.Service, Input(0, AddRequest.Magnet(Ubuntu)));
+        var adds = new TorrentAdder(_fixture.Service, Input(0, AddRequest.Magnet(Ubuntu)));
         var host = _fixture.CreateHost(adds);
 
         return Gui.Run(async () => {

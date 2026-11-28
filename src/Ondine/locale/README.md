@@ -61,7 +61,13 @@ Then translate what's new, review each fuzzy entry and remove its `fuzzy` flag, 
 3. Add the code to `LanguageList.SupportedCodes` in `Utils/LanguageList.cs`.
    `LanguageListTests` fails until the list and `<SatelliteResourceLanguages>` agree, and
    `Check-Catalogs.ps1` until every listed language has its catalog and its `<WxKitCatalog>`.
-4. Translate the catalog, in a text editor or in [Poedit](https://poedit.net/).
+4. Translate the catalog, in a text editor or in [Poedit](https://poedit.net/). Every entry must be
+   translated: `TranslationCatalogTests` rejects an empty one.
+5. Add `installer/Languages/Custom.<code>.isl` (UTF-8 with a BOM) and its line in `[Languages]` of
+   `installer/ondine.iss`, after Inno Setup's own messages file for the language.
+   `InstallerTests` checks both against `LanguageList.SupportedCodes`.
+6. Add `help/<code>/manual.html`; Help, then User manual, and Setup's manual shortcut open it.
+7. Add `docs/glossaries/<code>.json` at the repository's root, with the language's fixed terms.
 
 ## Rules
 
@@ -74,7 +80,9 @@ Then translate what's new, review each fuzzy entry and remove its `fuzzy` flag, 
   has one, and the tab and shortcut after it (`\tCtrl+O`); wxKit's WXKIT1001 to WXKIT1005
   warnings, errors here, fail the build otherwise. A shortcut may use the language's key names,
   such as `Strg+O` in German.
-- **Menu mnemonics are unique within each menu** in every catalog, as they are in English.
+- **Mnemonics are unique** within each menu, each window and each settings tab, in every catalog,
+  wxWidgets' stock Apply included, and the main window's controls take no letter of its menu bar.
+  `MnemonicTests` checks every language.
 - **Follow the glossary.** `docs/glossaries/<code>.json` at the repository's root holds each
   language's fixed terms (torrent, seed, peer, the status words, the units); the manual uses the
   same words.

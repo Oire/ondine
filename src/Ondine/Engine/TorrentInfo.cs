@@ -49,6 +49,8 @@ internal sealed record TorrentInfo {
     /// <summary>The folder the torrent is saved in.</summary>
     public required string SavePath { get; init; }
 
-    /// <summary>Why the torrent stopped, in plain words, when <see cref="Status"/> is <see cref="TorrentStatus.Error"/>.</summary>
+    /// <summary>
+    /// Why the torrent stopped, in plain words, when <see cref="Status"/> is <see cref="TorrentStatus.Error"/>.
+    /// </summary>
     public string? ErrorText { get; init; }
 }

@@ -61,7 +61,7 @@ public sealed class MnemonicTests {
         var host = fixture.CreateHost();
         var window = host.Create();
         window.TorrentList.StopUpdating();
-        var tray = new TrayIcon(host, fixture.Service, fixture.KillSwitch, closeToTray: false,
+        var tray = new TrayIcon(host, fixture.Service, fixture.KillSwitch, static () => false,
             new Services.FakeTrayShell());
         try {
             List<MenuLevel> levels = [.. window.MenuLevels, tray.MenuLevel];
@@ -93,8 +93,9 @@ public sealed class MnemonicTests {
                 .Select(static control => control.Label).ToList();
 
             // A control holding a menu title's letter would take Alt and that letter from the menu bar.
-            captions.Should().Contain([window.ShowLabel, window.AddButton.Label]);
+            captions.Should().Contain([window.ShowLabel, window.AddButton.Label, window.ListLabel]);
             ColumnsDialogTests.Mnemonic(window.ShowLabel).Should().NotBeNull();
+            ColumnsDialogTests.Mnemonic(window.ListLabel).Should().NotBeNull("Alt and a letter reach the list too");
             ColumnsDialogTests.Mnemonic(window.AddButton.Label).Should().NotBeNull();
             captions.Where(caption => ColumnsDialogTests.Mnemonic(caption) is { } letter && menuBar.Contains(letter))
                 .Should().BeEmpty($"the main window's controls leave the menu bar's letters alone in {language}");

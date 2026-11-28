@@ -5,9 +5,9 @@ using static WxKit.Gettext;
 namespace Oire.Ondine.Ui.SettingsPages;
 
 /// <summary>
-/// A read-only field that records the key combination pressed in it, and shows it in words ("Ctrl+Alt+Shift+O"),
-/// which screen readers read. Backspace clears it, meaning no key. A combination needs Ctrl or Alt: a key pressed
-/// without either is refused, and the field says so.
+/// A field, read-only to typing, that records the key combination pressed in it, and shows it in words
+/// ("Ctrl+Alt+Shift+O"), which screen readers read. Backspace clears it, meaning no key. A combination needs Ctrl or
+/// Alt: a key pressed without either is refused, and the field says so.
 /// </summary>
 /// <remarks>
 /// The keys arrive through <see cref="Window.CharHook"/>, which wxWidgets sends to the focused window before the

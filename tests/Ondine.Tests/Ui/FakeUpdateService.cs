@@ -12,11 +12,11 @@ internal sealed class FakeUpdateService: IUpdateService {
         Size = 10L * 1024 * 1024,
     };
 
-    /// <summary>What <see cref="CheckAsync"/> returns.</summary>
-    public UpdateInfo? Found { get; set; }
+    /// <summary>What <see cref="CheckAsync"/> finds; up to date until told otherwise.</summary>
+    public UpdateCheckResult Result { get; set; } = UpdateCheckResult.UpToDate;
 
-    /// <summary>Whether the user asked, for each check.</summary>
-    public List<bool> Checks { get; } = [];
+    /// <summary>How many checks were made.</summary>
+    public int Checks { get; private set; }
 
     /// <summary>The updates <see cref="DownloadAndInstallAsync"/> was asked to install.</summary>
     public List<UpdateInfo> Installs { get; } = [];
@@ -25,9 +25,12 @@ internal sealed class FakeUpdateService: IUpdateService {
     public Func<UpdateInfo, IProgress<double>, CancellationToken, Task<bool>> Install { get; set; } =
         static (_, _, _) => Task.FromResult(true);
 
-    public Task<UpdateInfo?> CheckAsync(bool userAsked) {
-        Checks.Add(userAsked);
-        return Task.FromResult(Found);
+    /// <summary>Makes <see cref="CheckAsync"/> find <see cref="Sample"/>.</summary>
+    public void FindSample() => Result = UpdateCheckResult.Available(Sample);
+
+    public Task<UpdateCheckResult> CheckAsync() {
+        Checks++;
+        return Task.FromResult(Result);
     }
 
     public Task<bool> DownloadAndInstallAsync(UpdateInfo update, IProgress<double> progress,

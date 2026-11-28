@@ -36,6 +36,7 @@ using MonoTorrent.Connections.Tracker;
 using MonoTorrent.Messages.UdpTracker;
 using MonoTorrent.Trackers;
 using ReusableTasks;
+using static Oire.Ondine.Engine.EngineText;
 
 namespace Oire.Ondine.Engine.Binding;
 
@@ -115,10 +116,12 @@ internal sealed class BoundUdpTrackerConnection: ITrackerConnection {
             return new AnnounceResponse(TrackerState.Offline, failureMessage: ex.Message);
         } catch (OperationCanceledException) {
             _connectionIdTask = null;
-            return new AnnounceResponse(TrackerState.Offline, failureMessage: "Announce could not be completed");
+            return new AnnounceResponse(
+                TrackerState.Offline, failureMessage: _("The announce couldn't be completed"));
         } catch (Exception) {
             _connectionIdTask = null;
-            return new AnnounceResponse(TrackerState.InvalidResponse, failureMessage: "Announce could not be completed");
+            return new AnnounceResponse(
+                TrackerState.InvalidResponse, failureMessage: _("The announce couldn't be completed"));
         }
     }
 
@@ -166,10 +169,12 @@ internal sealed class BoundUdpTrackerConnection: ITrackerConnection {
             return new ScrapeResponse(TrackerState.Offline, failureMessage: ex.Message);
         } catch (OperationCanceledException) {
             _connectionIdTask = null;
-            return new ScrapeResponse(TrackerState.Offline, failureMessage: "Scrape could not be completed");
+            return new ScrapeResponse(
+                TrackerState.Offline, failureMessage: _("The scrape couldn't be completed"));
         } catch (Exception) {
             _connectionIdTask = null;
-            return new ScrapeResponse(TrackerState.InvalidResponse, failureMessage: "Scrape could not be completed");
+            return new ScrapeResponse(
+                TrackerState.InvalidResponse, failureMessage: _("The scrape couldn't be completed"));
         }
     }
 
@@ -267,7 +272,7 @@ internal sealed class BoundUdpTrackerConnection: ITrackerConnection {
 
             if (transactionId == response.TransactionId) {
                 return response is ErrorMessage error
-                    ? (null, error.Error ?? "The tracker returned an error")
+                    ? (null, error.Error ?? _("The tracker returned an error"))
                     : (response, null);
             }
         }

@@ -5,6 +5,7 @@ using NetSparkleUpdater.Enums;
 using NetSparkleUpdater.Events;
 using NetSparkleUpdater.Interfaces;
 using NetSparkleUpdater.SignatureVerifiers;
+using Oire.Ondine.Engine.Binding;
 using Serilog;
 using App = Oire.Ondine.Utils.Constants.App;
 using ILogger = Serilog.ILogger;
@@ -19,9 +20,13 @@ namespace Oire.Ondine.Services;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A check never throws: a failure is logged at Warning and, when the user asked, reported through the
-/// <see cref="IUpdateReporter"/>. Nothing is written to the registry: NetSparkle's own configuration would keep the
-/// last check time and a skipped version there, and Ondine has neither.
+/// A check never throws: it returns what it found, and a failure is logged at Warning. Nothing is written to the
+/// registry: NetSparkle's own configuration would keep the last check time and a skipped version there, and Ondine has
+/// neither.
+/// </para>
+/// <para>
+/// The appcast and the installer are read from the address <see cref="BindAddress"/> gives, as the torrents'
+/// connections are: only through the VPN adapter with the kill switch on, and not at all while it's blocking.
 /// </para>
 /// <para>
 /// Installing goes NetSparkle's way: a small script in the temporary folder waits for Ondine's process to end (up to
@@ -36,7 +41,6 @@ internal sealed class UpdateService: IUpdateService, IDisposable {
     private static readonly ILogger Logger = Log.ForContext<UpdateService>();
 
     private readonly SparkleUpdater? _sparkle;
-    private readonly IUpdateReporter _reporter;
     private readonly string _downloadFolder;
 
     // One check at a time: NetSparkle keeps the last result in the updater itself.
@@ -45,24 +49,22 @@ internal sealed class UpdateService: IUpdateService, IDisposable {
     private bool _disposed;
 
     /// <summary>The service for <see cref="App.AppcastUrl"/>, verified with <see cref="App.UpdatePublicKey"/>.</summary>
-    /// <param name="reporter">Tells the user how a check they asked for ended.</param>
     /// <param name="installedVersion">This copy's version, the one the About box shows.</param>
-    public UpdateService(IUpdateReporter reporter, string installedVersion)
-        : this(reporter, installedVersion, App.AppcastUrl, App.UpdatePublicKey, DefaultDownloadFolder) {
+    /// <param name="bindAddress">The engine's bind address, which the update connections are bound to as well.</param>
+    public UpdateService(string installedVersion, BindAddress bindAddress)
+        : this(installedVersion, App.AppcastUrl, App.UpdatePublicKey, DefaultDownloadFolder,
+            new BoundAppCastDownloader(bindAddress), new BoundFileDownloader(bindAddress)) {
     }
 
     /// <summary>The service for any appcast and key, read and downloaded the way the downloaders say.</summary>
-    /// <param name="reporter">Tells the user how a check they asked for ended.</param>
     /// <param name="installedVersion">This copy's version.</param>
     /// <param name="appcastUrl">The appcast; its signature is read from the same address plus <c>.signature</c>.</param>
     /// <param name="publicKey">The Ed25519 public key, base64 of 32 bytes.</param>
     /// <param name="downloadFolder">Where installers are downloaded to.</param>
     /// <param name="appcastDownloader">Reads the appcast; null reads it over HTTPS.</param>
     /// <param name="updateDownloader">Downloads installers; null downloads them over HTTPS.</param>
-    internal UpdateService(IUpdateReporter reporter, string installedVersion, string appcastUrl, string publicKey,
-        string downloadFolder, IAppCastDataDownloader? appcastDownloader = null,
-        IUpdateDownloader? updateDownloader = null) {
-        _reporter = reporter ?? throw new ArgumentNullException(nameof(reporter));
+    internal UpdateService(string installedVersion, string appcastUrl, string publicKey, string downloadFolder,
+        IAppCastDataDownloader? appcastDownloader = null, IUpdateDownloader? updateDownloader = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(installedVersion);
         ArgumentException.ThrowIfNullOrWhiteSpace(appcastUrl);
         ArgumentException.ThrowIfNullOrWhiteSpace(downloadFolder);
@@ -123,44 +125,37 @@ internal sealed class UpdateService: IUpdateService, IDisposable {
     }
 
     /// <inheritdoc/>
-    public async Task<UpdateInfo?> CheckAsync(bool userAsked) {
+    public async Task<UpdateCheckResult> CheckAsync() {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (_sparkle is null) {
             Logger.Warning("Update check skipped: update checks are off");
-            Fail(userAsked);
-            return null;
+            return UpdateCheckResult.Failed;
         }
 
         await _checking.WaitAsync().ConfigureAwait(true);
         try {
-            Logger.Information("Checking for updates (asked by the user: {UserAsked})", userAsked);
+            Logger.Information("Checking for updates");
             NetSparkleUpdater.UpdateInfo result;
             try {
                 result = await _sparkle.CheckForUpdatesQuietly(ignoreSkippedVersions: true).ConfigureAwait(true);
             } catch (Exception ex) {
-                // Most often the network. Never fatal.
+                // Most often the network, or VPN protection blocking. Never fatal.
                 Logger.Warning(ex, "Update check failed");
-                Fail(userAsked);
-                return null;
+                return UpdateCheckResult.Failed;
             }
 
             switch (result.Status) {
                 case UpdateStatus.UpdateAvailable when result.Updates is [var item, ..]:
                     var update = ToUpdateInfo(item);
                     Logger.Information("Update available: {Version}, {Size} bytes", update.Version, update.Size);
-                    return update;
+                    return UpdateCheckResult.Available(update);
                 case UpdateStatus.UpdateNotAvailable:
                     Logger.Information("Ondine is up to date");
-                    if (userAsked) {
-                        _reporter.ReportUpToDate();
-                    }
-
-                    return null;
+                    return UpdateCheckResult.UpToDate;
                 default:
                     // A 404, no network without an exception, or an appcast whose signature doesn't match.
                     Logger.Warning("Update check result: {Status}", result.Status);
-                    Fail(userAsked);
-                    return null;
+                    return UpdateCheckResult.Failed;
             }
         } finally {
             _checking.Release();
@@ -356,12 +351,6 @@ internal sealed class UpdateService: IUpdateService, IDisposable {
             File.Delete(path);
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
             Logger.Debug(ex, "{Path} couldn't be deleted", path);
-        }
-    }
-
-    private void Fail(bool userAsked) {
-        if (userAsked) {
-            _reporter.ReportCheckFailed();
         }
     }
 }

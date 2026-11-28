@@ -106,18 +106,34 @@ public class AddTorrentDialogTests {
             dialog.FileList!.CheckItem(row, false);
         }
 
+        var shown = CaptureMessages(dialog);
+
         dialog.TryAccept().Should().BeFalse();
-        dialog.Announcer.LastMessage.Should().Be("Choose at least one file to download.");
+        shown.Should().Equal(new ShownMessage("Choose at least one file to download.",
+            MessageDialogStyle.Ok | MessageDialogStyle.IconWarning | MessageDialogStyle.Center));
     });
 
     [Fact]
     public Task OkWithNoFolder_SaysSo_AndStaysOpen() => Gui.WithFrame(frame => {
         using var dialog = new AddTorrentDialog(frame, MagnetPrompt());
         dialog.FolderField.Value = "  ";
+        var shown = CaptureMessages(dialog);
 
         dialog.TryAccept().Should().BeFalse();
-        dialog.Announcer.LastMessage.Should().Be("Choose a folder to save in.");
+        shown.Should().ContainSingle().Which.Message.Should().Be("Choose a folder to save in.",
+            "a sighted keyboard user sees why OK did nothing");
     });
+
+    /// <summary>The message boxes the dialog shows, each closed with OK.</summary>
+    private static List<ShownMessage> CaptureMessages(AddTorrentDialog dialog) {
+        List<ShownMessage> shown = [];
+        dialog.ShowModalDialog = box => {
+            var message = box.Should().BeOfType<MessageDialog>().Subject;
+            shown.Add(new ShownMessage(message.Message, message.MessageDialogStyle));
+            return StandardId.Ok;
+        };
+        return shown;
+    }
 
     [Fact]
     public Task AMagnetLink_ShowsOnlyTheFolder() => Gui.WithFrame(frame => {

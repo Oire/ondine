@@ -16,10 +16,9 @@ namespace Oire.Ondine.Ui.SettingsPages;
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
-/// <item>General: <see cref="IAutostart"/>, close to tray (<see cref="TrayIcon.SetCloseToTray"/>), the show/hide
-/// key (<see cref="HotkeyHandler"/>), and reserving disk space (through
-/// <see cref="ITorrentService.ApplyOptionsAsync"/>). The default folder and asking before adding are read from
-/// the settings each time a torrent is added.</item>
+/// <item>General: <see cref="IAutostart"/>, the show/hide key (<see cref="HotkeyHandler"/>), and reserving disk
+/// space (through <see cref="ITorrentService.ApplyOptionsAsync"/>). Close to tray, the default folder and asking
+/// before adding are read from the settings each time they're needed.</item>
 /// <item>Connection: <see cref="ITorrentService.ApplyOptionsAsync"/> (port, connections, speed limits),
 /// <see cref="ITorrentService.SetSeedingGoal"/>, <see cref="ITorrentService.SetRunLimitsAsync"/>, and pausing on
 /// metered networks (<see cref="IMeteredWatch"/>).</item>
@@ -56,7 +55,7 @@ internal sealed class SettingsApplier {
         _host = host;
     }
 
-    /// <summary>The tray icon, once there is one; it owns close to tray.</summary>
+    /// <summary>The tray icon, once there is one, whose menu a language change rebuilds.</summary>
     public TrayIcon? Tray { get; set; }
 
     /// <summary>The global show/hide key, once there is one.</summary>
@@ -138,10 +137,6 @@ internal sealed class SettingsApplier {
                 : _("Windows didn't let Ondine stop starting when you sign in."));
         }
 
-        if (Tray is { IsDisposed: false } tray) {
-            tray.SetCloseToTray(next.CloseToTray);
-        }
-
         if (Hotkeys is { } hotkeys && !String.Equals(previous.ShowHideHotkey, next.ShowHideHotkey,
             StringComparison.OrdinalIgnoreCase)) {
             if (!hotkeys.Apply(next.ShowHideHotkey, announce: false) && Hotkey.TryParse(next.ShowHideHotkey,
@@ -158,7 +153,7 @@ internal sealed class SettingsApplier {
                 await _torrents.ApplyOptionsAsync(options).ConfigureAwait(true);
             } catch (Exception ex) when (ex is not OutOfMemoryException) {
                 Logger.Error(ex, "Settings: the connection settings couldn't be applied to the engine");
-                problems.Add(_("The connection settings couldn't be applied: {0}", ex.Message));
+                problems.Add(_("The connection settings couldn't be applied."));
             }
         }
 
@@ -173,7 +168,7 @@ internal sealed class SettingsApplier {
                 await _torrents.SetRunLimitsAsync(limits).ConfigureAwait(true);
             } catch (Exception ex) when (ex is not OutOfMemoryException) {
                 Logger.Error(ex, "Settings: the active-torrent limits couldn't be applied");
-                problems.Add(_("The limits on active torrents couldn't be applied: {0}", ex.Message));
+                problems.Add(_("The limits on active torrents couldn't be applied."));
             }
         }
 
@@ -183,7 +178,7 @@ internal sealed class SettingsApplier {
                 await _metered.ConfigureAsync(pause).ConfigureAwait(true);
             } catch (Exception ex) when (ex is not OutOfMemoryException) {
                 Logger.Error(ex, "Settings: pausing on metered networks couldn't be changed");
-                problems.Add(_("Pausing on metered networks couldn't be changed: {0}", ex.Message));
+                problems.Add(_("Pausing on metered networks couldn't be changed."));
             }
         }
     }
@@ -198,7 +193,7 @@ internal sealed class SettingsApplier {
             await _killSwitch.ConfigureAsync(options).ConfigureAwait(true);
         } catch (Exception ex) when (ex is not OutOfMemoryException) {
             Logger.Error(ex, "Settings: the kill switch settings couldn't be applied");
-            problems.Add(_("VPN protection couldn't be changed: {0}", ex.Message));
+            problems.Add(_("VPN protection couldn't be changed."));
         }
     }
 }

@@ -1,9 +1,12 @@
 using System.Text.Json;
 using AwesomeAssertions;
 using Oire.Ondine.Engine;
+using Oire.Ondine.Engine.Binding;
+using Oire.Ondine.KillSwitch;
 using Oire.Ondine.Services;
 using Oire.Ondine.Services.Configuration;
 using Oire.Ondine.Tests.Engine;
+using Oire.Ondine.Tests.KillSwitch;
 using Oire.Ondine.Ui;
 using Oire.Ondine.Utils;
 using Serilog.Events;
@@ -85,12 +88,14 @@ public sealed class SettingsServiceTests: IDisposable {
 
     [Fact]
     public void Load_WithNoFile_GivesTheDefaultsAndWritesThem() {
+        // A first start: nothing to fail closed for.
         var service = CreateService();
 
         var settings = service.Load();
 
         settings.Should().BeEquivalentTo(new AppSettings());
         File.Exists(FilePath).Should().BeTrue();
+        service.ReadFailed.Should().BeFalse();
         CreateService().Load().Should().BeEquivalentTo(new AppSettings());
     }
 
@@ -157,19 +162,15 @@ public sealed class SettingsServiceTests: IDisposable {
     }
 
     [Fact]
-    public void Update_PutsTheSettingsInForceAndRaisesChanged() {
+    public void Update_PutsTheSettingsInForce() {
         var service = CreateService();
         var before = service.Load();
         var after = before with { Vpn = before.Vpn with { Enabled = true } };
-        var raised = new List<SettingsChangedEventArgs>();
-        service.Changed += (_, e) => raised.Add(e);
 
         service.Update(after).Should().BeTrue();
 
         service.Current.Should().Be(after);
-        raised.Should().ContainSingle();
-        raised[0].Previous.Should().BeSameAs(before);
-        raised[0].Current.Should().Be(after);
+        CreateService().Load().Should().BeEquivalentTo(after);
     }
 
     [Fact]
@@ -209,16 +210,20 @@ public sealed class SettingsServiceTests: IDisposable {
     }
 
     [Fact]
-    public void Load_ADamagedFile_IsKeptAsBakAndReplacedByTheDefaults() {
+    public void Load_ADamagedFile_IsKeptAsBakAndReplacedByTheDefaultsWithVpnProtectionOn() {
         const string damaged = "{ \"general\": { \"closeToTray\": tru";
         File.WriteAllText(FilePath, damaged);
         var service = CreateService();
 
         var settings = service.Load();
 
-        settings.Should().BeEquivalentTo(new AppSettings());
+        settings.Should().BeEquivalentTo(SettingsService.FailClosedDefaults());
+        settings.Vpn.Enabled.Should().BeTrue("the damaged file may have had it on");
+        service.ReadFailed.Should().BeTrue();
         File.ReadAllText(FilePath + ".bak").Should().Be(damaged);
-        CreateService().Load().Should().BeEquivalentTo(new AppSettings());
+        var next = CreateService();
+        next.Load().Should().BeEquivalentTo(SettingsService.FailClosedDefaults());
+        next.ReadFailed.Should().BeFalse("the file written in its place is whole");
         _log.Sink.Events.Should().Contain(logged => logged.Level == LogEventLevel.Error);
         service.Save().Should().BeTrue("the damaged file was set aside, so saving goes on");
     }
@@ -231,7 +236,9 @@ public sealed class SettingsServiceTests: IDisposable {
     public void Load_AFileThatIsNotSettings_CountsAsDamaged(string contents) {
         File.WriteAllText(FilePath, contents);
 
-        CreateService().Load().Should().BeEquivalentTo(new AppSettings());
+        var service = CreateService();
+        service.Load().Should().BeEquivalentTo(SettingsService.FailClosedDefaults());
+        service.ReadFailed.Should().BeTrue();
 
         File.ReadAllText(FilePath + ".bak").Should().Be(contents);
     }
@@ -302,6 +309,27 @@ public sealed class SettingsServiceTests: IDisposable {
         _log.Sink.Events.Should().Contain(logged => logged.Level == LogEventLevel.Warning);
     }
 
+    [Theory]
+    [InlineData(1e12, 2.0)]
+    [InlineData(0.5, 1000.0)]
+    [InlineData(Double.PositiveInfinity, 0.01)]
+    public void Load_ASeedingGoalOutsideTheSettingsPagesRange_IsPutBackToItsDefault(double hours, double ratio) {
+        var settings = SettingsService.Normalize(new AppSettings {
+            Connection = new ConnectionSettings {
+                SeedingGoal = new SeedingGoalSettings {
+                    Kind = SeedingGoalKind.SeedingTime,
+                    Hours = hours,
+                    Ratio = ratio,
+                },
+            },
+        });
+
+        settings.Connection.SeedingGoal.Hours.Should().Be(24);
+        settings.Connection.SeedingGoal.Ratio.Should().Be(2);
+        var map = () => SettingsMapper.ToSeedingGoal(settings.Connection);
+        map.Should().NotThrow("a huge number of hours would stop Ondine from starting");
+    }
+
     [Fact]
     public void Load_NullSections_TakeTheirDefaults() {
         File.WriteAllText(FilePath, """
@@ -332,18 +360,47 @@ public sealed class SettingsServiceTests: IDisposable {
     }
 
     [Fact]
-    public void Load_AFileThatCannotBeRead_GivesTheDefaultsAndIsNeverOverwritten() {
+    public void Load_AFileThatCannotBeRead_GivesTheDefaultsWithVpnProtectionOn_AndIsNeverOverwritten() {
         const string contents = "{ \"general\": { \"closeToTray\": true } }";
         File.WriteAllText(FilePath, contents);
         var service = CreateService();
 
         using (new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.None)) {
-            service.Load().Should().BeEquivalentTo(new AppSettings());
+            service.Load().Should().BeEquivalentTo(SettingsService.FailClosedDefaults());
         }
+
+        service.ReadFailed.Should().BeTrue();
+        service.Current.Vpn.Enabled.Should().BeTrue("the file it couldn't read may have had it on");
 
         service.Save().Should().BeFalse();
         File.ReadAllText(FilePath).Should().Be(contents);
         File.Exists(FilePath + ".bak").Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SettingsThatWerentRead_StartNoTorrent_UntilTheUserChooses(bool damaged) {
+        // The user had VPN protection on; the file is damaged, or held open by a scanner, at startup.
+        File.WriteAllText(FilePath, damaged ? "{ \"vpn\": { \"enabled\": tr" : "{ \"vpn\": { \"enabled\": true } }");
+        var service = CreateService();
+        AppSettings settings;
+        using (damaged ? null : new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.None)) {
+            settings = service.Load();
+        }
+
+        // As Program builds them from the settings.
+        var engine = new RecordingEngineControl(settings.Vpn.Enabled);
+        var network = new FakeNetworkSource();
+        network.Set(FakeNetworkSource.Adapter("Ethernet", "192.168.1.10"));
+        await using var killSwitch = new KillSwitchService(network, engine,
+            SettingsMapper.ToKillSwitchOptions(settings.Vpn), interval: Timeout.InfiniteTimeSpan);
+        await killSwitch.StartWatchingAsync();
+
+        engine.Calls.Should().NotContain("Start", "no torrent starts on the regular connection");
+        engine.BindAddress.Mode.Should().Be(BindMode.Blocked);
+        killSwitch.State.Should().Be(KillSwitchState.Blocked);
+        killSwitch.Reason.Should().Be("No VPN adapter is chosen");
     }
 
     private SettingsService CreateService() => new(_log.Logger) { OverrideFilePath = FilePath };

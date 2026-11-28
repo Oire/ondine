@@ -1,4 +1,6 @@
 using AwesomeAssertions;
+using Oire.Ondine.KillSwitch;
+using Oire.Ondine.Services;
 using Oire.Ondine.Ui;
 using WxKit;
 
@@ -45,20 +47,26 @@ public sealed class MainWindowUpdateTests: IDisposable {
         window.MenuItemsOf("Help").Single(static item => item.Label == "Check for &updates...");
 
     [Fact]
-    public Task CheckForUpdates_IsEnabled_AndChecksAsAskedByTheUser() => WithWindow(async window => {
+    public Task CheckForUpdates_IsEnabled_AndSaysWhatTheCheckFound() => WithWindow(async window => {
         var item = CheckForUpdatesItem(window);
         item.Enabled.Should().BeTrue();
+        List<string> shown = [];
+        window.ShowModalDialog = dialog => {
+            shown.Add(dialog.Should().BeOfType<MessageDialog>().Subject.Message);
+            return StandardId.Ok;
+        };
 
         // Through wxWidgets' own handling of the menu command.
         WindowMessages.ChooseMenuItem(window.NativeHandle, item.Id);
-        await Gui.WaitUntil(() => _fixture.Updates.Checks.Count > 0);
+        await Gui.WaitUntil(() => shown.Count > 0);
 
-        _fixture.Updates.Checks.Should().Equal(true);
+        _fixture.Updates.Checks.Should().Be(1);
+        shown.Should().Equal("Ondine is up to date.");
     });
 
     [Fact]
     public Task AnUpdateTheUserAskedAbout_OpensTheDialog() => WithWindow(async window => {
-        _fixture.Updates.Found = FakeUpdateService.Sample;
+        _fixture.Updates.FindSample();
         var shown = CaptureUpdates(window);
 
         await window.CheckForUpdatesAsync(userAsked: true);
@@ -69,20 +77,47 @@ public sealed class MainWindowUpdateTests: IDisposable {
     });
 
     [Theory]
-    [InlineData(true)]
     [InlineData(false)]
-    public Task NoUpdate_OpensNoDialog(bool userAsked) => WithWindow(async window => {
-        var shown = CaptureUpdates(window);
+    [InlineData(true)]
+    public Task TheQuietCheck_SaysNothing_WithoutAnUpdate(bool failed) => WithWindow(async window => {
+        _fixture.Updates.Result = failed ? UpdateCheckResult.Failed : UpdateCheckResult.UpToDate;
+        var shown = 0;
+        window.ShowModalDialog = _ => {
+            shown++;
+            return StandardId.Ok;
+        };
 
-        await window.CheckForUpdatesAsync(userAsked);
+        await window.CheckForUpdatesAsync(userAsked: false);
 
-        shown.Should().BeEmpty();
-        _fixture.Updates.Checks.Should().Equal(userAsked);
+        shown.Should().Be(0);
+        window.Announcer.LastMessage.Should().BeNull();
+        _fixture.Updates.Checks.Should().Be(1);
     });
+
+    [Theory]
+    [InlineData(false, false, "Ondine is up to date.")]
+    [InlineData(true, false,
+        "Ondine couldn't check for updates. Check your internet connection and try again later.")]
+    [InlineData(true, true,
+        "Ondine can't check for updates while VPN protection is blocking. Try again once the VPN is back.")]
+    public Task ACheckTheUserAskedFor_SaysWhatItFound(bool failed, bool blocked, string expected) =>
+        WithWindow(async window => {
+            _fixture.Updates.Result = failed ? UpdateCheckResult.Failed : UpdateCheckResult.UpToDate;
+            _fixture.KillSwitch.Change(blocked ? KillSwitchState.Blocked : KillSwitchState.Protected);
+            List<string> shown = [];
+            window.ShowModalDialog = dialog => {
+                shown.Add(dialog.Should().BeOfType<MessageDialog>().Subject.Message);
+                return StandardId.Ok;
+            };
+
+            await window.CheckForUpdatesAsync(userAsked: true);
+
+            shown.Should().Equal(expected);
+        });
 
     [Fact]
     public Task TheQuietCheck_OpensTheDialog_WhenTheWindowIsFree() => WithWindow(async window => {
-        _fixture.Updates.Found = FakeUpdateService.Sample;
+        _fixture.Updates.FindSample();
         var shown = CaptureUpdates(window);
 
         await window.CheckForUpdatesAsync(userAsked: false);
@@ -93,7 +128,7 @@ public sealed class MainWindowUpdateTests: IDisposable {
     });
 
     [Fact]
-    public Task TheQuietCheck_WaitsForTheDialogOpenNow_ThenOpensItsOwn() => WithWindow(async window => {
+    public Task TheQuietCheck_WhileADialogIsOpen_SaysTheUpdateIsThereOnceItCloses() => WithWindow(async window => {
         List<string> shown = [];
         window.ShowModalDialog = dialog => {
             if (dialog is UpdateDialog update) {
@@ -109,9 +144,11 @@ public sealed class MainWindowUpdateTests: IDisposable {
         };
 
         window.ChooseColumns();
-        await Gui.WaitUntil(() => shown.Count == 2);
+        await Gui.WaitUntil(() => window.Announcer.LastMessage is not null);
 
-        shown.Should().Equal("columns", "update");
+        shown.Should().Equal(["columns"], "an update the user didn't ask for never opens over their return");
+        window.Announcer.LastMessage.Should().Be(
+            "Ondine 1.1.0.4 is available. To install it, choose Help, then Check for updates.");
         window.PendingUpdate.Should().BeNull();
     });
 
@@ -205,29 +242,4 @@ public sealed class MainWindowUpdateTests: IDisposable {
         return Task.CompletedTask;
     });
 
-    [Fact]
-    public Task TheReporter_ShowsItsResultsInTheCurrentWindow() => Gui.Run(async () => {
-        var host = _fixture.CreateHost();
-        var window = host.Create();
-        window.TorrentList.StopUpdating();
-        List<string> shown = [];
-        window.ShowModalDialog = dialog => {
-            shown.Add(dialog.Should().BeOfType<MessageDialog>().Subject.Message);
-            return StandardId.Ok;
-        };
-        var reporter = new UpdateReporter(host);
-
-        try {
-            // From another thread, as a check's continuation may run.
-            await Task.Run(reporter.ReportUpToDate);
-            await Task.Run(reporter.ReportCheckFailed);
-            await Gui.WaitUntil(() => shown.Count == 2);
-        } finally {
-            window.Dispose();
-        }
-
-        shown.Should().Equal("Ondine is up to date.",
-            "Ondine couldn't check for updates. Check your internet connection and try again later.");
-        await Gui.WaitUntil(() => window.IsDestroyed);
-    });
 }

@@ -5,7 +5,7 @@ using Oire.Ondine.Ui;
 
 namespace Oire.Ondine.Tests.Ui;
 
-public class AddFlowTests {
+public class TorrentAdderTests {
     private const string Folder = @"C:\Downloads";
     private const string Ubuntu = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Ubuntu+24.04";
     private const string Debian = "magnet:?xt=urn:btih:89abcdef0123456789abcdef0123456789abcdef";
@@ -18,7 +18,7 @@ public class AddFlowTests {
 
     [Fact]
     public async Task EveryTorrent_IsAddedToTheFolder_AndTheFirstGetsTheFocus() {
-        var flow = new AddFlow(_service);
+        var flow = new TorrentAdder(_service);
 
         var summary = await flow.AddAsync(
             Input(AddRequest.Magnet(Ubuntu), AddRequest.TorrentFile(@"C:\Torrents\fedora.torrent"),
@@ -46,7 +46,7 @@ public class AddFlowTests {
             @"C:\bad.torrent" => AddResult.Invalid("bad.torrent isn't a valid torrent file."),
             _ => AddResult.Added("ubuntu", "Ubuntu 24.04"),
         };
-        var flow = new AddFlow(_service);
+        var flow = new TorrentAdder(_service);
 
         var summary = await flow.AddAsync(
             Input(2, AddRequest.Magnet(Debian), AddRequest.TorrentFile(@"C:\bad.torrent"), AddRequest.Magnet(Ubuntu)),
@@ -68,7 +68,7 @@ public class AddFlowTests {
         _service.OnAdd = static call => call.Value == Ubuntu
             ? AddResult.AlreadyPresent("ubuntu", "Ubuntu 24.04")
             : AddResult.AlreadyPresent("debian", "Debian 13");
-        var flow = new AddFlow(_service);
+        var flow = new TorrentAdder(_service);
 
         var summary = await flow.AddAsync(Input(AddRequest.Magnet(Ubuntu), AddRequest.Magnet(Debian)), Folder);
 
@@ -79,7 +79,7 @@ public class AddFlowTests {
 
     [Fact]
     public async Task NothingUsable_AddsNothing_AndOnlyCountsTheIgnored() {
-        var flow = new AddFlow(_service);
+        var flow = new TorrentAdder(_service);
 
         var summary = await flow.AddAsync(Input(1), Folder);
 
@@ -98,7 +98,7 @@ public class AddFlowTests {
         _service.OnAdd = static call => call.Value == Ubuntu
             ? AddResult.NotEnoughSpace("Ubuntu 24.04", new DiskSpaceShortage(18 * gigabyte, 7 * gigabyte, "D:"))
             : AddResult.Added("debian", "Debian 13");
-        var flow = new AddFlow(_service);
+        var flow = new TorrentAdder(_service);
 
         var summary = await flow.AddAsync(Input(AddRequest.Magnet(Ubuntu), AddRequest.Magnet(Debian)), Folder);
 
@@ -112,7 +112,7 @@ public class AddFlowTests {
     [Fact]
     public async Task SeveralRefusals_AreListedOnePerLine() {
         _service.OnAdd = static call => AddResult.Invalid($"{Path.GetFileName(call.Value)} isn't a valid torrent file.");
-        var flow = new AddFlow(_service);
+        var flow = new TorrentAdder(_service);
 
         var summary = await flow.AddAsync(
             Input(AddRequest.TorrentFile(@"C:\a.torrent"), AddRequest.TorrentFile(@"C:\b.torrent")), Folder);
@@ -127,7 +127,7 @@ public class AddFlowTests {
         _service.OnAdd = static call => call.Value.EndsWith("broken.torrent", StringComparison.Ordinal)
             ? throw new InvalidOperationException("The engine is gone.")
             : AddResult.Added("ubuntu", "Ubuntu 24.04");
-        var flow = new AddFlow(_service);
+        var flow = new TorrentAdder(_service);
 
         var summary = await flow.AddAsync(
             Input(AddRequest.TorrentFile(@"C:\broken.torrent"), AddRequest.Magnet(Ubuntu)), Folder);
@@ -139,7 +139,7 @@ public class AddFlowTests {
     [Fact]
     public async Task ThePrompt_IsAskedForEachTorrentInTurn_AndItsChoiceReachesTheService() {
         List<AddPrompt> prompts = [];
-        var flow = new AddFlow(_service);
+        var flow = new TorrentAdder(_service);
 
         var summary = await flow.AddAsync(
             Input(AddRequest.TorrentFile(@"C:\Torrents\fedora.torrent"), AddRequest.Magnet(Ubuntu)),
@@ -172,7 +172,7 @@ public class AddFlowTests {
 
     [Fact]
     public async Task CancelInThePrompt_SkipsOnlyThatTorrent() {
-        var flow = new AddFlow(_service);
+        var flow = new TorrentAdder(_service);
 
         var summary = await flow.AddAsync(
             Input(AddRequest.Magnet(Ubuntu), AddRequest.Magnet(Debian)),
@@ -190,7 +190,7 @@ public class AddFlowTests {
     public async Task AnUnreadableTorrentFile_IsRefusedWithoutAsking() {
         _service.OnReadTorrentFile = static _ => TorrentFileInfo.Invalid("bad.torrent isn't a valid torrent file.");
         var asked = false;
-        var flow = new AddFlow(_service);
+        var flow = new TorrentAdder(_service);
 
         var summary = await flow.AddAsync(Input(AddRequest.TorrentFile(@"C:\bad.torrent")), Folder, _ => {
             asked = true;
@@ -205,7 +205,7 @@ public class AddFlowTests {
     [Fact]
     public async Task AMagnetWithoutAName_IsCalledAMagnetLinkInThePrompt() {
         AddPrompt? asked = null;
-        var flow = new AddFlow(_service);
+        var flow = new TorrentAdder(_service);
 
         await flow.AddAsync(Input(AddRequest.Magnet(Debian)), Folder, prompt => {
             asked = prompt;
@@ -218,7 +218,7 @@ public class AddFlowTests {
 
     [Fact]
     public async Task TheInitialRequests_AreAddedOnce() {
-        var flow = new AddFlow(_service, Input(1, AddRequest.Magnet(Ubuntu)));
+        var flow = new TorrentAdder(_service, Input(1, AddRequest.Magnet(Ubuntu)));
 
         var first = await flow.AddInitialAsync(Folder);
         var second = await flow.AddInitialAsync(Folder);
@@ -231,7 +231,7 @@ public class AddFlowTests {
 
     [Fact]
     public async Task NoInitialRequests_AddNothing() {
-        var flow = new AddFlow(_service, ParsedInput.Empty);
+        var flow = new TorrentAdder(_service, ParsedInput.Empty);
 
         (await flow.AddInitialAsync(Folder)).IsEmpty.Should().BeTrue();
         _service.AddCalls.Should().BeEmpty();

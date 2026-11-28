@@ -184,17 +184,8 @@ internal sealed class Notifier: IDisposable {
     }
 
     /// <summary>Runs <paramref name="action"/> on the GUI thread, unless the notifier is gone by then.</summary>
-    private void Post(Action action) {
-        try {
-            Application.Post(() => {
-                if (!_disposed) {
-                    action();
-                }
-            });
-        } catch (InvalidOperationException) {
-            // No application is running any more.
-        }
-    }
+    private void Post(Action action) => GuiThread.Post(action, () => !_disposed);
 
-    private static string NameOf(TorrentInfo torrent) => torrent.Name.Length > 0 ? torrent.Name : _("A torrent");
+    private static string NameOf(TorrentInfo torrent) =>
+        String.IsNullOrWhiteSpace(torrent.Name) ? _("A torrent") : torrent.Name;
 }

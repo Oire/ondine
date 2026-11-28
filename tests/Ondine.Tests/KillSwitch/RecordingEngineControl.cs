@@ -20,6 +20,17 @@ internal sealed class RecordingEngineControl: IEngineControl {
     /// <summary>Thrown by every rebind while set.</summary>
     public Exception? RebindFailure { get; set; }
 
+    /// <summary>Thrown by every first start while set.</summary>
+    public Exception? StartFailure { get; set; }
+
+    /// <summary>
+    /// Thrown by every stop for a block while set, after the bind address is blocked, as the real one does.
+    /// </summary>
+    public Exception? StopFailure { get; set; }
+
+    /// <summary>Thrown by every resume after a block while set.</summary>
+    public Exception? ResumeFailure { get; set; }
+
     /// <summary>How long a stop for a block takes, so checks can overlap it.</summary>
     public TimeSpan StopDelay { get; set; }
 
@@ -53,12 +64,20 @@ internal sealed class RecordingEngineControl: IEngineControl {
 
     public Task StartAsync() {
         Record("Start");
+        if (StartFailure is { } failure) {
+            throw failure;
+        }
+
         return Task.CompletedTask;
     }
 
     public async Task StopForBlockAsync() {
         Record("StopForBlock");
         BindAddress.SetBlocked();
+
+        if (StopFailure is { } failure) {
+            throw failure;
+        }
 
         if (StopDelay > TimeSpan.Zero) {
             await Task.Delay(StopDelay);
@@ -88,6 +107,10 @@ internal sealed class RecordingEngineControl: IEngineControl {
 
     public Task ResumeAfterBlockAsync() {
         Record("ResumeAfterBlock");
+        if (ResumeFailure is { } failure) {
+            throw failure;
+        }
+
         return Task.CompletedTask;
     }
 

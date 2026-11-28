@@ -126,18 +126,21 @@ internal static class Program {
             var killSwitch = new KillSwitchService(network, torrents, SettingsMapper.ToKillSwitchOptions(settings.Vpn));
 
             // Nothing starts until the kill switch's first check says the engine may run.
-            var restore = RestoreTorrentsAsync(torrents, SettingsMapper.ToRunLimits(settings.Connection));
-            var startup = StartTorrentsAsync(restore, metered, killSwitch);
+            var limits = SettingsMapper.ToRunLimits(settings.Connection);
+            var restore = StartupSequencer.RestoreAsync(
+                () => torrents.SetRunLimitsAsync(limits), torrents.RestoreAsync);
+            var startup = StartupSequencer.StartAsync(restore, metered.StartAsync, killSwitch.StartWatchingAsync);
             // One for every main window, so a rebuilt one doesn't add what Ondine was started with again.
-            var adds = new AddFlow(torrents, instance.InitialInput);
+            var adds = new TorrentAdder(torrents, instance.InitialInput);
+
+            // Bound as the engine is: with the kill switch on, update checks go only through the VPN, or nowhere.
+            using var updates = new UpdateService(AboutInfo.VersionOf(typeof(Program).Assembly), builder.BindAddress);
 
             // The applier rebuilds the window for a language change, and every window opens Settings through it.
             SettingsApplier? applier = null;
-            UpdateService? updates = null;
             var host = new MainWindowHost(() => new MainWindow(torrents, killSwitch, metered, settingsService, adds,
                 applier, network.GetAdapters, updates));
             applier = new SettingsApplier(settingsService, torrents, killSwitch, metered, autostart, host);
-            updates = new UpdateService(new UpdateReporter(host), AboutInfo.VersionOf(typeof(Program).Assembly));
             int exitCode;
 
             try {
@@ -164,7 +167,7 @@ internal static class Program {
 
                     // Copies started before this point have waited; their arguments arrive now.
                     instance.Listen();
-                    _ = AddInitialRequestsWhenStartedAsync(startup, host);
+                    _ = StartupSequencer.AddWhenStartedAsync(startup, () => host.Current?.AddInitialRequestsAsync());
                     if (settingsService.Current.General.CheckForUpdatesOnStartup) {
                         _ = CheckForUpdatesLaterAsync(host);
                     }
@@ -172,7 +175,6 @@ internal static class Program {
             } finally {
                 // Normally gone with the main window already; not when the event loop ended with an exception.
                 NotifyIconService.RemoveAll();
-                updates.Dispose();
 
                 // Saves the list with this session's totals, so ratio and seeding time survive the restart.
                 ShutDownTorrentsAsync(torrents, metered, killSwitch, startup).GetAwaiter().GetResult();
@@ -204,12 +206,13 @@ internal static class Program {
         SettingsApplier applier
     ) {
         var general = settings.Current.General;
-        var tray = new TrayIcon(host, torrents, killSwitch, general.CloseToTray);
-        applier.Tray = tray;
 
         // Once, with the installer's shortcut in full: wxWidgets makes a missing one, pointing at this exe.
-        ToastSink.UseToasts(ToastShortcut.Resolve());
-        var toasts = new ToastSink();
+        ToastPresenter.UseToasts(ToastShortcut.Resolve());
+        var toasts = new ToastPresenter();
+        var tray = new TrayIcon(host, torrents, killSwitch, () => settings.Current.General.CloseToTray,
+            toasts: toasts);
+        applier.Tray = tray;
         var notifier = new Notifier(
             torrents,
             killSwitch,
@@ -240,37 +243,12 @@ internal static class Program {
     }
 
     /// <summary>
-    /// Sets the active-torrent limits and adds the torrents of the last session. A failed restore is logged and
-    /// Ondine starts without them.
-    /// </summary>
-    private static async Task RestoreTorrentsAsync(TorrentService torrents, RunLimits limits) {
-        try {
-            await torrents.SetRunLimitsAsync(limits).ConfigureAwait(false);
-            await torrents.RestoreAsync().ConfigureAwait(false);
-        } catch (Exception ex) {
-            Log.Error(ex, "App startup: the torrents of the last session couldn't be restored");
-        }
-    }
-
-    /// <summary>
     /// Once the torrents of the last session are back, sorts the list by the saved column: it took them in the
     /// order they came. Started on the GUI thread, so it goes on there; after the event loop, nothing runs.
     /// </summary>
     private static async Task SortWhenRestoredAsync(Task restore, MainWindowHost host) {
         await restore.ConfigureAwait(true);
         host.Current?.SortAsSaved();
-    }
-
-    /// <summary>
-    /// Adds what Ondine was started with, once the window is shown and the kill switch has made its first check, so
-    /// with the kill switch on and the VPN down they wait as Blocked by VPN. Started on the GUI thread, so it goes
-    /// on there; after the event loop, nothing runs.
-    /// </summary>
-    private static async Task AddInitialRequestsWhenStartedAsync(Task startup, MainWindowHost host) {
-        await startup.ConfigureAwait(true);
-        if (host.Current is { } window) {
-            await window.AddInitialRequestsAsync().ConfigureAwait(true);
-        }
     }
 
     /// <summary>
@@ -281,31 +259,6 @@ internal static class Program {
         await Task.Delay(UpdateCheckDelay).ConfigureAwait(true);
         if (host.Current is { } window) {
             await window.CheckForUpdatesAsync(userAsked: false).ConfigureAwait(true);
-        }
-    }
-
-    /// <summary>
-    /// After the restore, holds or releases the torrents for a metered network, then lets the kill switch start
-    /// the engine when it may run.
-    /// </summary>
-    private static async Task StartTorrentsAsync(
-        Task restore,
-        MeteredNetworkService metered,
-        KillSwitchService killSwitch
-    ) {
-        await restore.ConfigureAwait(false);
-
-        // Before the first start, so nothing starts on a metered network only to pause a moment later.
-        try {
-            await metered.StartAsync().ConfigureAwait(false);
-        } catch (Exception ex) {
-            Log.Error(ex, "App startup: watching for metered networks didn't start");
-        }
-
-        try {
-            await killSwitch.StartWatchingAsync().ConfigureAwait(false);
-        } catch (Exception ex) {
-            Log.Error(ex, "App startup: the kill switch didn't start");
         }
     }
 

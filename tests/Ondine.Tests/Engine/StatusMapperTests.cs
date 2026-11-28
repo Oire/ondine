@@ -83,7 +83,8 @@ public sealed class StatusMapperTests {
     [InlineData((int)(TorrentHolds.Metered | TorrentHolds.User), "PausedMetered")]
     [InlineData((int)TorrentHolds.User, "Paused")]
     public void Map_TheHoldsComeInTheOrderOfTheStatusTable_BeforeTheQueue(int holds, string expected) =>
-        StatusMapper.Map(TorrentState.Stopped, (TorrentHolds)holds, queued: true).Should().Be(Enum.Parse<TorrentStatus>(expected));
+        StatusMapper.Map(TorrentState.Stopped, (TorrentHolds)holds, queued: true)
+            .Should().Be(Enum.Parse<TorrentStatus>(expected));
 
     [Theory]
     [InlineData(TorrentState.Seeding, "Seeding")]

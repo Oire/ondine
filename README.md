@@ -46,6 +46,11 @@ Setup installs Ondine for everyone who uses the computer, so Windows asks for ad
 permission. It adds an Oire folder to the Start menu with two shortcuts: Ondine, and Ondine User
 Manual. Leave the Ondine shortcut in place: Windows needs it to show Ondine's notifications.
 
+Ondine checks for a new version a few seconds after it starts (turn that off with "Check for updates
+on startup" on the General page of Settings), and from Help, then Check for updates. The check goes
+through the same connection as your torrents: only through the VPN with VPN protection on, and not at
+all while the VPN is down. Ondine installs only updates signed by Oire.
+
 Ondine and its setup speak English, Russian, Ukrainian, French, Hebrew (with a right-to-left
 interface) and German. Press F1 in Ondine for the full user manual in your language. The English
 one is [in this repository](src/Ondine/help/en/manual.html).

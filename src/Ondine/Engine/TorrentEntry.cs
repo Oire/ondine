@@ -119,10 +119,9 @@ internal sealed class TorrentEntry {
     /// </summary>
     public bool WantsToRun => !UserPaused && NoSpaceError is null && Manager.State != TorrentState.Error;
 
-    /// <summary>Whether anything keeps it from starting: the user, the kill switch, a metered network or a lack of space.</summary>
-    public bool IsHeld => Holds != TorrentHolds.None;
-
-    /// <summary>Adds what this run of the torrent sent, received and seeded since the last fold to <see cref="Totals"/>.</summary>
+    /// <summary>
+    /// Adds what this run of the torrent sent, received and seeded since the last fold to <see cref="Totals"/>.
+    /// </summary>
     public void Fold(DateTimeOffset now) => Totals.Fold(
         Manager.Monitor.DataBytesSent,
         Manager.Monitor.DataBytesReceived,

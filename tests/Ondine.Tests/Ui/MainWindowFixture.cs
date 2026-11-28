@@ -34,14 +34,14 @@ internal sealed class MainWindowFixture: IDisposable {
     /// A new main window over the fakes, not shown, adding torrents through <paramref name="adds"/>, with its
     /// Settings put in force by <paramref name="applier"/>.
     /// </summary>
-    public MainWindow Create(AddFlow? adds = null, SettingsApplier? applier = null) =>
+    public MainWindow Create(TorrentAdder? adds = null, SettingsApplier? applier = null) =>
         new(Service, KillSwitch, Metered, _settings.Service, adds, applier, () => [.. Adapters], Updates);
 
     /// <summary>
     /// A host that makes its windows over the fakes, all adding through <paramref name="adds"/>, with an applier of
     /// its own (<see cref="Applier"/>) that rebuilds them for a language change.
     /// </summary>
-    public MainWindowHost CreateHost(AddFlow? adds = null) {
+    public MainWindowHost CreateHost(TorrentAdder? adds = null) {
         SettingsApplier? applier = null;
         var host = new MainWindowHost(() => Create(adds, applier));
         Applier = applier = CreateApplier(host);

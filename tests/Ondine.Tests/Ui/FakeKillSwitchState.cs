@@ -13,9 +13,12 @@ internal sealed class FakeKillSwitchState: IKillSwitchState, IKillSwitchControl 
     /// <summary>Every set of options put in force, in order.</summary>
     public List<KillSwitchOptions> Configured { get; } = [];
 
+    /// <summary>Thrown by every configuration while set, after it's recorded.</summary>
+    public Exception? ConfigureFailure { get; set; }
+
     public Task ConfigureAsync(KillSwitchOptions options) {
         Configured.Add(options);
-        return Task.CompletedTask;
+        return ConfigureFailure is { } failure ? Task.FromException(failure) : Task.CompletedTask;
     }
 
     public event EventHandler? StateChanged {

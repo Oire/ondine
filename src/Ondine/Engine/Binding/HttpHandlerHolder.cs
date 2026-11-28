@@ -69,25 +69,36 @@ internal sealed class HttpHandlerHolder: IDisposable {
     }
 
     private HttpHandlerSet CreateHandlers() => new(
-        CreateHandler(AddressFamily.Unspecified),
-        CreateHandler(AddressFamily.InterNetwork),
-        CreateHandler(AddressFamily.InterNetworkV6));
+        CreateHandler(_bindAddress, AddressFamily.Unspecified),
+        CreateHandler(_bindAddress, AddressFamily.InterNetwork),
+        CreateHandler(_bindAddress, AddressFamily.InterNetworkV6));
 
-    private SocketsHttpHandler CreateHandler(AddressFamily family) => new() {
+    /// <summary>
+    /// A handler that opens each connection from the address <paramref name="bindAddress"/> gives at the moment of
+    /// connecting, for requests of <paramref name="family"/> (any family for <see cref="AddressFamily.Unspecified"/>).
+    /// It goes to no proxy, and fails before the name lookup while <paramref name="bindAddress"/> is blocked. The
+    /// update check uses one too, so it goes only through the VPN as well.
+    /// </summary>
+    internal static SocketsHttpHandler CreateHandler(BindAddress bindAddress, AddressFamily family) => new() {
         PooledConnectionLifetime = PooledConnectionLifetime,
         // A system proxy would carry tracker traffic somewhere the binding does not describe, so every
         // request goes straight out from the bound address, as peer traffic does.
         UseProxy = false,
-        ConnectCallback = (context, token) => ConnectAsync(family, context.DnsEndPoint, token),
+        ConnectCallback = (context, token) => ConnectAsync(bindAddress, family, context.DnsEndPoint, token),
     };
 
     /// <summary>
     /// Resolves the host, then connects to each of its addresses in turn from the bound address of that
     /// address's family, skipping a family that has no bound address.
     /// </summary>
-    private async ValueTask<Stream> ConnectAsync(AddressFamily family, DnsEndPoint endPoint, CancellationToken token) {
+    private static async ValueTask<Stream> ConnectAsync(
+        BindAddress bindAddress,
+        AddressFamily family,
+        DnsEndPoint endPoint,
+        CancellationToken token
+    ) {
         // Fail closed before anything, the name lookup included, when the kill switch is blocking.
-        _bindAddress.ThrowIfBlocked();
+        bindAddress.ThrowIfBlocked();
 
         var addresses = IPAddress.TryParse(endPoint.Host, out var literal)
             ? [literal]
@@ -102,7 +113,7 @@ internal sealed class HttpHandlerHolder: IDisposable {
             IPAddress local;
 
             try {
-                local = _bindAddress.For(address.AddressFamily);
+                local = bindAddress.For(address.AddressFamily);
             } catch (BindingUnavailableException ex) {
                 lastError = ex;
                 continue;

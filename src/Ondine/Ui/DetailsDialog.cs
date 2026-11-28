@@ -344,37 +344,11 @@ internal sealed class DetailsDialog: Dialog {
     }
 
     /// <summary>
-    /// Sizes each column to fit its heading and its widest cell (a path only up to about 80 characters): exactly
-    /// with <paramref name="narrow"/>, else only wider, so a reload never narrows a column under the user. Makes
-    /// the list tall enough for up to ten rows, measured from the rows themselves, so it scales with the DPI.
+    /// Sizes each column to fit its heading and its widest cell, and the list for 4 to 10 rows: see
+    /// <see cref="ListLayout.Fit"/>.
     /// </summary>
-    /// <remarks>
-    /// A column made with "fit the heading" while it's the last one fills the list's whole width, so the widths
-    /// are set here once every column is there.
-    /// </remarks>
-    private void FitList(ListView list, string[] headings, IEnumerable<string[]> rows, bool narrow) {
-        var padding = FromDip(16);
-        var headingPadding = FromDip(24);
-        var widest = GetTextExtent(new string('x', 80)).Width;
-        var all = rows.ToList();
-        for (var column = 0; column < headings.Length; column++) {
-            var cells = all.Count == 0 ? 0 : all.Max(row => Math.Min(GetTextExtent(row[column]).Width, widest)) + padding;
-            var needed = Math.Max(GetTextExtent(headings[column]).Width + headingPadding, cells);
-            if (narrow ? needed != list.GetColumnWidth(column) : needed > list.GetColumnWidth(column)) {
-                list.SetColumnWidth(column, needed);
-            }
-        }
-
-        // wxWidgets asserts on the rectangle of a row that isn't there.
-        var rowHeight = list.ItemCount > 0 && list.TryGetItemRect(0, out var row)
-            ? row.Height
-            : GetTextExtent("x").Height + FromDip(4);
-
-        // One row more for the headings, and half a row to keep the last row clear of the edge.
-        var visible = Math.Clamp(list.ItemCount, 4, VisibleRows) + 1;
-        var width = Enumerable.Range(0, headings.Length).Sum(column => list.GetColumnWidth(column)) + FromDip(24);
-        list.MinSize = new Size(width, (rowHeight * visible) + (rowHeight / 2));
-    }
+    private void FitList(ListView list, string[] headings, IEnumerable<string[]> rows, bool narrow) =>
+        ListLayout.Fit(this, list, headings, rows, minimumRows: 4, VisibleRows, narrow);
 
     /// <summary>A peer row with typical values, so the Peers list is wide enough before its first peer arrives.</summary>
     private static string[] SamplePeerCells() => PeerCells(new PeerDetails {

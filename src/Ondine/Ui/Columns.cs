@@ -96,10 +96,10 @@ internal static class Columns {
         _ => [Formatting.Ratio(99.99)],
     };
 
-    private const long Kilobyte = 1024;
-    private const long Megabyte = Kilobyte * 1024;
-    private const long Gigabyte = Megabyte * 1024;
-    private const long Terabyte = Gigabyte * 1024;
+    private const long Kilobyte = EngineText.Kilobyte;
+    private const long Megabyte = Kilobyte * EngineText.Kilobyte;
+    private const long Gigabyte = Megabyte * EngineText.Kilobyte;
+    private const long Terabyte = Gigabyte * EngineText.Kilobyte;
 
     /// <summary>
     /// The widest numbers each unit shows, written by <paramref name="format"/>: 1023, 99.9 and 9.99 of it. Digits

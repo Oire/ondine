@@ -11,13 +11,22 @@ internal sealed class FakeNetworkSource: INetworkSource {
 
     public event EventHandler? Changed;
 
+    /// <summary>Thrown by every read of the adapters while set.</summary>
+    public Exception? Failure { get; set; }
+
     public IReadOnlyList<AdapterInfo> GetAdapters() {
         lock (_lock) {
+            if (Failure is { } failure) {
+                throw failure;
+            }
+
             return _adapters;
         }
     }
 
-    /// <summary>Puts <paramref name="adapters"/> in place of the adapters there were, without raising <see cref="Changed"/>.</summary>
+    /// <summary>
+    /// Puts <paramref name="adapters"/> in place of the adapters there were, without raising <see cref="Changed"/>.
+    /// </summary>
     public void Set(params AdapterInfo[] adapters) {
         lock (_lock) {
             _adapters = adapters;

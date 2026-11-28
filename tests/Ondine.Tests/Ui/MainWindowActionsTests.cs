@@ -208,6 +208,33 @@ public sealed class MainWindowActionsTests: IDisposable {
     }
 
     [Fact]
+    public Task Remove_WithFilesInUse_SaysTheTorrentsWentAndHowManyFilesStayed() {
+        _fixture.Service.Snapshot = [Torrents.Make("a", name: "A"), Torrents.Make("b", name: "B")];
+        _fixture.Service.FilesLeftOnRemove = 1;
+
+        return WithWindow(async window => {
+            Choose(window, "a", "b");
+            List<string> errors = [];
+            window.ShowModalDialog = dialog => {
+                var box = (MessageDialog)dialog;
+                if (box.MessageDialogStyle.HasFlag(MessageDialogStyle.IconError)) {
+                    errors.Add(box.Message);
+                    return StandardId.Ok;
+                }
+
+                return StandardId.No;
+            };
+
+            await window.RemoveChosenAsync();
+
+            errors.Should().Equal("2 files couldn't be deleted. Another program may be using them; close it, then "
+                + "delete the files yourself.");
+            window.Announcer.LastMessage.Should().Be("Removed 2 torrents and their files");
+            window.TorrentList.ItemCount.Should().Be(0);
+        });
+    }
+
+    [Fact]
     public Task Remove_ThenCancel_RemovesNothing() {
         _fixture.Service.Snapshot = [Torrents.Make("a")];
 

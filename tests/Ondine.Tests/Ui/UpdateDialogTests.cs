@@ -24,8 +24,8 @@ public sealed class UpdateDialogTests {
     public Task TheTitleAndMessage_SayWhichVersionIsAvailable() => Gui.WithFrame(frame => {
         using var dialog = Create(frame);
 
-        dialog.Title.Should().Be("Update available");
-        AccessibilityInfo.Of(dialog).Name.Should().Be("Update available");
+        dialog.Title.Should().Be("Update available: Ondine 1.1.0.4", "a screen reader reads the title first");
+        AccessibilityInfo.Of(dialog).Name.Should().Be("Update available: Ondine 1.1.0.4");
         dialog.MessageText.Label.Should().Be("Ondine 1.1.0.4 is available. You have version 1.0.0.33.");
         dialog.SizeText.Should().NotBeNull();
         dialog.SizeText!.Label.Should().Be("Download size: 10 MB");

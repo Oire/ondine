@@ -7,7 +7,7 @@ namespace Oire.Ondine.Tests.Localization;
 /// <summary>
 /// Checks every <c>Ondine.po</c> on disk as text, after SIC!'s (https://github.com/Oire/sic,
 /// <c>tests/Sic.Tests/TranslationCatalogTests.cs</c>). Accelerators and shortcuts are the build's to check:
-/// wxKit's WXKIT1001-1005 warnings are errors here. <see cref="CatalogLoadingTests"/> checks that the
+/// wxKit's WXKIT1001-1005 warnings are errors here. <see cref="Utils.CatalogLoadingTests"/> checks that the
 /// embedded catalogs load.
 /// </summary>
 public sealed partial class TranslationCatalogTests {

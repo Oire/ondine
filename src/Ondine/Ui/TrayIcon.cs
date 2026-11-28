@@ -4,12 +4,13 @@ using Oire.Ondine.Services;
 using Serilog;
 using WxKit;
 using static WxKit.Gettext;
+using App = Oire.Ondine.Utils.Constants.App;
 
 namespace Oire.Ondine.Ui;
 
 /// <summary>
 /// Ondine's icon in the system tray: a menu (Show, Pause all, Resume all, Exit), a tooltip that says what
-/// Ondine is doing, and Enter, Space, a click or a double-click that show the window. It owns close to tray: with it
+/// Ondine is doing, and Enter, Space, a click or a double-click that show the window. It applies close to tray: with it
 /// on, closing the main window hides it here instead of exiting. File, then Exit, and the menu's Exit always exit.
 /// </summary>
 /// <remarks>
@@ -27,6 +28,8 @@ internal sealed class TrayIcon: IDisposable {
     private readonly MainWindowHost _host;
     private readonly ITorrentService _torrents;
     private readonly IKillSwitchState _killSwitch;
+    private readonly Func<bool> _closeToTray;
+    private readonly INotificationSink? _toasts;
     private readonly NotifyIconService _icon;
     private readonly Bitmap _picture;
     private readonly nint _nativePicture;
@@ -37,21 +40,28 @@ internal sealed class TrayIcon: IDisposable {
     /// <param name="host">The main window's host.</param>
     /// <param name="torrents">The torrents, for the tooltip and the menu's Pause all and Resume all.</param>
     /// <param name="killSwitch">The kill switch, for the tooltip.</param>
-    /// <param name="closeToTray">Whether closing the main window hides it in the tray.</param>
+    /// <param name="closeToTray">
+    /// Whether closing the main window hides it in the tray, read from the settings each time it's asked.
+    /// </param>
     /// <param name="shell">The shell calls; null for Windows' own. Tests pass a fake.</param>
-    public TrayIcon(MainWindowHost host, ITorrentService torrents, IKillSwitchState killSwitch, bool closeToTray,
-        ITrayShell? shell = null) {
+    /// <param name="toasts">
+    /// Where the menu's Pause all and Resume all say what they did while the main window isn't in front, since a
+    /// window in the background isn't heard; null says it only in the window.
+    /// </param>
+    public TrayIcon(MainWindowHost host, ITorrentService torrents, IKillSwitchState killSwitch, Func<bool> closeToTray,
+        ITrayShell? shell = null, INotificationSink? toasts = null) {
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _torrents = torrents ?? throw new ArgumentNullException(nameof(torrents));
         _killSwitch = killSwitch ?? throw new ArgumentNullException(nameof(killSwitch));
-        CloseToTray = closeToTray;
+        _closeToTray = closeToTray ?? throw new ArgumentNullException(nameof(closeToTray));
+        _toasts = toasts;
 
         // A placeholder until Ondine has an icon of its own.
         _picture = ArtProvider.GetBitmap(ArtId.GoDown, ArtClient.Other, new Size(16, 16)) ?? new Bitmap(16, 16);
         _nativePicture = NativeIcon.From(_picture);
         _icon = new NotifyIconService(shell ?? new WindowsTrayShell());
 
-        _host.HideOnClose = () => !_disposed && CloseToTray;
+        _host.HideOnClose = () => !_disposed && _closeToTray();
         _host.Exiting += OnExiting;
         RebuildMenu();
         _icon.Selected += (_, _) => ShowWindow();
@@ -62,8 +72,10 @@ internal sealed class TrayIcon: IDisposable {
         _timer.Start(TooltipInterval);
     }
 
-    /// <summary>Whether closing the main window hides it in the tray instead of exiting.</summary>
-    public bool CloseToTray { get; private set; }
+    /// <summary>
+    /// Whether closing the main window hides it in the tray instead of exiting, as the settings say now.
+    /// </summary>
+    public bool CloseToTray => _closeToTray();
 
     /// <summary>The tooltip shown now.</summary>
     public string Tooltip { get; private set; } = String.Empty;
@@ -80,9 +92,6 @@ internal sealed class TrayIcon: IDisposable {
 
     /// <summary>The notification icon, for tests.</summary>
     internal NotifyIconService Icon => _icon;
-
-    /// <summary>What Settings calls when close to tray changes.</summary>
-    public void SetCloseToTray(bool closeToTray) => CloseToTray = closeToTray;
 
     /// <summary>
     /// Makes the menu again, in the interface language now in force; what Settings calls after a language change.
@@ -122,11 +131,39 @@ internal sealed class TrayIcon: IDisposable {
     /// </summary>
     internal void ShowWindow() => _host.Current?.ShowAndFocus();
 
-    /// <summary>The menu's Pause all, which the window announces as its own does.</summary>
-    internal Task PauseAllAsync() => _host.Current?.PauseAllAsync() ?? Task.CompletedTask;
+    /// <summary>The menu's Pause all, which says what it did as the window's own does.</summary>
+    internal Task PauseAllAsync() => ReportAsync(static window => window.PauseAllAsync());
 
-    /// <summary>The menu's Resume all, which the window announces as its own does.</summary>
-    internal Task ResumeAllAsync() => _host.Current?.ResumeAllAsync() ?? Task.CompletedTask;
+    /// <summary>The menu's Resume all, which says what it did as the window's own does.</summary>
+    internal Task ResumeAllAsync() => ReportAsync(static window => window.ResumeAllAsync());
+
+    /// <summary>
+    /// Runs one of the window's actions. The window announces what it did; while it isn't in front, which is nearly
+    /// always so when the tray's menu was used, screen readers don't speak it, so it's also shown as a notification.
+    /// </summary>
+    private async Task ReportAsync(Func<MainWindow, Task> action) {
+        if (_host.Current is not { } window) {
+            return;
+        }
+
+        if (_toasts is null || window.IsInFront) {
+            await action(window).ConfigureAwait(true);
+            return;
+        }
+
+        string? said = null;
+        void OnAnnounced(object? sender, string message) => said = message;
+        window.Announcer.Announced += OnAnnounced;
+        try {
+            await action(window).ConfigureAwait(true);
+        } finally {
+            window.Announcer.Announced -= OnAnnounced;
+        }
+
+        if (said is not null && !_disposed) {
+            _toasts.Show(App.Name, said, MessageIcon.Information);
+        }
+    }
 
     /// <summary>The menu's Exit: closes the main window and Ondine, close to tray or not.</summary>
     internal void Exit() {
@@ -172,11 +209,5 @@ internal sealed class TrayIcon: IDisposable {
     private void OnExiting(object? sender, EventArgs e) => Dispose();
 
     // Raised on a thread-pool thread.
-    private void OnKillSwitchChanged(object? sender, EventArgs e) {
-        try {
-            Application.Post(UpdateTooltip);
-        } catch (InvalidOperationException) {
-            // No application is running any more.
-        }
-    }
+    private void OnKillSwitchChanged(object? sender, EventArgs e) => GuiThread.Post(UpdateTooltip);
 }

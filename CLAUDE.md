@@ -18,8 +18,9 @@ UI decision. The target is WCAG 2.2 AA, read through WCAG2ICT, with JAWS and NVD
 
 - **Labels:** every input control gets a visible `StaticText` label created **immediately
   before** it; wxKit takes a control's accessible name from the `StaticText` created just before
-  it. The one exception is the torrent list: screen readers don't take a list's name from a
-  preceding label, so it also gets `Window.SetAccessibleName`. Keep the visible label as well.
+  it. The one exception is lists: screen readers don't take a list's (`ListView`'s) name from a
+  preceding label, so every list also gets `Window.SetAccessibleName`, with the label's words.
+  Keep the visible label as well.
 - **Keyboard alternatives:** every mouse interaction (drag and drop, double-click, context
   menu, the tray icon) has a keyboard equivalent. No exceptions.
 - **Confirmations close with Escape, meaning No.** Every yes-or-no question is a
@@ -28,10 +29,11 @@ UI decision. The target is WCAG 2.2 AA, read through WCAG2ICT, with JAWS and NVD
   on Windows). wxKit offers no command links, "Don't ask again" checkbox or expandable details,
   so Ondine doesn't use them.
 - **Announcements:**
-  - `LiveRegion.Announce(message, priority)` for in-window feedback on the user's own actions.
-    The priority defaults to High, so every call passes `AnnouncementPriority.Medium`
-    explicitly unless it means High. `Announce` returns false when no UI Automation client is
-    listening; that's not an error.
+  - In-window feedback on the user's own actions goes through the window's `Announcer`
+    (`IAnnouncer`, over its `LiveRegion`), so tests can read `LastMessage`. The priority defaults
+    to High, so every call passes `AnnouncementPriority.Medium` explicitly unless it means High.
+    `LiveRegion.Announce` returns false when no UI Automation client is listening; that's not an
+    error.
   - Windows toasts (`NotificationMessage`) for background events (finished, VPN lost, VPN
     back, errors), each with Ondine's own sound.
   - No Prism or Refractor in v1.
@@ -43,6 +45,10 @@ UI decision. The target is WCAG 2.2 AA, read through WCAG2ICT, with JAWS and NVD
 
 - Every string the user sees goes through `_()` from the start. Import
   `using static WxKit.Gettext;` and mark strings with `_`, plurals `_n`, context `_p`, both `_pn`.
+- `Engine/` and `KillSwitch/` don't reference wxKit, so their user-visible strings use
+  `using static Oire.Ondine.Engine.EngineText;`: its `_` is found by the extractor, and `Program`
+  hands it wxKit's lookup at startup. Until then, and in tests, it returns English;
+  `InterfaceLanguageScope` resets it. `EngineText.Size` writes sizes for those strings.
 - The gettext domain is `App.Name` (`Ondine`) everywhere; the project sets
   `<WxKitTranslationDomain>Ondine</WxKitTranslationDomain>`, because wxKit's default is the
   assembly name, `ondine`.
@@ -230,6 +236,11 @@ run `dotnet format Ondine.slnx` before pushing.
   - then run `BindingTests`, `StatusMapperTests` (every `TorrentState` value mapped) and the
     loopback download tests, and the leak test in `docs/leak-testing.md`.
 - Native AOT is off (`PublishAot` false): it's unverified for MonoTorrent.
+- `ondine.exe` is published single-file. A file that has to sit beside it is marked
+  `ExcludeFromSingleFile` in `Ondine.csproj` and listed in both `$ShippedItems`
+  (`installer/Build-Installer.ps1`) and `[Files]` (`installer/ondine.iss`). `InstallerTests` checks
+  the two lists match, and the script refuses publish items it doesn't know. A new runtime package
+  gets its license in `THIRD-PARTY-NOTICES.txt`; `ThirdPartyNoticesTests` checks every one is there.
 - `NetSparkleUpdater.SparkleUpdater` is pinned to `3.1.0`, its core only: no UI package.
 
 ## Updates
@@ -363,6 +374,9 @@ the GUI thread, giving up after 10 seconds.
   `IKillSwitchControl`, `IMeteredState`, `IMeteredWatch`, `IAutostart`, `IHotkeyRegistrar`)
   with hand-written fakes.
 - A test that can't pass until a later task is written anyway with `Skip = "Until Task N"`.
+- Every modal dialog a window opens goes through its `ShowModalDialog` seam, and in `MainWindow`
+  through `ShowModal(dialog)`, which also keeps a quiet update check from offering its update on
+  top of it. Tests replace the seam; a direct `dialog.ShowModal()` blocks `Gui.Run`.
 - The screenshot tests (trait `Category=Screenshots`) run only on request (see "Layout without
   a designer"): `dotnet test --project tests/Ondine.Tests -- --filter-not-trait "Category=Screenshots"`
   is the everyday command and CI's.

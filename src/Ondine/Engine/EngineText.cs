@@ -12,9 +12,15 @@ namespace Oire.Ondine.Engine;
 /// The shortcut is named <c>_</c>, as gettext's own is, so wxKit's string extractor finds the calls and
 /// the strings reach the catalogs. Lookups may run on any thread, as wxKit's do.
 /// </remarks>
-[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "gettext's name, which the extractor knows.")]
+[SuppressMessage(
+    "Naming",
+    "CA1707:Identifiers should not contain underscores",
+    Justification = "gettext's name, which the extractor knows."
+)]
 internal static class EngineText {
-    private const long Kilobyte = 1024;
+    /// <summary>The unit sizes and speeds are counted in: 1024 bytes, as Windows Explorer counts them.</summary>
+    public const long Kilobyte = 1024;
+
     private static readonly Func<string, string> English = static text => text;
     private static volatile Func<string, string> _translator = English;
 
@@ -52,8 +58,7 @@ internal static class EngineText {
             unit++;
         }
 
-        var format = value >= 100 ? "0" : value >= 10 ? "0.#" : "0.##";
-        var number = value.ToString(format, CultureInfo.CurrentCulture);
+        var number = Number(value);
 
         return unit switch {
             1 => _("{0} KB", number),
@@ -61,5 +66,14 @@ internal static class EngineText {
             3 => _("{0} GB", number),
             _ => _("{0} TB", number),
         };
+    }
+
+    /// <summary>
+    /// A number of a unit with up to three significant digits, in the current culture: "512", "99.9", "1.5". Sizes
+    /// and speeds are all written with it.
+    /// </summary>
+    public static string Number(double value) {
+        var format = value >= 100 ? "0" : value >= 10 ? "0.#" : "0.##";
+        return value.ToString(format, CultureInfo.CurrentCulture);
     }
 }

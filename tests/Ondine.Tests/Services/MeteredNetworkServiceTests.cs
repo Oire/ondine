@@ -61,6 +61,29 @@ public sealed class MeteredNetworkServiceTests: IAsyncLifetime {
         ]).Should().BeFalse();
 
     [Fact]
+    public async Task AHoldThatFails_IsTriedAgainOnTheNextCheck_AndToldOfThen() {
+        var control = new RecordingMeteredControl();
+        await using var service = new MeteredNetworkService(_source, control, pauseOnMetered: true);
+        await service.StartAsync();
+        var changes = 0;
+        service.Changed += (_, _) => Interlocked.Increment(ref changes);
+        control.Failure = new InvalidOperationException("The engine is in a bad state.");
+
+        _source.Set(FakeConnectionCostSource.MeteredWifi());
+        await service.EvaluateAsync();
+
+        service.IsMetered.Should().BeFalse("the change isn't recorded while the torrents didn't follow it");
+        changes.Should().Be(0);
+
+        control.Failure = null;
+        await service.EvaluateAsync();
+
+        control.Calls.Should().Equal("Release", "Hold", "Hold");
+        service.IsMetered.Should().BeTrue();
+        changes.Should().Be(1);
+    }
+
+    [Fact]
     public async Task TheFirstCheck_OnAnUnmeteredNetwork_ReleasesTheHoldsOfTheLastSession() {
         var control = new RecordingMeteredControl();
         await using var service = new MeteredNetworkService(_source, control, pauseOnMetered: true);

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Oire.Ondine.Services.Configuration;
 using Oire.Ondine.Ui;
+using Oire.Ondine.Utils;
 using Serilog;
 using App = Oire.Ondine.Utils.Constants.App;
 
@@ -11,10 +12,12 @@ namespace Oire.Ondine.Services;
 /// Ondine goes on with the defaults.
 /// </summary>
 /// <remarks>
-/// A missing file gives the defaults, which are then written. A damaged file is kept as
-/// <c>settings.json.bak</c> and replaced by the defaults. A file that exists but can't be read is never
-/// overwritten in that session. Saving goes through a temporary file, so a crash while saving leaves the
-/// previous file whole. A section or value that's null, out of range or unknown is put back to its default.
+/// A missing file gives the defaults, which are then written. A damaged file is kept as <c>settings.json.bak</c> and
+/// replaced by the defaults. A file that exists but can't be read is never overwritten in that session. Settings that
+/// weren't really read, damaged or unreadable, fail closed: the defaults with VPN protection on and no adapter chosen,
+/// so nothing connects until the user chooses (see <see cref="ReadFailed"/>), since the file may have had it on. Saving
+/// goes through a temporary file, so a crash while saving leaves the previous file whole. A section or value that's
+/// null, out of range or unknown is put back to its default.
 /// </remarks>
 internal sealed class SettingsService {
     /// <summary>What a damaged file's copy is called: <c>settings.json.bak</c>.</summary>
@@ -24,19 +27,29 @@ internal sealed class SettingsService {
     private readonly Lock _lock = new();
     private AppSettings _current = new();
     private bool _savesBlocked;
+    private bool _readFailed;
 
     /// <param name="logger">Where problems are logged; Serilog's global logger when null.</param>
     public SettingsService(ILogger? logger = null) =>
         _logger = (logger ?? Log.Logger).ForContext<SettingsService>();
-
-    /// <summary>Raised after <see cref="Update"/> puts new settings in force, on the caller's thread.</summary>
-    public event EventHandler<SettingsChangedEventArgs>? Changed;
 
     /// <summary>The file to use instead of <c>%APPDATA%\Oire\Ondine\settings.json</c>; for tests.</summary>
     internal string? OverrideFilePath { get; init; }
 
     /// <summary>The settings file.</summary>
     public string FilePath => OverrideFilePath ?? App.SettingsFile;
+
+    /// <summary>
+    /// Whether <see cref="Load"/> found a settings file it couldn't use, damaged or unreadable: the settings in force
+    /// are then <see cref="FailClosedDefaults"/>, and the user is told.
+    /// </summary>
+    public bool ReadFailed {
+        get {
+            lock (_lock) {
+                return _readFailed;
+            }
+        }
+    }
 
     /// <summary>The settings in force: the defaults until <see cref="Load"/> runs.</summary>
     public AppSettings Current {
@@ -55,6 +68,7 @@ internal sealed class SettingsService {
     public AppSettings Load() {
         lock (_lock) {
             _savesBlocked = false;
+            _readFailed = false;
             _current = Read();
             return _current;
         }
@@ -69,25 +83,23 @@ internal sealed class SettingsService {
     }
 
     /// <summary>
-    /// Puts <paramref name="settings"/> in force, saves them and raises <see cref="Changed"/>. They stay in
-    /// force even when saving fails.
+    /// Puts <paramref name="settings"/> in force and saves them. They stay in force even when saving fails.
     /// </summary>
     /// <returns>Whether they were written; failures are logged.</returns>
     public bool Update(AppSettings settings) {
         ArgumentNullException.ThrowIfNull(settings);
-        AppSettings previous;
-        AppSettings current;
-        bool saved;
-
         lock (_lock) {
-            previous = _current;
-            _current = current = Normalize(settings, _logger);
-            saved = SaveLocked();
+            _current = Normalize(settings, _logger);
+            return SaveLocked();
         }
-
-        Changed?.Invoke(this, new SettingsChangedEventArgs(previous, current));
-        return saved;
     }
+
+    /// <summary>
+    /// The defaults with VPN protection on and no adapter chosen: what's in force when the file couldn't be used. The
+    /// kill switch then blocks until the user chooses an adapter or turns it off, so a file that had it on never lets
+    /// a torrent start without the VPN.
+    /// </summary>
+    internal static AppSettings FailClosedDefaults() => new() { Vpn = new VpnSettings { Enabled = true } };
 
     /// <summary>
     /// <paramref name="settings"/> with every null section or value, every number out of range and every enum
@@ -131,10 +143,11 @@ internal sealed class SettingsService {
                     Kind = Enum.IsDefined(goal.Kind)
                         ? goal.Kind
                         : Fixed(defaultGoal.Kind, "connection.seedingGoal.kind", fixes),
-                    Ratio = Double.IsFinite(goal.Ratio) && goal.Ratio > 0
+                    // The ranges the Settings page allows: a huge number of hours would overflow the seeding time.
+                    Ratio = goal.Ratio is >= SeedingGoalSettings.MinimumRatio and <= SeedingGoalSettings.MaximumRatio
                         ? goal.Ratio
                         : Fixed(defaultGoal.Ratio, "connection.seedingGoal.ratio", fixes),
-                    Hours = Double.IsFinite(goal.Hours) && goal.Hours > 0
+                    Hours = goal.Hours is >= SeedingGoalSettings.MinimumHours and <= SeedingGoalSettings.MaximumHours
                         ? goal.Hours
                         : Fixed(defaultGoal.Hours, "connection.seedingGoal.hours", fixes),
                 },
@@ -172,10 +185,12 @@ internal sealed class SettingsService {
             SaveLocked();
             return _current;
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
-            _logger.Error(ex, "Couldn't read the settings file {Path}; using the defaults, and it won't be overwritten",
-                FilePath);
+            _logger.Error(ex,
+                "Couldn't read the settings file {Path}; using the defaults with VPN protection on, and it won't be "
+                + "overwritten", FilePath);
             _savesBlocked = true;
-            return new AppSettings();
+            _readFailed = true;
+            return FailClosedDefaults();
         }
 
         AppSettings? read;
@@ -194,10 +209,13 @@ internal sealed class SettingsService {
         return Normalize(read, _logger);
     }
 
-    /// <summary>Keeps the damaged file as <c>settings.json.bak</c> and writes the defaults in its place.</summary>
+    /// <summary>
+    /// Keeps the damaged file as <c>settings.json.bak</c> and writes <see cref="FailClosedDefaults"/> in its place.
+    /// </summary>
     private AppSettings ReplaceDamagedFile() {
         var backup = FilePath + BackupSuffix;
-        _current = new AppSettings();
+        _current = FailClosedDefaults();
+        _readFailed = true;
 
         try {
             File.Copy(FilePath, backup, overwrite: true);
@@ -208,7 +226,8 @@ internal sealed class SettingsService {
             return _current;
         }
 
-        _logger.Warning("The damaged settings file is kept as {Backup}, and the defaults replace it", backup);
+        _logger.Warning("The damaged settings file is kept as {Backup}, and the defaults with VPN protection on "
+            + "replace it", backup);
         SaveLocked();
         return _current;
     }
@@ -220,37 +239,14 @@ internal sealed class SettingsService {
         }
 
         try {
-            WriteThroughTemporaryFile(FilePath, JsonSerializer.SerializeToUtf8Bytes(_current, SettingsJsonContext.Readable.AppSettings));
+            AtomicFile.Write(
+                FilePath,
+                JsonSerializer.SerializeToUtf8Bytes(_current, SettingsJsonContext.Readable.AppSettings)
+            );
             return true;
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
             _logger.Error(ex, "Couldn't save the settings to {Path}", FilePath);
             return false;
-        }
-    }
-
-    /// <summary>
-    /// Writes <paramref name="contents"/> to a temporary file beside <paramref name="path"/>, then moves it over
-    /// <paramref name="path"/>, so a failure leaves the previous file whole and no temporary file behind.
-    /// </summary>
-    private static void WriteThroughTemporaryFile(string path, byte[] contents) {
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
-
-        try {
-            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
-                stream.Write(contents);
-                stream.Flush(flushToDisk: true);
-            }
-
-            File.Move(temporary, path, overwrite: true);
-        } catch {
-            try {
-                File.Delete(temporary);
-            } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
-                // The temporary file stays; the original error is the one that matters.
-            }
-
-            throw;
         }
     }
 

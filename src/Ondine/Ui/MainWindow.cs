@@ -37,10 +37,10 @@ internal sealed class MainWindow: Frame, IDisposable {
     private readonly IKillSwitchState _killSwitch;
     private readonly IMeteredState _metered;
     private readonly SettingsService _settings;
-    private readonly AddFlow _adds;
+    private readonly TorrentAdder _adds;
     private readonly SettingsApplier? _applier;
     private readonly Func<IReadOnlyList<AdapterInfo>> _adapters;
-    private readonly IUpdateService? _updates;
+    private readonly IUpdateService _updates;
     private readonly Panel _panel;
     private readonly StaticText _showLabel;
     private readonly StaticText _listLabel;
@@ -70,19 +70,19 @@ internal sealed class MainWindow: Frame, IDisposable {
     /// <param name="applier">
     /// Puts what the Settings dialog changes in force; null leaves its OK and Apply doing nothing.
     /// </param>
-    /// <param name="adapters">The network adapters, for the VPN protection page of Settings; null lists none.</param>
-    /// <param name="updates">Checks for updates and installs them; null leaves Check for updates doing nothing.</param>
+    /// <param name="adapters">The network adapters, for the VPN protection page of Settings.</param>
+    /// <param name="updates">Checks for updates and installs them.</param>
     public MainWindow(ITorrentService torrents, IKillSwitchState killSwitch, IMeteredState metered,
-        SettingsService settings, AddFlow? adds = null, SettingsApplier? applier = null,
-        Func<IReadOnlyList<AdapterInfo>>? adapters = null, IUpdateService? updates = null) : base(null, App.Name) {
+        SettingsService settings, TorrentAdder? adds, SettingsApplier? applier,
+        Func<IReadOnlyList<AdapterInfo>> adapters, IUpdateService updates) : base(null, App.Name) {
         _torrents = torrents ?? throw new ArgumentNullException(nameof(torrents));
         _killSwitch = killSwitch ?? throw new ArgumentNullException(nameof(killSwitch));
         _metered = metered ?? throw new ArgumentNullException(nameof(metered));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
-        _adds = adds ?? new AddFlow(torrents);
+        _adds = adds ?? new TorrentAdder(torrents);
         _applier = applier;
-        _adapters = adapters ?? (static () => []);
-        _updates = updates;
+        _adapters = adapters ?? throw new ArgumentNullException(nameof(adapters));
+        _updates = updates ?? throw new ArgumentNullException(nameof(updates));
         var view = settings.Current.View;
 
         // A panel gives the frame its standard background and keyboard navigation.
@@ -173,10 +173,10 @@ internal sealed class MainWindow: Frame, IDisposable {
         _killSwitch.StateChanged += OnNetworkChanged;
         _metered.Changed += OnNetworkChanged;
 
-        // An update the quiet check found while the window was hidden in the tray waits for it to come back.
+        // An update the quiet check found while the window was hidden in the tray is told of when it comes back.
         Activated += (_, e) => {
             if (e.Active) {
-                OfferPendingUpdate();
+                TellPendingUpdate();
             }
 
             e.Skip();
@@ -239,7 +239,10 @@ internal sealed class MainWindow: Frame, IDisposable {
     /// <summary>Shows a modal dialog and returns the id of the button that closed it; tests replace it.</summary>
     internal Func<Dialog, int> ShowModalDialog { get; set; } = static dialog => dialog.ShowModal();
 
-    /// <summary>The update the quiet check found while the window was hidden or busy, shown when it's free.</summary>
+    /// <summary>
+    /// The update the quiet check found while the window was hidden or busy, told of (never opened) when the user
+    /// comes back to the window.
+    /// </summary>
     internal UpdateInfo? PendingUpdate { get; private set; }
 
     /// <summary>
@@ -385,9 +388,10 @@ internal sealed class MainWindow: Frame, IDisposable {
         var deleteFiles = choice == RemoveChoice.Delete;
         List<TorrentInfo> removed = [];
         List<TorrentInfo> failed = [];
+        var filesLeft = 0;
         foreach (var torrent in chosen) {
             try {
-                await _torrents.RemoveAsync(torrent.Id, deleteFiles).ConfigureAwait(true);
+                filesLeft += await _torrents.RemoveAsync(torrent.Id, deleteFiles).ConfigureAwait(true);
                 removed.Add(torrent);
             } catch (Exception ex) when (ex is not OperationCanceledException) {
                 Logger.Error(ex, "Removing torrent {Id} failed, files deleted: {DeleteFiles}", torrent.Id, deleteFiles);
@@ -395,8 +399,18 @@ internal sealed class MainWindow: Frame, IDisposable {
             }
         }
 
+        // The torrents are gone either way; the files another program holds are told of so the user can delete them.
+        List<string> errors = [];
+        if (failed.Count > 0) {
+            errors.Add(TorrentActions.RemoveFailed(failed));
+        }
+
+        if (filesLeft > 0) {
+            errors.Add(TorrentActions.FilesLeft(filesLeft));
+        }
+
         Finish(
-            failed.Count > 0 ? TorrentActions.RemoveFailed(failed) : null,
+            errors.Count > 0 ? String.Join("\n\n", errors) : null,
             removed.Count > 0 ? TorrentActions.Removed(removed, deleteFiles) : null
         );
     }
@@ -519,7 +533,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     public event EventHandler? Exiting;
 
     /// <summary>
-    /// Whether closing the window hides it in the tray instead; asked each time it's closed. The tray icon owns the
+    /// Whether closing the window hides it in the tray instead; asked each time it's closed. The tray icon applies the
     /// setting, through <see cref="MainWindowHost"/>.
     /// </summary>
     internal Func<bool> HideOnClose { get; set; } = static () => false;
@@ -742,8 +756,9 @@ internal sealed class MainWindow: Frame, IDisposable {
     }
 
     /// <summary>
-    /// On the first start: asks whether to set up VPN protection, records in the settings that it asked, and opens
-    /// Settings on its VPN protection page when the answer is yes. Once it's been answered, it asks nothing.
+    /// On the first start, and after settings that couldn't be read: asks whether to set up VPN protection, records in
+    /// the settings that it asked, and opens Settings on its VPN protection page when the answer is yes. Once it's been
+    /// answered, it asks nothing.
     /// </summary>
     internal void OfferVpnProtection() {
         if (!IsAlive || _settings.Current.Vpn.FirstRunPromptShown) {
@@ -751,7 +766,7 @@ internal sealed class MainWindow: Frame, IDisposable {
         }
 
         bool setUp;
-        using (var prompt = FirstRunPrompt.Create(this)) {
+        using (var prompt = FirstRunPrompt.Create(this, _settings.ReadFailed)) {
             setUp = FirstRunPrompt.WantsSetup(ShowModal(prompt));
         }
 
@@ -764,40 +779,56 @@ internal sealed class MainWindow: Frame, IDisposable {
 
     /// <summary>
     /// Checks for an update and offers it. Help, then Check for updates (<paramref name="userAsked"/>) always shows a
-    /// result: the Update available dialog, or "up to date" and a failure through the service's reporter. The quiet
-    /// check on startup shows only an update, and keeps it for later while the window is hidden or a dialog is open.
+    /// result: the Update available dialog, "up to date", or the failure. The quiet check on startup shows only an
+    /// update, and only when the window is shown and free; otherwise it's told of when the user comes back.
     /// </summary>
     internal async Task CheckForUpdatesAsync(bool userAsked) {
-        if (_updates is null || !IsAlive) {
+        if (!IsAlive) {
             return;
         }
 
-        var update = await _updates.CheckAsync(userAsked).ConfigureAwait(true);
-        if (update is null || !IsAlive) {
+        var result = await _updates.CheckAsync().ConfigureAwait(true);
+        if (!IsAlive) {
             return;
         }
 
-        if (userAsked) {
-            ShowUpdate(update);
-        } else {
-            OfferUpdate(update);
+        switch (result.Outcome) {
+            case UpdateCheckOutcome.Available when result.Update is { } update:
+                if (userAsked) {
+                    ShowUpdate(update);
+                } else {
+                    OfferUpdate(update);
+                }
+
+                break;
+            case UpdateCheckOutcome.UpToDate when userAsked:
+                ShowUpToDate();
+                break;
+            case UpdateCheckOutcome.Failed when userAsked:
+                ShowUpdateCheckFailed();
+                break;
         }
     }
 
     /// <summary>
-    /// What the quiet check found: shown now if the window is shown and free, else kept until it is (the window comes
-    /// back from the tray, or the dialog open now closes).
+    /// What the quiet check found: shown now if the window is shown and free. Otherwise it's kept, and when the user
+    /// comes back (the window returns from the tray, or the dialog open now closes) they're told it's there and choose
+    /// for themselves to open it: a dialog the user didn't ask for never takes the focus on their return.
     /// </summary>
     internal void OfferUpdate(UpdateInfo update) {
         ArgumentNullException.ThrowIfNull(update);
+        if (IsAlive && _modalDepth == 0 && !_showingUpdate && IsShown && !IsIconized) {
+            PostIfAlive(() => ShowUpdate(update));
+            return;
+        }
+
         PendingUpdate = update;
-        OfferPendingUpdate();
     }
 
     /// <summary>The Update available dialog for <paramref name="update"/>; when it starts the installer, exits.</summary>
     internal void ShowUpdate(UpdateInfo update) {
         ArgumentNullException.ThrowIfNull(update);
-        if (!IsAlive || _updates is null || _showingUpdate) {
+        if (!IsAlive || _showingUpdate) {
             return;
         }
 
@@ -851,23 +882,35 @@ internal sealed class MainWindow: Frame, IDisposable {
         Announcer.Announce(message, AnnouncementPriority.Medium);
     }
 
-    /// <summary>Help, then Check for updates couldn't check: says so in an error box.</summary>
+    /// <summary>
+    /// Help, then Check for updates couldn't check: says so in an error box. While VPN protection blocks, the check
+    /// goes nowhere, as nothing else does, and the box says so.
+    /// </summary>
     internal void ShowUpdateCheckFailed() {
         if (IsAlive) {
-            ShowError(_("Ondine couldn't check for updates. Check your internet connection and try again later."));
+            ShowError(_killSwitch.State == KillSwitchState.Blocked
+                ? _("Ondine can't check for updates while VPN protection is blocking. Try again once the VPN is back.")
+                : _("Ondine couldn't check for updates. Check your internet connection and try again later."));
         }
     }
 
-    /// <summary>Shows the update the quiet check kept, once the window is shown, in front of nothing else of Ondine's.</summary>
-    private void OfferPendingUpdate() {
-        if (PendingUpdate is not { } update || !IsAlive || _modalDepth > 0 || _showingUpdate || !IsShown
-            || IsIconized) {
+    /// <summary>
+    /// Tells the user of the update the quiet check kept, once the window is shown and in front of nothing else of
+    /// Ondine's, without opening it: Help, then Check for updates opens it.
+    /// </summary>
+    private void TellPendingUpdate() {
+        if (PendingUpdate is null || !IsAlive || _modalDepth > 0 || _showingUpdate || !IsShown || IsIconized) {
             return;
         }
 
+        // After the focus has moved back, so its own announcement doesn't cut this one off.
         PostIfAlive(() => {
-            if (ReferenceEquals(PendingUpdate, update) && _modalDepth == 0 && IsShown && !IsIconized) {
-                ShowUpdate(update);
+            if (PendingUpdate is { } update && _modalDepth == 0) {
+                PendingUpdate = null;
+                Announcer.Announce(
+                    _("Ondine {0} is available. To install it, choose Help, then Check for updates.", update.Version),
+                    AnnouncementPriority.Medium
+                );
             }
         });
     }
@@ -883,7 +926,7 @@ internal sealed class MainWindow: Frame, IDisposable {
         } finally {
             _modalDepth--;
             if (_modalDepth == 0) {
-                OfferPendingUpdate();
+                TellPendingUpdate();
             }
         }
     }
@@ -1013,8 +1056,10 @@ internal sealed class MainWindow: Frame, IDisposable {
     }
 
     private static string ListName(ListFilter filter) => filter == ListFilter.All
-        ? _("Torrents")
-        : _("Torrents: {0}", Formatting.FilterName(filter));
+        // TRANSLATORS: The torrent list's label. Its mnemonic must differ from the menu bar's and the Show box's.
+        ? _("T&orrents")
+        // TRANSLATORS: The torrent list's label with the Show filter; the same mnemonic as "T&orrents".
+        : _("T&orrents: {0}", Formatting.FilterName(filter));
 
     // Raised on a thread-pool thread.
     private void OnTorrentEvent(object? sender, TorrentInfo torrent) => PostIfAlive(TorrentList.RefreshNow);
@@ -1028,17 +1073,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     /// Runs <paramref name="action"/> on the GUI thread, unless the window is gone by then. Called from any
     /// thread; once the event loop has ended there's nothing to update, and the event is dropped.
     /// </summary>
-    private void PostIfAlive(Action action) {
-        try {
-            Application.Post(() => {
-                if (IsAlive) {
-                    action();
-                }
-            });
-        } catch (InvalidOperationException) {
-            // No application is running any more.
-        }
-    }
+    private void PostIfAlive(Action action) => GuiThread.Post(action, () => IsAlive);
 
     /// <summary>Removes the handlers and stops the timer, once.</summary>
     private void Release() {
@@ -1062,7 +1097,8 @@ internal sealed class MainWindow: Frame, IDisposable {
             _panel.Layout();
         }
 
-        TorrentList.SetAccessibleName(name);
+        // Screen readers don't take a list's name from its label, so it gets the label's words, without the &.
+        TorrentList.SetAccessibleName(name.Replace("&", "", StringComparison.Ordinal));
     }
 
     private void UpdateStatusBar() {

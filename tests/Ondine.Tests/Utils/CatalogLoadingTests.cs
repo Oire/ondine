@@ -1,11 +1,12 @@
 using System.Globalization;
 using AwesomeAssertions;
 using Oire.Ondine.Services.Configuration;
+using Oire.Ondine.Tests.Localization;
 using Oire.Ondine.Utils;
 using WxKit;
 using App = Oire.Ondine.Utils.Constants.App;
 
-namespace Oire.Ondine.Tests.Localization;
+namespace Oire.Ondine.Tests.Utils;
 
 /// <summary>
 /// The catalogs the build embeds in <c>ondine.dll</c> load, and <see cref="InterfaceLanguage.Apply"/> sets the

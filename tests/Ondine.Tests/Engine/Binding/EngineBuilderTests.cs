@@ -211,20 +211,22 @@ public sealed class EngineBuilderTests: IDisposable {
     }
 
     [Fact]
-    public void ToListenSettings_FollowsARebindAndKeepsTheOtherSettings() {
+    public void CreateSettings_FollowsARebindAndKeepsTheOtherSettings() {
+        // What every rebind and settings change hands ClientEngine.UpdateSettingsAsync.
         var bindAddress = BindAddress.CreateFor(killSwitchEnabled: true);
         var builder = Builder(bindAddress);
-        var blocked = builder.CreateSettings(Options with { MaximumConnections = 42 });
+        var options = Options with { MaximumConnections = 42 };
+        builder.CreateSettings(options).ListenEndPoints.Should().BeEmpty();
 
         bindAddress.SetBound(VpnIPv4, null);
-        var bound = builder.ToListenSettings(blocked, Options);
+        var bound = builder.CreateSettings(options);
 
         bound.ListenEndPoints["ipv4"].Should().Be(new IPEndPoint(VpnIPv4, Port));
         bound.DhtEndPoint.Should().Be(new IPEndPoint(VpnIPv4, Port));
         bound.MaximumConnections.Should().Be(42);
 
         bindAddress.SetBlocked();
-        var blockedAgain = builder.ToListenSettings(bound, Options);
+        var blockedAgain = builder.CreateSettings(options);
 
         blockedAgain.ListenEndPoints.Should().BeEmpty();
         blockedAgain.DhtEndPoint.Should().BeNull();

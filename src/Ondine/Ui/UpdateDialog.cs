@@ -29,7 +29,9 @@ internal sealed class UpdateDialog: Dialog {
     /// <param name="update">The update the check found.</param>
     /// <param name="installedVersion">This copy's version.</param>
     public UpdateDialog(Window parent, IUpdateService updates, UpdateInfo update, string installedVersion)
-        : base(parent, _("Update available"), style: DialogStyle.Default | DialogStyle.ResizeBorder) {
+        // The version is in the title, which is what a screen reader reads first, before the focus lands on the notes.
+        : base(parent, _("Update available: Ondine {0}", update?.Version ?? ""),
+            style: DialogStyle.Default | DialogStyle.ResizeBorder) {
         _updates = updates ?? throw new ArgumentNullException(nameof(updates));
         _update = update ?? throw new ArgumentNullException(nameof(update));
         ArgumentNullException.ThrowIfNull(installedVersion);

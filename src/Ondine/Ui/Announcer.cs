@@ -12,6 +12,12 @@ internal sealed class Announcer: IAnnouncer {
 
     public Announcer(LiveRegion region) => _region = region ?? throw new ArgumentNullException(nameof(region));
 
+    /// <summary>
+    /// Raised with each message, after it's announced, so what the window said can be shown elsewhere as well, as
+    /// the tray's menu does while the window is in the background.
+    /// </summary>
+    public event EventHandler<string>? Announced;
+
     /// <summary>The last message announced, or null.</summary>
     public string? LastMessage { get; private set; }
 
@@ -25,5 +31,6 @@ internal sealed class Announcer: IAnnouncer {
 
         // False only means no screen reader is listening.
         _ = _region.Announce(message, priority);
+        Announced?.Invoke(this, message);
     }
 }

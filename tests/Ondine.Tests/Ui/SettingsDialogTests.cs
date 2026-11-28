@@ -19,7 +19,11 @@ public sealed class SettingsDialogTests: IDisposable {
     private readonly List<AdapterInfo> _adapters = [
         FakeNetworkSource.Adapter("WireGuard", "10.0.0.2"),
         FakeNetworkSource.Adapter("Ethernet", "192.168.1.10"),
-        new() { Name = "Loopback Pseudo-Interface 1", Id = "{lo}", Kind = System.Net.NetworkInformation.NetworkInterfaceType.Loopback },
+        new() {
+            Name = "Loopback Pseudo-Interface 1",
+            Id = "{lo}",
+            Kind = System.Net.NetworkInformation.NetworkInterfaceType.Loopback,
+        },
     ];
 
     public void Dispose() => _fixture.Dispose();
@@ -78,6 +82,33 @@ public sealed class SettingsDialogTests: IDisposable {
         AccessibilityInfo.Of(dialog.Connection.Port).Name.Should().Be("Incoming port (0 picks one at random):");
         AccessibilityInfo.Of(dialog.Vpn.Adapter).Role.Should().Be(AccessibleRole.ComboBox);
         AccessibilityInfo.Of(dialog.Vpn.State).Name.Should().Be("Current state:");
+    });
+
+    [Fact]
+    public Task TheNotes_AreTheDescriptionsOfTheControlsTheyExplain() => WithDialog(dialog => {
+        static string? DescriptionOf(Window control) =>
+            control.AccessibleObject.Should().BeOfType<DescriptionProvider>().Subject.Description;
+
+        DescriptionOf(dialog.General.HotkeyField).Should().Be(
+            "To change the key, press the new one in the field, with Ctrl or Alt. Backspace turns it off.");
+        DescriptionOf(dialog.Connection.MaxActiveDownloads).Should().Be("Torrents over these limits wait as Queued.");
+        DescriptionOf(dialog.Connection.MaxActiveSeeds).Should().Be("Torrents over these limits wait as Queued.");
+        DescriptionOf(dialog.Connection.PauseOnMetered).Should().Be("You can still resume a paused torrent by hand.");
+        DescriptionOf(dialog.Connection.SeedingGoal).Should().Be(
+            "When a torrent reaches its goal, it stops seeding and shows as Paused.");
+        DescriptionOf(dialog.Vpn.UseProtection).Should().StartWith("With VPN protection on, torrents connect only");
+        DescriptionOf(dialog.Vpn.Adapter).Should().StartWith("Proxy-based tools, such as Xray");
+
+        // The names still come from the labels, and the key field isn't said to be read-only.
+        AccessibilityInfo.Of(dialog.General.HotkeyField).Name.Should().Be("Show or hide Ondine from anywhere:");
+        AccessibilityInfo.Of(dialog.Connection.MaxActiveSeeds).Name
+            .Should().Be("Maximum active seeds (0 for no limit):");
+        AccessibilityInfo.Of(dialog.Vpn.UseProtection).Name.Should().Be("Use VPN protection (the kill switch)");
+        var hotkey = (DescriptionProvider)dialog.General.HotkeyField.AccessibleObject!;
+        hotkey.State.Should().NotBeNull();
+        hotkey.State!.Value.HasFlag(AccessibleStates.ReadOnly).Should().BeFalse();
+        ((DescriptionProvider)dialog.Connection.MaxActiveSeeds.AccessibleObject!).State.Should().BeNull(
+            "every other control keeps its standard state");
     });
 
     [Fact]
@@ -234,9 +265,11 @@ public sealed class SettingsDialogTests: IDisposable {
 
     [Theory]
     [InlineData(nameof(ConnectionPage.MaxConnections), "0", "Maximum connections must be a whole number from 1 to 10000.")]
-    [InlineData(nameof(ConnectionPage.DownloadLimit), "1000001", "The download limit must be a whole number of KB/s from 0 to 1000000.")]
+    [InlineData(nameof(ConnectionPage.DownloadLimit), "1000001",
+        "The download limit must be a whole number of KB/s from 0 to 1000000.")]
     [InlineData(nameof(ConnectionPage.UploadLimit), "-5", "The upload limit must be a whole number of KB/s from 0 to 1000000.")]
-    [InlineData(nameof(ConnectionPage.MaxActiveDownloads), "1001", "Maximum active downloads must be a whole number from 0 to 1000.")]
+    [InlineData(nameof(ConnectionPage.MaxActiveDownloads), "1001",
+        "Maximum active downloads must be a whole number from 0 to 1000.")]
     [InlineData(nameof(ConnectionPage.MaxActiveSeeds), "2.5", "Maximum active seeds must be a whole number from 0 to 1000.")]
     public Task EachNumber_IsChecked(string field, string value, string message) => WithDialog(dialog => {
         var text = (TextCtrl)typeof(ConnectionPage).GetProperty(field,
@@ -283,7 +316,9 @@ public sealed class SettingsDialogTests: IDisposable {
 
     [Fact]
     public Task TheAdapters_LeaveOutLoopback_AndKeepAChosenOneThatIsGone() {
-        var settings = new AppSettings { Vpn = new VpnSettings { Enabled = true, AdapterName = "AmneziaWG", AdapterId = "{amnezia}" } };
+        var settings = new AppSettings {
+            Vpn = new VpnSettings { Enabled = true, AdapterName = "AmneziaWG", AdapterId = "{amnezia}" },
+        };
 
         return WithDialog(dialog => {
             dialog.Vpn.Adapter.Strings.Should().Equal(
@@ -383,7 +418,9 @@ public sealed class SettingsDialogTests: IDisposable {
     [Fact]
     public Task TheChosenAdapter_IsListed_EvenWhenItIsHiddenOrDown() {
         UseLaptopAdapters();
-        var settings = new AppSettings { Vpn = new VpnSettings { Enabled = true, AdapterName = "Ethernet", AdapterId = "{eth}" } };
+        var settings = new AppSettings {
+            Vpn = new VpnSettings { Enabled = true, AdapterName = "Ethernet", AdapterId = "{eth}" },
+        };
 
         return WithDialog(dialog => {
             dialog.Vpn.Adapter.Strings.Should().Equal(
@@ -398,7 +435,9 @@ public sealed class SettingsDialogTests: IDisposable {
     [Fact]
     public Task ShowAllAdapters_IsNotSaved() {
         UseLaptopAdapters();
-        var settings = new AppSettings { Vpn = new VpnSettings { Enabled = true, AdapterName = "BlancVPN", AdapterId = "{blanc}" } };
+        var settings = new AppSettings {
+            Vpn = new VpnSettings { Enabled = true, AdapterName = "BlancVPN", AdapterId = "{blanc}" },
+        };
 
         return WithDialog(dialog => {
             ClickShowAll(dialog);
@@ -457,6 +496,18 @@ public sealed class SettingsDialogTests: IDisposable {
         shown.Should().ContainSingle().Which.Should().Be(new ShownMessage("One.\nTwo.",
             MessageDialogStyle.Ok | MessageDialogStyle.IconError | MessageDialogStyle.Center));
         dialog.LanguageChanged.Should().BeFalse();
+        dialog.Announcer.LastMessage.Should().BeNull("the problems are what's said");
+    });
+
+    [Fact]
+    public Task Apply_ThatPutsEverythingInForce_SaysSo() => Gui.WithFrame(async frame => {
+        using var dialog = Create(frame);
+        dialog.ShowModalDialog = static _ => StandardId.Ok;
+        dialog.Apply = static _ => Task.FromResult(new SettingsApplyResult(true, false, []));
+
+        await dialog.ApplyAsync();
+
+        dialog.Announcer.LastMessage.Should().Be("Settings applied");
     });
 
     [Fact]

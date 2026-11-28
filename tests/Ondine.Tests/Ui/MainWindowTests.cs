@@ -109,7 +109,7 @@ public sealed class MainWindowTests: IDisposable {
 
         info.Role.Should().Be(AccessibleRole.List, info.ToString());
         info.Name.Should().Be("Torrents", info.ToString());
-        window.ListLabel.Should().Be("Torrents");
+        window.ListLabel.Should().Be("T&orrents");
     });
 
     [Fact]
@@ -386,7 +386,7 @@ public sealed class MainWindowTests: IDisposable {
 
         return WithWindow(window => {
             AccessibilityInfo.Of(window.TorrentList).Name.Should().Be("Torrents: Seeding");
-            window.ListLabel.Should().Be("Torrents: Seeding");
+            window.ListLabel.Should().Be("T&orrents: Seeding");
             window.TorrentList.ItemCount.Should().Be(1);
             window.StatusFields[0].Should().Be("Showing 1 of 2");
         });

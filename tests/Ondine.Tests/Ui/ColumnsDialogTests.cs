@@ -20,7 +20,7 @@ public class ColumnsDialogTests {
 
         var info = AccessibilityInfo.Of(dialog.ColumnList);
 
-        info.Name.Should().Be("Columns", info.ToString());
+        info.Name.Should().Be("Columns to show", "the name holds the visible label, " + info);
         info.Role.Should().Be(AccessibleRole.List, info.ToString());
         dialog.ColumnList.ItemCount.Should().Be(Default.Length);
         dialog.ColumnList.GetItemText(0).Should().Be("Name");

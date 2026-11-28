@@ -123,6 +123,15 @@ internal static class TorrentActions {
                 torrents.Count) + "\n" + String.Join("\n", torrents.Select(NameOf));
     }
 
+    /// <summary>
+    /// The message when a torrent was removed but some of its files couldn't be deleted, most often because another
+    /// program has them open.
+    /// </summary>
+    public static string FilesLeft(int count) => _n(
+        "{0} file couldn't be deleted. Another program may be using it; close it, then delete the file yourself.",
+        "{0} files couldn't be deleted. Another program may be using them; close it, then delete the files yourself.",
+        count, count);
+
     /// <summary>The message when a torrent's details couldn't be read.</summary>
     public static string DetailsFailed(TorrentInfo torrent) => _("Can't show the details of {0}.", NameOf(torrent));
 

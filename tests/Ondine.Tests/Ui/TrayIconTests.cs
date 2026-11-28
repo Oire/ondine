@@ -15,6 +15,10 @@ namespace Oire.Ondine.Tests.Ui;
 public sealed class TrayIconTests: IDisposable {
     private readonly MainWindowFixture _fixture = new();
     private readonly FakeTrayShell _shell = new();
+    private readonly FakeNotificationSink _toasts = new();
+
+    // What the settings say of close to tray, read each time the window closes.
+    private bool _closeToTray;
 
     public void Dispose() => _fixture.Dispose();
 
@@ -24,10 +28,11 @@ public sealed class TrayIconTests: IDisposable {
     /// </summary>
     private Task WithTray(Func<MainWindowHost, MainWindow, TrayIcon, Task> body, bool closeToTray = false) =>
         Gui.Run(async () => {
+            _closeToTray = closeToTray;
             var host = _fixture.CreateHost();
             var window = host.Create();
             window.TorrentList.StopUpdating();
-            var tray = new TrayIcon(host, _fixture.Service, _fixture.KillSwitch, closeToTray, _shell);
+            var tray = new TrayIcon(host, _fixture.Service, _fixture.KillSwitch, () => _closeToTray, _shell, _toasts);
             try {
                 await body(host, window, tray);
             } finally {
@@ -140,6 +145,7 @@ public sealed class TrayIconTests: IDisposable {
         Notify(tray, NotifyIconService.WmContextMenu);
         await Task.Delay(100);
 
+        _shell.Menus.Should().ContainSingle("the menu was shown, and Escape closed it");
         window.IsShown.Should().BeFalse();
         tray.IsDisposed.Should().BeFalse();
         _fixture.Service.Actions.Should().BeEmpty();
@@ -152,7 +158,7 @@ public sealed class TrayIconTests: IDisposable {
         var host = _fixture.CreateHost();
         var window = host.Create();
         window.TorrentList.StopUpdating();
-        var tray = new TrayIcon(host, _fixture.Service, _fixture.KillSwitch, closeToTray: false, _shell);
+        var tray = new TrayIcon(host, _fixture.Service, _fixture.KillSwitch, static () => false, _shell);
         try {
             Notify(tray, NotifyIconService.WmContextMenu);
 
@@ -213,14 +219,14 @@ public sealed class TrayIconTests: IDisposable {
     });
 
     [Fact]
-    public Task SetCloseToTray_ChangesWhatClosingDoes() => WithTray(async (_, window, tray) => {
+    public Task CloseToTray_IsReadFromTheSettingsEachTimeTheWindowCloses() => WithTray(async (_, window, tray) => {
         window.Show();
-        tray.SetCloseToTray(true);
+        _closeToTray = true;
         window.Close();
         window.IsShown.Should().BeFalse();
         window.IsDestroyed.Should().BeFalse();
 
-        tray.SetCloseToTray(false);
+        _closeToTray = false;
         tray.CloseToTray.Should().BeFalse();
         window.Close();
         await Gui.WaitUntil(() => window.IsDestroyed);
@@ -291,6 +297,12 @@ public sealed class TrayIconTests: IDisposable {
             await tray.ResumeAllAsync();
 
             _fixture.Service.Actions.Should().Equal("pause all", "resume all");
+
+            // The window is in the background, where screen readers don't hear it, so it's told as well.
+            _toasts.Shown.Should().Equal(
+                ("Ondine", "Paused Ubuntu", MessageIcon.Information),
+                ("Ondine", "Resumed Ubuntu", MessageIcon.Information)
+            );
         });
     }
 
@@ -303,10 +315,27 @@ public sealed class TrayIconTests: IDisposable {
 
             await Task.Run(() => _fixture.KillSwitch.Change(KillSwitchState.Protected));
             await Gui.WaitUntil(() => tray.Tooltip == "Ondine: Protected by the VPN, 2 downloading");
+            _shell.Calls[^1].Should().Be("modify Ondine: Protected by the VPN, 2 downloading", "the shell has it too");
 
             _fixture.Service.Snapshot = [Torrents.Make("a")];
             tray.UpdateTooltip();
             tray.Tooltip.Should().Be("Ondine: Protected by the VPN, 1 downloading");
+            _shell.Calls[^1].Should().Be("modify Ondine: Protected by the VPN, 1 downloading");
+        });
+    }
+
+    [Fact]
+    public Task AnIconTheShellRefused_IsAddedOnTheNextUpdate() {
+        _shell.AcceptsAdd = false;
+
+        return WithTray((_, _, tray) => {
+            tray.Icon.IsShown.Should().BeFalse("the shell isn't ready, as before Explorer has started");
+
+            _shell.AcceptsAdd = true;
+            tray.UpdateTooltip();
+
+            _shell.Calls.Count(static call => call.StartsWith("add ", StringComparison.Ordinal)).Should().Be(2);
+            tray.Icon.IsShown.Should().BeTrue();
         });
     }
 

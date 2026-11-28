@@ -3,6 +3,7 @@ using Oire.Ondine.Engine;
 using Oire.Ondine.KillSwitch;
 using Oire.Ondine.Services;
 using Oire.Ondine.Services.Configuration;
+using Oire.Ondine.Tests.KillSwitch;
 using Oire.Ondine.Ui;
 using WxKit;
 
@@ -104,6 +105,28 @@ public sealed class NotifierTests {
         _sink.Shown.Select(static shown => shown.Title).Should().Equal("VPN lost", "VPN back");
         _sink.Shown[1].Message.Should().Be("Ondine is protected by the VPN again.");
         _announcer.Announced[1].Should().Be(("Ondine is protected by the VPN again.", AnnouncementPriority.Medium));
+    });
+
+    [Fact]
+    public Task AChangedVpnAddress_FromTheRealKillSwitch_IsVpnLostThenVpnBack() => Gui.Run(async () => {
+        var network = new FakeNetworkSource();
+        network.Set(FakeNetworkSource.Adapter("wg0", "10.64.0.2"));
+        var engine = new RecordingEngineControl(killSwitchEnabled: true);
+        await using var killSwitch = new KillSwitchService(network, engine,
+            new KillSwitchOptions { Enabled = true, AdapterName = "wg0" }, interval: Timeout.InfiniteTimeSpan);
+        await Task.Run(killSwitch.StartWatchingAsync);
+        killSwitch.State.Should().Be(KillSwitchState.Protected);
+        using var notifier = new Notifier(_torrents, killSwitch, _metered, () => _settings, _sink, _sounds,
+            () => _announcer);
+
+        network.Set(FakeNetworkSource.Adapter("wg0", "10.64.0.9"));
+        await Task.Run(killSwitch.EvaluateAsync);
+        await Drain();
+
+        engine.Calls.Should().Contain("StopForBlock");
+        _sounds.Played.Should().Equal(SoundEvent.VpnLost, SoundEvent.VpnBack);
+        _sink.Shown.Select(static shown => shown.Title).Should().Equal("VPN lost", "VPN back");
+        _sink.Shown[0].Message.Should().Be("wg0's address changed. Torrents are stopped until the VPN is back.");
     });
 
     [Fact]

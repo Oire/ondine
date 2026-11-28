@@ -1,8 +1,9 @@
 using System.Xml.Linq;
 using AwesomeAssertions;
+using Oire.Ondine.Tests.Localization;
 using Oire.Ondine.Utils;
 
-namespace Oire.Ondine.Tests.Localization;
+namespace Oire.Ondine.Tests.Utils;
 
 public class LanguageListTests {
     private static XDocument Project() => XDocument.Load(Path.Combine(PoCatalog.ProjectFolder, "Ondine.csproj"));

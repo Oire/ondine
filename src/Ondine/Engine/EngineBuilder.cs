@@ -85,18 +85,6 @@ internal sealed class EngineBuilder: IDisposable {
     }
 
     /// <summary>
-    /// <paramref name="current"/> with the listener and DHT endpoints recomputed from
-    /// <paramref name="options"/> and the current bind address, for
-    /// <see cref="ClientEngine.UpdateSettingsAsync"/> after a rebind or a port change.
-    /// </summary>
-    public EngineSettings ToListenSettings(EngineSettings current, EngineOptions options) {
-        ArgumentNullException.ThrowIfNull(current);
-        ArgumentNullException.ThrowIfNull(options);
-
-        return Finish(new EngineSettingsBuilder(current), options);
-    }
-
-    /// <summary>
     /// MonoTorrent's default factories, with every socket creator replaced by one that binds to
     /// <see cref="BindAddress"/>, port forwarding and local peer discovery replaced by no-ops, and the disk
     /// writer in a <see cref="FileCreatingPieceWriter"/>, which keeps a file being made from wiping a write to it

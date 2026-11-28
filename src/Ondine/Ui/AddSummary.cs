@@ -2,7 +2,7 @@ using Oire.Ondine.Engine;
 
 namespace Oire.Ondine.Ui;
 
-/// <summary>What came of adding a batch of torrents, as <see cref="AddFlow"/> reports it.</summary>
+/// <summary>What came of adding a batch of torrents, as <see cref="TorrentAdder"/> reports it.</summary>
 internal sealed record AddSummary {
     /// <summary>Nothing was added, refused or ignored.</summary>
     public static AddSummary Empty { get; } = new();

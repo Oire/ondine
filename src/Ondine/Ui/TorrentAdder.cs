@@ -14,8 +14,8 @@ namespace Oire.Ondine.Ui;
 /// Plain logic over <see cref="ITorrentService"/>; the window shows the Add torrent dialog through the prompt it
 /// passes in. Each await resumes where it started, so on the GUI thread the prompt is shown there too.
 /// </remarks>
-internal sealed class AddFlow {
-    private static readonly ILogger Logger = Log.ForContext<AddFlow>();
+internal sealed class TorrentAdder {
+    private static readonly ILogger Logger = Log.ForContext<TorrentAdder>();
     private readonly ITorrentService _torrents;
     private ParsedInput? _initial;
 
@@ -23,7 +23,7 @@ internal sealed class AddFlow {
     /// <param name="initial">
     /// What Ondine itself was started with, added once by <see cref="AddInitialAsync"/>.
     /// </param>
-    public AddFlow(ITorrentService torrents, ParsedInput? initial = null) {
+    public TorrentAdder(ITorrentService torrents, ParsedInput? initial = null) {
         _torrents = torrents ?? throw new ArgumentNullException(nameof(torrents));
         _initial = initial is { IsEmpty: false } ? initial : null;
     }

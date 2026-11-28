@@ -19,7 +19,9 @@ internal sealed class FakeConnectionCostSource: IConnectionCostSource {
         }
     }
 
-    /// <summary>Puts <paramref name="connections"/> in place of the networks there were, without raising <see cref="Changed"/>.</summary>
+    /// <summary>
+    /// Puts <paramref name="connections"/> in place of the networks there were, without raising <see cref="Changed"/>.
+    /// </summary>
     public void Set(params ConnectionCost[] connections) {
         lock (_lock) {
             _connections = connections;

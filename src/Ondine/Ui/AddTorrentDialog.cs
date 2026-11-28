@@ -152,19 +152,17 @@ internal sealed class AddTorrentDialog: Dialog {
 
     /// <summary>
     /// Whether OK can close the dialog: there's a folder, and for a torrent file at least one file is checked.
-    /// When not, says what's missing and puts the focus there.
+    /// When not, says what's missing in a box, as Settings does, then puts the focus there.
     /// </summary>
     internal bool TryAccept() {
         if (Folder.Length == 0) {
-            Announcer.Announce(_("Choose a folder to save in."), AnnouncementPriority.Medium);
-            FolderField.SetFocus();
+            Refuse(_("Choose a folder to save in."), FolderField);
             return false;
         }
 
         if (FileList is { ItemCount: > 0 } list
             && Enumerable.Range(0, (int)list.ItemCount).All(row => !list.IsItemChecked(row))) {
-            Announcer.Announce(_("Choose at least one file to download."), AnnouncementPriority.Medium);
-            list.SetFocus();
+            Refuse(_("Choose at least one file to download."), list);
             return false;
         }
 
@@ -172,27 +170,29 @@ internal sealed class AddTorrentDialog: Dialog {
     }
 
     /// <summary>
-    /// Makes the list wide enough for its paths and sizes and tall enough for up to ten files, measured from the
-    /// rows themselves, so it scales with the DPI.
+    /// Shows why OK can't close the dialog, in text everyone sees and a screen reader reads, then moves the focus to
+    /// <paramref name="field"/>, once the box has closed, so nothing cuts the message off.
+    /// </summary>
+    private void Refuse(string message, Window field) {
+        using (var box = new MessageDialog(this, message, Title,
+            MessageDialogStyle.Ok | MessageDialogStyle.IconWarning | MessageDialogStyle.Center)) {
+            ShowModalDialog(box);
+        }
+
+        field.SetFocus();
+    }
+
+    /// <summary>
+    /// Makes the list wide enough for its paths, after their check boxes, and sizes, and tall enough for up to ten
+    /// files: see <see cref="ListLayout.Fit"/>.
     /// </summary>
     private void FitListToRows(IReadOnlyList<TorrentFileEntry> files) {
-        if (FileList is null || !FileList.TryGetItemRect(0, out var row)) {
+        if (FileList is null) {
             return;
         }
 
-        var padding = FromDip(40);
-        var widestPath = files.Max(file => GetTextExtent(file.Path).Width);
-        var pathWidth = Math.Min(widestPath, GetTextExtent(new string('x', 80)).Width) + padding;
-        var widestSize = files.Max(file => GetTextExtent(Formatting.Size(file.Size)).Width) + FromDip(16);
-        // Set exactly, from the text: a column made with "fit the heading" while it was the last one fills the
-        // list's whole width.
-        var headingPadding = FromDip(24);
-        FileList.SetColumnWidth(0, Math.Max(pathWidth, GetTextExtent(_("File")).Width + headingPadding));
-        FileList.SetColumnWidth(1, Math.Max(widestSize, GetTextExtent(_("Size")).Width + headingPadding));
-
-        // One row more for the headings, and half a row to keep the last row clear of the edge.
-        var rows = Math.Min(files.Count, VisibleFileRows) + 1;
-        var width = FileList.GetColumnWidth(0) + FileList.GetColumnWidth(1) + FromDip(24);
-        FileList.MinSize = new Size(width, (row.Height * rows) + (row.Height / 2));
+        ListLayout.Fit(this, FileList, [_("File"), _("Size")],
+            files.Select(static file => new[] { file.Path, Formatting.Size(file.Size) }), minimumRows: 1,
+            VisibleFileRows, checkBoxes: true);
     }
 }

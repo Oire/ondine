@@ -74,6 +74,10 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
     private bool _meteredHold;
     private long _resumes;
 
+    // The stored torrents this session couldn't restore, for whatever reason: written back with the list as they
+    // were, so a torrent that can't come back now isn't erased for good. Only read and written under the lock.
+    private readonly List<StoredTorrent> _unrestored = [];
+
     /// <param name="builder">Builds the engine and, later, its settings with the current bind address.</param>
     /// <param name="options">The engine options from the user's settings.</param>
     /// <param name="freeSpace">Where free disk space is read from.</param>
@@ -118,6 +122,12 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
     /// <summary>The active-torrent limits in force.</summary>
     internal RunLimits RunLimits => _limits;
 
+    /// <summary>
+    /// Called with each stored torrent before it's restored, so tests can make a restore fail in ways the engine
+    /// alone can't be made to.
+    /// </summary>
+    internal Func<StoredTorrent, Task>? Restoring { get; set; }
+
     /// <summary>Called with each torrent <see cref="StopForBlockAsync"/> is about to stop; for tests.</summary>
     internal Action<TorrentEntry>? StoppingForBlock { get; set; }
 
@@ -149,13 +159,39 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
     /// added, with their holds and totals, without starting any: <see cref="StartAsync"/> starts them. Should it
     /// have run already, the restored torrents are started as it starts them.
     /// </summary>
+    /// <remarks>
+    /// One torrent that fails to come back, whatever the reason, is skipped and the others are restored; it's kept
+    /// in the list as it was, so the next start tries it again. A list that can't be read at all is never written
+    /// over in this session.
+    /// </remarks>
     public async Task RestoreAsync() {
         List<TorrentInfo> failed = [];
         await _lock.WaitAsync().ConfigureAwait(false);
 
         try {
-            foreach (var stored in _storage.Load()) {
-                if (await RestoreLockedAsync(stored).ConfigureAwait(false) is not { } entry) {
+            IReadOnlyList<StoredTorrent> list;
+
+            try {
+                list = _storage.Load();
+            } catch (Exception ex) when (ex is not OutOfMemoryException) {
+                // Nothing came back, so saving now would write an empty list over the torrents.
+                _storage.BlockSaves();
+                Logger.Error(ex, "The torrent list couldn't be read; it won't be overwritten");
+                throw;
+            }
+
+            foreach (var stored in list) {
+                TorrentEntry? entry;
+
+                try {
+                    entry = await RestoreLockedAsync(stored).ConfigureAwait(false);
+                } catch (Exception ex) when (ex is not OutOfMemoryException) {
+                    Logger.Warning(ex, "Couldn't restore torrent {Id}; it's kept in the list", stored.Id);
+                    _unrestored.Add(stored);
+                    continue;
+                }
+
+                if (entry is null) {
                     continue;
                 }
 
@@ -351,30 +387,44 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
         return failed.Count == 0 ? ResumeResult.Resumed : ResumeResult.NotEnoughSpace;
     }
 
-    public async Task RemoveAsync(string id, bool deleteFiles) {
+    /// <remarks>
+    /// Once the torrent has stopped it's out of the list, whatever follows: its downloaded files are deleted here one
+    /// by one, so a file another program has open stays and the others still go, and the cache entries, the
+    /// <c>.torrent</c> copy, the plan and the save all happen in any case.
+    /// </remarks>
+    public async Task<int> RemoveAsync(string id, bool deleteFiles) {
         List<TorrentInfo> failed = [];
+        var left = 0;
         await _lock.WaitAsync().ConfigureAwait(false);
 
         try {
             if (Find(id) is not { } entry) {
-                return;
+                return 0;
             }
 
             var manager = entry.Manager;
             await StopLockedAsync(entry).ConfigureAwait(false);
-            Unregister(entry);
-            await _engine.RemoveAsync(
-                manager,
-                deleteFiles ? RemoveMode.CacheDataAndDownloadedData : RemoveMode.CacheDataOnly
-            ).ConfigureAwait(false);
 
+            // Read while the torrent is still whole: where its files are.
+            List<string> files = deleteFiles && manager.HasMetadata ? FilePathsOf(manager) : [];
+            Unregister(entry);
+
+            try {
+                await _engine.RemoveAsync(manager, RemoveMode.CacheDataOnly).ConfigureAwait(false);
+            } catch (Exception ex) when (ex is not OutOfMemoryException) {
+                // It's out of Ondine's list already; what's left of it in the engine goes when Ondine closes.
+                Logger.Warning(ex, "The engine didn't remove torrent {Id} cleanly", id);
+            }
+
+            left = DeleteFiles(files, id);
             if (deleteFiles && manager.HasMetadata) {
                 DeleteEmptyFolders(manager.ContainingDirectory, manager.SavePath);
             }
 
             // The .torrent copy and every cache entry go, whether or not the downloaded files do.
             _storage.Delete(entry.Id, manager.InfoHashes);
-            Logger.Information("Removed torrent {Id}, files deleted: {DeleteFiles}", id, deleteFiles);
+            Logger.Information("Removed torrent {Id}, files deleted: {DeleteFiles}, files left: {Left}", id,
+                deleteFiles, left);
 
             // Its slot is free: a queued torrent may start.
             failed = await ApplyPlanLockedAsync().ConfigureAwait(false);
@@ -384,6 +434,34 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
         }
 
         RaiseFailed(failed);
+        return left;
+    }
+
+    /// <summary>Every path a torrent's files may have on disk, finished or not, each once.</summary>
+    private static List<string> FilePathsOf(TorrentManager manager) => [
+        .. manager.Files
+            .SelectMany(static file => new[] { file.DownloadCompleteFullPath, file.DownloadIncompleteFullPath })
+            .Where(static path => !String.IsNullOrEmpty(path))
+            .Distinct(StringComparer.OrdinalIgnoreCase),
+    ];
+
+    /// <summary>Deletes each file in <paramref name="paths"/> that's there, on its own.</summary>
+    /// <returns>How many are there still, because another program has them open or they can't be deleted.</returns>
+    private static int DeleteFiles(IEnumerable<string> paths, string id) {
+        var left = 0;
+
+        foreach (var path in paths) {
+            try {
+                if (File.Exists(path)) {
+                    File.Delete(path);
+                }
+            } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+                Logger.Warning(ex, "Couldn't delete {Path} of the removed torrent {Id}", path, id);
+                left++;
+            }
+        }
+
+        return left;
     }
 
     public async Task ApplyOptionsAsync(EngineOptions options) {
@@ -646,15 +724,18 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
                 entry.Fold(now);
             }
 
+            // Whatever the stop throws, the session's totals are saved and the engine goes.
             try {
                 await _engine.StopAllAsync(StopTimeout).ConfigureAwait(false);
-            } catch (Exception ex) when (ex is TorrentException or OperationCanceledException or IOException
-                                         or ObjectDisposedException) {
+            } catch (Exception ex) when (ex is not OutOfMemoryException) {
                 Logger.Warning(ex, "The torrents didn't stop cleanly");
+            } finally {
+                try {
+                    SaveLocked();
+                } finally {
+                    _engine.Dispose();
+                }
             }
-
-            SaveLocked();
-            _engine.Dispose();
         } finally {
             _lock.Release();
         }
@@ -872,8 +953,15 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
     /// <summary>
     /// Adds one torrent of the last session to the engine, with its holds and totals, without starting it.
     /// </summary>
-    /// <returns>The torrent's entry, or null when it couldn't be restored or is already in the list.</returns>
+    /// <returns>
+    /// The torrent's entry, or null when it's already in the list, or couldn't be restored: then it's kept in
+    /// <see cref="_unrestored"/>, to be written back as it was.
+    /// </returns>
     private async Task<TorrentEntry?> RestoreLockedAsync(StoredTorrent stored) {
+        if (Restoring is { } restoring) {
+            await restoring(stored).ConfigureAwait(false);
+        }
+
         var source = stored.Source!;
         TorrentManager manager;
 
@@ -881,6 +969,7 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
             if (source.Kind == TorrentSourceKind.Magnet) {
                 if (!MagnetLink.TryParse(source.Value, out var link)) {
                     Logger.Warning("Skipped stored torrent {Id}: its magnet link isn't valid", stored.Id);
+                    _unrestored.Add(stored);
                     return null;
                 }
 
@@ -893,7 +982,9 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
                 var (torrent, _, reason) = await LoadTorrentAsync(_storage.PathOf(source)).ConfigureAwait(false);
 
                 if (torrent is null) {
+                    // Perhaps for a moment only, as a copy another program holds open: it's kept for the next start.
                     Logger.Warning("Skipped stored torrent {Id}: {Reason}", stored.Id, reason);
+                    _unrestored.Add(stored);
                     return null;
                 }
 
@@ -906,9 +997,27 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
         } catch (Exception ex) when (ex is TorrentException or IOException or UnauthorizedAccessException
                                          or ArgumentException) {
             Logger.Warning(ex, "Couldn't restore torrent {Id}", stored.Id);
+            _unrestored.Add(stored);
             return null;
         }
 
+        try {
+            return await RegisterRestoredLockedAsync(manager, stored).ConfigureAwait(false);
+        } catch (Exception ex) when (ex is not OutOfMemoryException) {
+            // Out of the engine again, its cache and files kept, so the next start can try it.
+            try {
+                await _engine.RemoveAsync(manager, RemoveMode.KeepAllData).ConfigureAwait(false);
+            } catch (Exception removal) when (removal is not OutOfMemoryException) {
+                Logger.Warning(removal, "Couldn't take torrent {Id} out of the engine again", stored.Id);
+            }
+
+            throw;
+        }
+    }
+
+    /// <summary>Gives a restored torrent its skipped files, holds and totals, and adds it to the list.</summary>
+    private async Task<TorrentEntry> RegisterRestoredLockedAsync(TorrentManager manager, StoredTorrent stored) {
+        var source = stored.Source!;
         var skipped = await SkipFilesAsync(manager, stored.SkippedFiles.ToHashSet()).ConfigureAwait(false);
         var totals = new TransferTotals(
             stored.UploadedBytes,
@@ -1001,7 +1110,9 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
         );
     }
 
-    /// <summary>Whether a torrent in <paramref name="state"/> runs, or is getting ready to: anything but stopped or failed.</summary>
+    /// <summary>
+    /// Whether a torrent in <paramref name="state"/> runs, or is getting ready to: anything but stopped or failed.
+    /// </summary>
     private static bool IsRunning(TorrentState state) =>
         state is not (TorrentState.Stopped or TorrentState.Stopping or TorrentState.Paused or TorrentState.Error);
 
@@ -1222,7 +1333,9 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
     /// <summary>Writes the list with every torrent's totals folded up to now. Called under the lock.</summary>
     private void SaveLocked() {
         var now = Now;
-        _storage.Save(Entries().Select(entry => entry.ToStored(now)));
+
+        // The torrents that couldn't be restored this session come after the others, as they were.
+        _storage.Save([.. Entries().Select(entry => entry.ToStored(now)), .. _unrestored]);
     }
 
     private TorrentEntry Register(
@@ -1234,6 +1347,9 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
     ) {
         var entry = new TorrentEntry(IdOf(manager.InfoHashes), manager, source, added, skippedFiles, totals);
         manager.TorrentStateChanged += OnTorrentStateChanged;
+
+        // Added again by hand, it's in the list; the copy that couldn't be restored goes.
+        _unrestored.RemoveAll(stored => String.Equals(stored.Id, entry.Id, StringComparison.OrdinalIgnoreCase));
 
         lock (_entriesLock) {
             _entries.Add(entry);

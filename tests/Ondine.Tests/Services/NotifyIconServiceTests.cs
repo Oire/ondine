@@ -103,11 +103,29 @@ public sealed class NotifyIconServiceTests {
     [Fact]
     public Task AHandlerThatThrows_DoesNotEscapeIntoWindows() => Gui.Run(() => {
         using var service = new NotifyIconService(new FakeTrayShell());
-        service.Selected += (_, _) => throw new InvalidOperationException("Broken");
+        var calls = 0;
+        service.Selected += (_, _) => {
+            calls++;
+            throw new InvalidOperationException("Broken");
+        };
 
+        // The process would end, rather than the test fail, if it escaped into Windows' call.
+        Notify(service, NotifyIconService.NinKeySelect);
         Notify(service, NotifyIconService.NinKeySelect);
 
+        calls.Should().Be(2, "the message reached the handler, and the icon goes on answering after it threw");
         Gui.TakeUnhandled().Should().BeEmpty();
+    });
+
+    [Fact]
+    public Task AShellThatRefusesVersion4_StillShowsTheIcon() => Gui.Run(() => {
+        var shell = new FakeTrayShell { AcceptsVersion = false };
+        using var service = new NotifyIconService(shell);
+
+        service.Show(Picture, "a").Should().BeTrue();
+
+        shell.Calls.Should().StartWith(["add a", "version 4"]);
+        service.IsShown.Should().BeTrue("it answers the mouse, if not the keyboard");
     });
 
     [Fact]

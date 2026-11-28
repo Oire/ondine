@@ -61,7 +61,8 @@ internal sealed class GeneralPage: Panel {
         folderForm.Add(HotkeyField, SizerFlags.Default.Expand().CenterVertical());
         PageLayout.Add(column, this, folderForm);
         PageLayout.Add(column, PageLayout.Note(this,
-            _("To change the key, press the new one in the field, with Ctrl or Alt. Backspace turns it off.")));
+            _("To change the key, press the new one in the field, with Ctrl or Alt. Backspace turns it off."),
+            HotkeyField));
 
         PageLayout.Finish(this, column);
     }

@@ -27,7 +27,7 @@ internal sealed class ColumnsDialog: Dialog {
             style: ListCtrlStyle.Report | ListCtrlStyle.SingleSel | ListCtrlStyle.NoHeader
         );
         // Screen readers don't take a list's name from the label before it.
-        ColumnList.SetAccessibleName(_("Columns"));
+        ColumnList.SetAccessibleName(_("Columns to show"));
         ColumnList.EnableCheckBoxes();
         ColumnList.AppendColumn(_("Column"), width: Columns.FitHeading);
         Fill();

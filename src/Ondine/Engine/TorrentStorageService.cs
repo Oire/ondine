@@ -1,6 +1,7 @@
 using System.Text.Json;
 using MonoTorrent;
 using MonoTorrent.Client;
+using Oire.Ondine.Utils;
 using Serilog;
 
 namespace Oire.Ondine.Engine;
@@ -103,12 +104,25 @@ internal sealed class TorrentStorageService {
             }
 
             try {
-                WriteThroughTemporaryFile(ListFile, JsonSerializer.SerializeToUtf8Bytes(list, TorrentStorageJsonContext.Default.StoredTorrentList));
+                AtomicFile.Write(
+                    ListFile,
+                    JsonSerializer.SerializeToUtf8Bytes(list, TorrentStorageJsonContext.Default.StoredTorrentList)
+                );
                 return true;
             } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
                 _logger.Error(ex, "Couldn't save the torrent list to {Path}", ListFile);
                 return false;
             }
+        }
+    }
+
+    /// <summary>
+    /// Leaves the list on disk alone for the rest of the session, as when it couldn't be read: a save would write over
+    /// torrents that weren't loaded.
+    /// </summary>
+    public void BlockSaves() {
+        lock (_lock) {
+            _savesBlocked = true;
         }
     }
 
@@ -120,7 +134,7 @@ internal sealed class TorrentStorageService {
         ArgumentException.ThrowIfNullOrEmpty(id);
         ArgumentNullException.ThrowIfNull(contents);
         var relative = Path.Combine(TorrentsFolderName, id + TorrentExtension);
-        WriteThroughTemporaryFile(Path.Combine(DataFolder, relative), contents);
+        AtomicFile.Write(Path.Combine(DataFolder, relative), contents);
         return TorrentSource.FromFile(relative);
     }
 
@@ -184,9 +198,12 @@ internal sealed class TorrentStorageService {
     private void ReplaceDamagedList() {
         try {
             File.Copy(ListFile, ListFile + BackupSuffix, overwrite: true);
-            WriteThroughTemporaryFile(
+            AtomicFile.Write(
                 ListFile,
-                JsonSerializer.SerializeToUtf8Bytes(new StoredTorrentList(), TorrentStorageJsonContext.Default.StoredTorrentList)
+                JsonSerializer.SerializeToUtf8Bytes(
+                    new StoredTorrentList(),
+                    TorrentStorageJsonContext.Default.StoredTorrentList
+                )
             );
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
             _logger.Error(ex, "Couldn't set the damaged torrent list {Path} aside; it won't be overwritten", ListFile);
@@ -208,36 +225,21 @@ internal sealed class TorrentStorageService {
             return "it has no save folder";
         }
 
-        if (source.Kind == TorrentSourceKind.File && !File.Exists(PathOf(source))) {
-            return $"its torrent file {PathOf(source)} is missing";
+        if (source.Kind == TorrentSourceKind.File) {
+            string path;
+
+            try {
+                path = PathOf(source);
+            } catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) {
+                return $"its torrent file's path {source.Value} isn't valid: {ex.Message}";
+            }
+
+            if (!File.Exists(path)) {
+                return $"its torrent file {path} is missing";
+            }
         }
 
         return null;
     }
 
-    /// <summary>
-    /// Writes <paramref name="contents"/> to a temporary file beside <paramref name="path"/>, then moves it over
-    /// <paramref name="path"/>, so a failure leaves the previous file whole and no temporary file behind.
-    /// </summary>
-    private static void WriteThroughTemporaryFile(string path, byte[] contents) {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
-
-        try {
-            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
-                stream.Write(contents);
-                stream.Flush(flushToDisk: true);
-            }
-
-            File.Move(temporary, path, overwrite: true);
-        } catch {
-            try {
-                File.Delete(temporary);
-            } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
-                // The temporary file stays; the original error is the one that matters.
-            }
-
-            throw;
-        }
-    }
 }

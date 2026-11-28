@@ -19,8 +19,8 @@ namespace Oire.Ondine.Services;
 /// <para>
 /// The window is a hidden top-level one, not message-only like <see cref="HotkeyService"/>'s: Windows broadcasts
 /// <c>TaskbarCreated</c> when Explorer restarts, and a message-only window gets no broadcasts; and a popup menu's owner
-/// has to come to the front, which a message-only window can't. It's made on the GUI thread, so wxWidgets' message
-/// loop hands it its messages.
+/// has to come to the front, which a message-only window can't. It's a <see cref="SubclassedWindow"/>, made on the GUI
+/// thread, so wxWidgets' message loop hands it its messages.
 /// </para>
 /// </remarks>
 internal sealed class NotifyIconService: IDisposable {
@@ -35,7 +35,6 @@ internal sealed class NotifyIconService: IDisposable {
     internal const uint WmContextMenu = 0x007B;
     internal const uint WmLButtonDblClk = 0x0203;
 
-    private const int GwlpWndProc = -4;
     private const uint WsPopup = 0x80000000;
     private const uint WsExToolWindow = 0x00000080;
 
@@ -47,9 +46,7 @@ internal sealed class NotifyIconService: IDisposable {
 
     private readonly ITrayShell _shell;
 
-    // Kept in a field, so the garbage collector leaves the delegate Windows calls alone.
-    private readonly WindowProcedure _procedure;
-    private readonly nint _previousProcedure;
+    private readonly SubclassedWindow _hidden;
     private readonly uint _taskbarCreated;
     private nint _window;
     private nint _icon;
@@ -63,18 +60,9 @@ internal sealed class NotifyIconService: IDisposable {
     /// <exception cref="Win32Exception">Windows couldn't make the window.</exception>
     public NotifyIconService(ITrayShell shell) {
         _shell = shell ?? throw new ArgumentNullException(nameof(shell));
-        if (!Application.IsGuiThread) {
-            throw new InvalidOperationException("The tray icon's window has to be made on the GUI thread.");
-        }
-
         _taskbarCreated = RegisterWindowMessage("TaskbarCreated");
-        _window = CreateWindowEx(WsExToolWindow, "Static", "Ondine tray", WsPopup, 0, 0, 0, 0, 0, 0, 0, 0);
-        if (_window == 0) {
-            throw new Win32Exception(Marshal.GetLastPInvokeError(), "The tray icon's window couldn't be made.");
-        }
-
-        _procedure = OnMessage;
-        _previousProcedure = SetWindowLongPtr(_window, GwlpWndProc, Marshal.GetFunctionPointerForDelegate(_procedure));
+        _hidden = new SubclassedWindow("Static", "Ondine tray", WsPopup, WsExToolWindow, 0, HandleMessage);
+        _window = _hidden.Handle;
     }
 
     /// <summary>Enter, Space, a click or a double-click on the icon. On the GUI thread.</summary>
@@ -166,8 +154,7 @@ internal sealed class NotifyIconService: IDisposable {
         }
 
         Remove();
-        _ = SetWindowLongPtr(_window, GwlpWndProc, _previousProcedure);
-        _ = DestroyWindow(_window);
+        _hidden.Dispose();
         _window = 0;
     }
 
@@ -233,39 +220,6 @@ internal sealed class NotifyIconService: IDisposable {
 
         return true;
     }
-
-    private nint OnMessage(nint window, uint message, nint wParam, nint lParam) {
-        // Nothing may escape into Windows' call.
-        try {
-            if (HandleMessage(message, wParam, lParam)) {
-                return 0;
-            }
-        } catch (Exception ex) {
-            Logger.Error(ex, "Tray: handling message {Message} failed", message);
-            return 0;
-        }
-
-        return CallWindowProc(_previousProcedure, window, message, wParam, lParam);
-    }
-
-    [DllImport("user32.dll", EntryPoint = "CreateWindowExW", CharSet = CharSet.Unicode, ExactSpelling = true,
-        SetLastError = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern nint CreateWindowEx(uint extendedStyle, string className, string windowName, uint style,
-        int x, int y, int width, int height, nint parent, nint menu, nint instance, nint parameter);
-
-    [DllImport("user32.dll", ExactSpelling = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool DestroyWindow(nint window);
-
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", ExactSpelling = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern nint SetWindowLongPtr(nint window, int index, nint value);
-
-    [DllImport("user32.dll", EntryPoint = "CallWindowProcW", ExactSpelling = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern nint CallWindowProc(nint procedure, nint window, uint message, nint wParam, nint lParam);
 
     [DllImport("user32.dll", EntryPoint = "RegisterWindowMessageW", CharSet = CharSet.Unicode, ExactSpelling = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

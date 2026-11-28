@@ -87,8 +87,8 @@ internal sealed class LocalAppcast: IDisposable {
     }
 
     /// <summary>A service reading this appcast as local files, verified with <paramref name="publicKey"/>.</summary>
-    public UpdateService CreateService(IUpdateReporter reporter, string? publicKey = null) =>
-        new(reporter, InstalledVersion, AppcastUrl, publicKey ?? PublicKey, DownloadFolder,
+    public UpdateService CreateService(string? publicKey = null) =>
+        new(InstalledVersion, AppcastUrl, publicKey ?? PublicKey, DownloadFolder,
             new LocalFileAppCastDownloader { UseLocalUriPath = true },
             new LocalFileDownloader(new SparkleLogWriter()) { UseLocalUriPath = true });
 

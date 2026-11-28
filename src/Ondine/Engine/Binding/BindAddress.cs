@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using static Oire.Ondine.Engine.EngineText;
 
 namespace Oire.Ondine.Engine.Binding;
 
@@ -30,24 +31,6 @@ internal sealed class BindAddress {
         get {
             lock (_lock) {
                 return _mode;
-            }
-        }
-    }
-
-    /// <summary>The bound IPv4 address, or null unless the mode is <see cref="BindMode.Bound"/>.</summary>
-    public IPAddress? IPv4 {
-        get {
-            lock (_lock) {
-                return _ipv4;
-            }
-        }
-    }
-
-    /// <summary>The bound IPv6 address, or null when there is none or the mode is not bound.</summary>
-    public IPAddress? IPv6 {
-        get {
-            lock (_lock) {
-                return _ipv6;
             }
         }
     }
@@ -83,7 +66,7 @@ internal sealed class BindAddress {
                 (BindMode.Any, AddressFamily.InterNetworkV6) => IPAddress.IPv6Any,
                 (BindMode.Bound, AddressFamily.InterNetwork) => _ipv4!,
                 (BindMode.Bound, AddressFamily.InterNetworkV6) => _ipv6
-                    ?? throw new BindingUnavailableException("The VPN adapter has no IPv6 address."),
+                    ?? throw new BindingUnavailableException(_("The VPN adapter has no IPv6 address.")),
                 _ => throw new ArgumentOutOfRangeException(nameof(family), family, "Only IPv4 and IPv6 can be bound."),
             };
         }
@@ -161,7 +144,7 @@ internal sealed class BindAddress {
 
     private void ThrowIfBlockedLocked() {
         if (_mode == BindMode.Blocked) {
-            throw new BindingUnavailableException("VPN protection is blocking every connection.");
+            throw new BindingUnavailableException(_("VPN protection is blocking every connection."));
         }
     }
 

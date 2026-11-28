@@ -9,23 +9,21 @@ namespace Oire.Ondine.Ui;
 /// sizes and speeds in 1024-based units written KB, MB, GB and KB/s, as Windows Explorer writes them.
 /// </summary>
 internal static class Formatting {
-    private const double Kilobyte = 1024;
-
     /// <summary>A size, such as "1.5 MB" or "512 bytes", with up to three significant digits.</summary>
     /// <remarks>The engine's own messages ("needs 18 GB") use the same words.</remarks>
     public static string Size(long bytes) => EngineText.Size(bytes);
 
     /// <summary>A transfer rate in bytes per second, from "0 KB/s" up, such as "1.5 MB/s".</summary>
     public static string Speed(long bytesPerSecond) {
-        var value = Math.Max(bytesPerSecond, 0) / Kilobyte;
+        var value = Math.Max(bytesPerSecond, 0) / (double)EngineText.Kilobyte;
         var unit = 1;
 
-        while (value >= Kilobyte && unit < 3) {
-            value /= Kilobyte;
+        while (value >= EngineText.Kilobyte && unit < 3) {
+            value /= EngineText.Kilobyte;
             unit++;
         }
 
-        var number = Number(value);
+        var number = EngineText.Number(value);
 
         return unit switch {
             1 => _("{0} KB/s", number),
@@ -142,11 +140,6 @@ internal static class Formatting {
 
     /// <summary>"Yes" or "No".</summary>
     public static string YesNo(bool value) => value ? _("Yes") : _("No");
-
-    private static string Number(double value) {
-        var format = value >= 100 ? "0" : value >= 10 ? "0.#" : "0.##";
-        return value.ToString(format, CultureInfo.CurrentCulture);
-    }
 
     private static string Join(string first, string? second) => second is null
         ? first

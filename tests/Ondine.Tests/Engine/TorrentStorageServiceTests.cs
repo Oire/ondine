@@ -524,6 +524,136 @@ public sealed class TorrentStorageServiceTests: IAsyncLifetime {
         storage.Load().Select(stored => stored.Id).Should().Equal(other.Id);
     }
 
+    [Fact]
+    public async Task TheService_RemovingWithFilesAnotherProgramHolds_RemovesTheTorrentAndDeletesTheRest() {
+        var storage = _host.CreateStorage();
+        var service = _host.CreateService(storage: storage);
+        var torrent = await TestTorrents.CreateAsync(
+            _host.Sources, "Watched", ("video.bin", 40_000), ("notes.bin", 8_000));
+        await service.AddTorrentFileAsync(torrent.TorrentPath, torrent.SeedFolder);
+        await EngineTestHost.WaitForAsync(service, torrent.Id, info => info.Status == TorrentStatus.Seeding);
+        await EngineTestHost.WaitForFastResumeWriteAsync(service, torrent.Id);
+        var video = Path.Combine(torrent.DataFolder, "video.bin");
+        var notes = Path.Combine(torrent.DataFolder, "notes.bin");
+        int left;
+
+        // A player has the video open, without letting it be deleted.
+        await using (await OpenWhenStoppedAsync(video)) {
+            left = await service.RemoveAsync(torrent.Id, deleteFiles: true);
+        }
+
+        left.Should().Be(1);
+        service.GetSnapshot().Should().BeEmpty("the torrent is gone, so there's nothing to retry in Ondine");
+        File.Exists(video).Should().BeTrue();
+        File.Exists(notes).Should().BeFalse("the files nobody holds are deleted all the same");
+        File.Exists(Path.Combine(storage.TorrentsFolder, torrent.Id + ".torrent")).Should().BeFalse();
+        storage.Load().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task TheService_ATorrentThatFailsToRestore_IsKept_AndTheOthersRestore() {
+        var storage = _host.CreateStorage();
+        var first = await TestTorrents.CreateAsync(_host.Sources, "First", ("f.bin", 20_000));
+        var broken = await TestTorrents.CreateAsync(_host.Sources, "Broken", ("b.bin", 20_000));
+        var last = await TestTorrents.CreateAsync(_host.Sources, "Last", ("l.bin", 20_000));
+        storage.Save([.. new[] { first, broken, last }.Select(torrent => new StoredTorrent {
+            Id = torrent.Id,
+            Source = storage.StoreTorrentFile(torrent.Id, torrent.Metadata),
+            SaveFolder = torrent.SeedFolder,
+            UploadedBytes = 1_234,
+        })]);
+        var service = _host.CreateService(storage: storage, start: false);
+
+        // Something no filter foresaw, as MonoTorrent's own InvalidOperationException for a torrent named "..".
+        service.Restoring = stored => stored.Id == broken.Id
+            ? Task.FromException(new InvalidOperationException("The containing directory must be a subdirectory."))
+            : Task.CompletedTask;
+        await service.RestoreAsync();
+        await service.StartAsync();
+
+        service.GetSnapshot().Select(info => info.Id).Should().Equal(first.Id, last.Id);
+        var saved = storage.Load();
+        saved.Select(stored => stored.Id).Should().Equal(first.Id, last.Id, broken.Id);
+        saved.Single(stored => stored.Id == broken.Id).UploadedBytes.Should().Be(1_234, "it's kept as it was");
+        await _host.ShutDownAsync(service);
+
+        var restarted = await _host.RestoreServiceAsync(storage);
+
+        restarted.GetSnapshot().Select(info => info.Id).Should().BeEquivalentTo([first.Id, last.Id, broken.Id]);
+    }
+
+    [Fact]
+    public async Task TheService_ATorrentCopyHeldOpenAtStartup_IsKeptForTheNextStart() {
+        var storage = _host.CreateStorage();
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Scanned", ("s.bin", 20_000));
+        var source = storage.StoreTorrentFile(torrent.Id, torrent.Metadata);
+        storage.Save([new StoredTorrent { Id = torrent.Id, Source = source, SaveFolder = torrent.SeedFolder }]);
+        var service = _host.CreateService(storage: storage, start: false);
+
+        // An antivirus scanner has the copy open for a moment.
+        await using (new FileStream(storage.PathOf(source), FileMode.Open, FileAccess.Read, FileShare.None)) {
+            await service.RestoreAsync();
+        }
+
+        await service.StartAsync();
+
+        service.GetSnapshot().Should().BeEmpty();
+        storage.Load().Select(stored => stored.Id).Should().Equal(torrent.Id);
+        await _host.ShutDownAsync(service);
+
+        var restarted = await _host.RestoreServiceAsync(storage);
+
+        restarted.GetSnapshot().Select(info => info.Id).Should().Equal(torrent.Id);
+    }
+
+    [Fact]
+    public async Task TheService_AddingATorrentThatCouldntBeRestored_ListsItOnce() {
+        var storage = _host.CreateStorage();
+        var torrent = await TestTorrents.CreateAsync(_host.Sources, "Again", ("a.bin", 20_000));
+        storage.Save([new StoredTorrent {
+            Id = torrent.Id,
+            Source = storage.StoreTorrentFile(torrent.Id, torrent.Metadata),
+            SaveFolder = torrent.SeedFolder,
+        }]);
+        var service = _host.CreateService(storage: storage, start: false);
+        service.Restoring = _ => Task.FromException(new InvalidOperationException("Not now."));
+        await service.RestoreAsync();
+        await service.StartAsync();
+
+        await service.AddTorrentFileAsync(torrent.TorrentPath, torrent.SeedFolder);
+
+        storage.Load().Select(stored => stored.Id).Should().Equal(torrent.Id);
+    }
+
+    [Fact]
+    public void Load_ATorrentCopyWhosePathIsntValid_IsSkippedInsteadOfFailingTheList() {
+        var storage = _host.CreateStorage();
+        storage.Save([
+            new StoredTorrent {
+                Id = "aa", Source = TorrentSource.FromFile("torrents\\a\0.torrent"), SaveFolder = @"C:\D",
+            },
+            new StoredTorrent { Id = "bb", Source = TorrentSource.FromMagnet(MagnetLink), SaveFolder = @"C:\D" },
+        ]);
+
+        storage.Load().Select(stored => stored.Id).Should().Equal("bb");
+    }
+
+    /// <summary>
+    /// Opens <paramref name="path"/> the way a player does, letting others read it but not delete it, once the
+    /// engine has let go of it.
+    /// </summary>
+    private static async Task<FileStream> OpenWhenStoppedAsync(string path) {
+        using var cancellation = new CancellationTokenSource(EngineTestHost.WaitTimeout);
+
+        while (true) {
+            try {
+                return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            } catch (IOException) {
+                await Task.Delay(10, cancellation.Token);
+            }
+        }
+    }
+
     /// <summary>The files MonoTorrent keeps in the cache for a torrent with these hashes.</summary>
     private static string[] CacheFilesOf(TorrentStorageService storage, InfoHashes hashes) {
         var hex = hashes.V1OrV2.ToHex();

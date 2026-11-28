@@ -1,9 +1,10 @@
 using AwesomeAssertions;
+using Oire.Ondine.Tests.Ui;
 using Oire.Ondine.Ui.SettingsPages;
 using Oire.Ondine.Utils;
 using WxKit;
 
-namespace Oire.Ondine.Tests.Ui;
+namespace Oire.Ondine.Tests.Ui.SettingsPages;
 
 /// <summary>
 /// <see cref="HotkeyField"/>: the keys pressed in it, as <see cref="HotkeyField.HandleKey"/> takes them; real typing

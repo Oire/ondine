@@ -7,6 +7,9 @@ internal sealed class RecordingMeteredControl: IMeteredControl {
     private readonly Lock _lock = new();
     private readonly List<string> _calls = [];
 
+    /// <summary>Thrown by every hold and release while set, after it's recorded.</summary>
+    public Exception? Failure { get; set; }
+
     /// <summary>What was asked, in order: "Hold" or "Release".</summary>
     public IReadOnlyList<string> Calls {
         get {
@@ -31,6 +34,6 @@ internal sealed class RecordingMeteredControl: IMeteredControl {
             _calls.Add(call);
         }
 
-        return Task.CompletedTask;
+        return Failure is { } failure ? Task.FromException(failure) : Task.CompletedTask;
     }
 }

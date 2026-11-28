@@ -40,7 +40,7 @@ internal sealed class VpnPage: Panel {
         PageLayout.Add(column, UseProtection);
         PageLayout.Add(column, PageLayout.Note(this, _(
             "With VPN protection on, torrents connect only through the adapter chosen here, and stop the moment its "
-            + "address goes or changes.")));
+            + "address goes or changes."), UseProtection));
 
         var form = PageLayout.Form(this);
         PageLayout.AddLabel(this, form, _("VPN &network adapter:"));
@@ -73,7 +73,7 @@ internal sealed class VpnPage: Panel {
 
         PageLayout.Add(column, PageLayout.Note(this, _(
             "Proxy-based tools, such as Xray, sing-box, v2rayN, Hiddify or Outline, appear here only in their TUN mode, "
-            + "which makes them a network adapter. Turn it on in the tool first.")));
+            + "which makes them a network adapter. Turn it on in the tool first."), Adapter));
 
         ShowAdapters(settings.AdapterName, settings.AdapterId);
         ShowState();

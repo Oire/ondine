@@ -49,7 +49,8 @@ VersionInfoVersion={#MyAppVersion}
 
 ; Installation directory
 DefaultDirName={autopf}\{#MyAppCompany}\{#MyAppName}
-; No program group: the one shortcut sits where App.ToastShortcutPath says (see [Icons]).
+; No program group page: Ondine's shortcut sits where App.ToastShortcutPath says, with the manual's
+; beside it in Oire\ (see [Icons]).
 DisableProgramGroupPage=yes
 
 ; Output configuration
@@ -83,7 +84,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 LicenseFile=..\LICENSE
 
 ; Privileges: Ondine installs for everyone, under Program Files, with its file associations in
-; HKLM and its shortcut in the all-users Start menu, the first place ToastShortcut.Resolve looks.
+; HKLM and its shortcuts in the all-users Start menu, the first place ToastShortcut.Resolve looks.
 ; The {auto...} constants and HKA keep every path right in a per-user install as well.
 PrivilegesRequired=admin
 ; The one per-user area is the Run value Ondine writes itself, which the uninstaller removes

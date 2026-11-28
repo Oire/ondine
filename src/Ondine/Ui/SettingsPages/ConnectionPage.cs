@@ -22,16 +22,16 @@ internal sealed class ConnectionPage: Panel {
     public const int MaximumActive = 1_000;
 
     /// <summary>The lowest and highest ratio a torrent can stop at.</summary>
-    public const double MinimumRatio = 0.1;
+    public const double MinimumRatio = SeedingGoalSettings.MinimumRatio;
 
     /// <inheritdoc cref="MinimumRatio"/>
-    public const double MaximumRatio = 100;
+    public const double MaximumRatio = SeedingGoalSettings.MaximumRatio;
 
     /// <summary>The fewest and most hours a torrent can seed for.</summary>
-    public const double MinimumHours = 1;
+    public const double MinimumHours = SeedingGoalSettings.MinimumHours;
 
     /// <inheritdoc cref="MinimumHours"/>
-    public const double MaximumHours = 10_000;
+    public const double MaximumHours = SeedingGoalSettings.MaximumHours;
 
     /// <summary>The seeding goals in the order the choice lists them.</summary>
     private static readonly SeedingGoalKind[] Goals = [
@@ -60,11 +60,13 @@ internal sealed class ConnectionPage: Panel {
         MaxActiveSeeds = PageLayout.AddTextField(this, form, _("Maximum active &seeds (0 for no limit):"),
             Whole(settings.MaxActiveSeeds), 6);
         PageLayout.Add(column, this, form);
-        PageLayout.Add(column, PageLayout.Note(this, _("Torrents over these limits wait as Queued.")));
+        PageLayout.Add(column, PageLayout.Note(this, _("Torrents over these limits wait as Queued."),
+            MaxActiveDownloads, MaxActiveSeeds));
 
         PauseOnMetered = PageLayout.CheckBox(this, _("Pause on &metered networks"), settings.PauseOnMetered);
         PageLayout.Add(column, PauseOnMetered);
-        PageLayout.Add(column, PageLayout.Note(this, _("You can still resume a paused torrent by hand.")));
+        PageLayout.Add(column, PageLayout.Note(this, _("You can still resume a paused torrent by hand."),
+            PauseOnMetered));
 
         var goal = settings.SeedingGoal ?? new SeedingGoalSettings();
         var goalForm = PageLayout.Form(this);
@@ -79,7 +81,7 @@ internal sealed class ConnectionPage: Panel {
         Hours = PageLayout.AddTextField(this, goalForm, _("Stop after this many &hours:"), Number(goal.Hours), 6);
         PageLayout.Add(column, this, goalForm);
         PageLayout.Add(column, PageLayout.Note(this,
-            _("When a torrent reaches its goal, it stops seeding and shows as Paused.")));
+            _("When a torrent reaches its goal, it stops seeding and shows as Paused."), SeedingGoal));
         EnableGoalFields();
 
         PageLayout.Finish(this, column);

@@ -9,11 +9,11 @@ namespace Oire.Ondine.Ui;
 /// itself, so the last few are kept, the older ones freed, and the rest freed with the sink; freeing a toast
 /// leaves it in the notification center.
 /// </summary>
-internal sealed class ToastSink: INotificationSink, IDisposable {
+internal sealed class ToastPresenter: INotificationSink, IDisposable {
     /// <summary>How many notifications are kept before the oldest is freed.</summary>
     private const int Kept = 10;
 
-    private static readonly ILogger Logger = Log.ForContext<ToastSink>();
+    private static readonly ILogger Logger = Log.ForContext<ToastPresenter>();
 
     private readonly Queue<NotificationMessage> _shown = new();
 

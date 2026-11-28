@@ -10,7 +10,7 @@ namespace Oire.Ondine.Services;
 /// </summary>
 internal static class SettingsMapper {
     /// <summary>Bytes in a KB, as the limits in Settings count them.</summary>
-    internal const int BytesPerKB = 1024;
+    internal const int BytesPerKB = (int)EngineText.Kilobyte;
 
     /// <summary>
     /// The engine options for <paramref name="settings"/>: the Connection page, and "Reserve disk space when

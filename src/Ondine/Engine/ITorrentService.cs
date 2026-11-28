@@ -63,8 +63,12 @@ internal interface ITorrentService {
     /// </summary>
     Task<ResumeResult> ResumeAsync(string id);
 
-    /// <summary>Removes a torrent, and with <paramref name="deleteFiles"/> its downloaded files too.</summary>
-    Task RemoveAsync(string id, bool deleteFiles);
+    /// <summary>
+    /// Removes a torrent, and with <paramref name="deleteFiles"/> its downloaded files too. Once it has stopped, it's
+    /// gone from the list even when some of its files can't be deleted.
+    /// </summary>
+    /// <returns>How many of its files are still there, because another program has them open; 0 normally.</returns>
+    Task<int> RemoveAsync(string id, bool deleteFiles);
 
     Task PauseAllAsync();
 

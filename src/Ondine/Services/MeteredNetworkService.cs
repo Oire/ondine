@@ -109,18 +109,26 @@ internal sealed class MeteredNetworkService: IMeteredState, IMeteredWatch, IAsyn
 
             var first = !_checked;
             changed = metered != _isMetered;
-            _isMetered = metered;
-            _checked = true;
 
             if (changed || first) {
                 Logger.Information("Metered connection: {Metered}", metered);
 
-                if (metered && _pauseOnMetered) {
-                    await _torrents.HoldForMeteredAsync().ConfigureAwait(false);
-                } else if (!metered || first) {
-                    await _torrents.ReleaseMeteredAsync().ConfigureAwait(false);
+                try {
+                    if (metered && _pauseOnMetered) {
+                        await _torrents.HoldForMeteredAsync().ConfigureAwait(false);
+                    } else if (!metered || first) {
+                        await _torrents.ReleaseMeteredAsync().ConfigureAwait(false);
+                    }
+                } catch (Exception ex) when (ex is not OutOfMemoryException) {
+                    // The change isn't recorded, so the next event or check tries again, and tells of it then.
+                    Logger.Error(ex, "The torrents couldn't be held or released for the metered connection");
+                    return;
                 }
             }
+
+            // Recorded once the torrents follow it.
+            _isMetered = metered;
+            _checked = true;
         } finally {
             _evaluating.Release();
         }

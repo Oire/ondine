@@ -75,7 +75,7 @@ public sealed class MainWindowShowBoxTests: IDisposable {
         var children = WindowTree.Visible(window).Where(static control => control is not StatusBar).ToList();
         var list = children.IndexOf(window.TorrentList);
 
-        children[list - 1].Should().BeOfType<StaticText>().Which.Label.Should().Be("Torrents");
+        children[list - 1].Should().BeOfType<StaticText>().Which.Label.Should().Be("T&orrents");
         AccessibilityInfo.Of(window.TorrentList).Name.Should().Be("Torrents");
     });
 
@@ -132,7 +132,7 @@ public sealed class MainWindowShowBoxTests: IDisposable {
             window.TorrentList.Model.Filter.Should().Be(ListFilter.Paused);
             window.TorrentList.ItemCount.Should().Be(1);
             window.MenuItemsOf("View, Show")[(int)ListFilter.Paused].Checked.Should().BeTrue();
-            window.ListLabel.Should().Be("Torrents: Paused");
+            window.ListLabel.Should().Be("T&orrents: Paused");
             AccessibilityInfo.Of(window.TorrentList).Name.Should().Be("Torrents: Paused");
             _fixture.Settings.ReadBack().View.Filter.Should().Be(ListFilter.Paused);
             window.Announcer.LastMessage.Should().Be("Showing Paused, 1 torrent");

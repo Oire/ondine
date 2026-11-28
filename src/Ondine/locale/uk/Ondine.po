@@ -13,32 +13,54 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
+#: Engine/Binding/BindAddress.cs:69
+msgid "The VPN adapter has no IPv6 address."
+msgstr "Адаптер VPN не має адреси IPv6."
+
+#: Engine/Binding/BindAddress.cs:147
+msgid "VPN protection is blocking every connection."
+msgstr "VPN-захист блокує всі підключення."
+
+#: Engine/Binding/BoundUdpTrackerConnection.cs:120
+#: Engine/Binding/BoundUdpTrackerConnection.cs:124
+msgid "The announce couldn't be completed"
+msgstr "Не вдалося надіслати анонс трекеру"
+
+#: Engine/Binding/BoundUdpTrackerConnection.cs:173
+#: Engine/Binding/BoundUdpTrackerConnection.cs:177
+msgid "The scrape couldn't be completed"
+msgstr "Не вдалося отримати відомості від трекера"
+
+#: Engine/Binding/BoundUdpTrackerConnection.cs:275
+msgid "The tracker returned an error"
+msgstr "Трекер повернув помилку"
+
 #: Engine/DiskSpaceShortage.cs:12
 #, csharp-format
 msgid "Not enough disk space: needs {0}, {1} free on {2}"
 msgstr "Недостатньо місця на диску: потрібно {0}, вільно {1} на {2}"
 
-#: Engine/EngineText.cs:44
+#: Engine/EngineText.cs:50
 #, csharp-format
 msgid "{0} bytes"
 msgstr "{0} байт"
 
-#: Engine/EngineText.cs:59
+#: Engine/EngineText.cs:64
 #, csharp-format
 msgid "{0} KB"
 msgstr "{0} КБ"
 
-#: Engine/EngineText.cs:60
+#: Engine/EngineText.cs:65
 #, csharp-format
 msgid "{0} MB"
 msgstr "{0} МБ"
 
-#: Engine/EngineText.cs:61
+#: Engine/EngineText.cs:66
 #, csharp-format
 msgid "{0} GB"
 msgstr "{0} ГБ"
 
-#: Engine/EngineText.cs:62
+#: Engine/EngineText.cs:67
 #, csharp-format
 msgid "{0} TB"
 msgstr "{0} ТБ"
@@ -65,58 +87,71 @@ msgstr "Не вдається прочитати файли: {0}"
 msgid "Can't write the files: {0}"
 msgstr "Не вдається записати файли: {0}"
 
-#: Engine/TorrentService.cs:217
+#: Engine/TorrentService.cs:253
 msgid "This isn't a valid magnet link."
 msgstr "Це недійсне магнет-посилання."
 
-#: Engine/TorrentService.cs:826 Engine/TorrentService.cs:845
+#: Engine/TorrentService.cs:907 Engine/TorrentService.cs:926
 #, csharp-format
 msgid "Can't add {0}: {1}"
 msgstr "Не вдається додати {0}: {1}"
 
-#: Engine/TorrentService.cs:1401
+#: Engine/TorrentService.cs:1517
 msgid "No download folder was given."
 msgstr "Не вказано папку для завантаження."
 
-#: Engine/TorrentService.cs:1410
+#: Engine/TorrentService.cs:1526
 #, csharp-format
 msgid "Can't use the folder {0}."
 msgstr "Не вдається використати папку {0}."
 
-#: Engine/TorrentService.cs:1417
+#: Engine/TorrentService.cs:1533
 msgid "No torrent file was given."
 msgstr "Не вказано торент-файл."
 
-#: Engine/TorrentService.cs:1426
+#: Engine/TorrentService.cs:1542
 #, csharp-format
 msgid "The file {0} wasn't found."
 msgstr "Файл {0} не знайдено."
 
-#: Engine/TorrentService.cs:1429
+#: Engine/TorrentService.cs:1545
 #, csharp-format
 msgid "Can't read the file {0}."
 msgstr "Не вдається прочитати файл {0}."
 
-#: Engine/TorrentService.cs:1432
+#: Engine/TorrentService.cs:1548
 #, csharp-format
 msgid "{0} isn't a valid torrent file."
 msgstr "{0} — недійсний торент-файл."
 
-#: KillSwitch/KillSwitchService.cs:208
-#, csharp-format
-msgid "Can't use {0}: {1}"
-msgstr "Не вдається використати {0}: {1}"
+#: KillSwitch/KillSwitchService.cs:143
+msgid "VPN protection couldn't check the adapter"
+msgstr "VPN-захисту не вдалося перевірити адаптер"
 
-#: KillSwitch/KillSwitchService.cs:294
+#: KillSwitch/KillSwitchService.cs:209
+#, csharp-format
+msgid "{0}'s address changed"
+msgstr "Адреса адаптера «{0}» змінилася"
+
+#: KillSwitch/KillSwitchService.cs:220
+#, csharp-format
+msgid "Can't use {0}"
+msgstr "Не вдається використати {0}"
+
+#: KillSwitch/KillSwitchService.cs:251
+msgid "VPN protection couldn't be turned off"
+msgstr "Не вдалося вимкнути VPN-захист"
+
+#: KillSwitch/KillSwitchService.cs:318
 msgid "No VPN adapter is chosen"
 msgstr "Адаптер VPN не вибрано"
 
-#: KillSwitch/KillSwitchService.cs:295
+#: KillSwitch/KillSwitchService.cs:319
 #, csharp-format
 msgid "{0} is not connected"
 msgstr "{0}: немає підключення"
 
-#: KillSwitch/KillSwitchService.cs:295
+#: KillSwitch/KillSwitchService.cs:319
 msgid "The VPN adapter"
 msgstr "Адаптер VPN"
 
@@ -127,19 +162,6 @@ msgstr "Доступний BitTorrent-клієнт з аварійним вим�
 #: Ui/AboutInfo.cs:38
 msgid "Licensed under the Apache License, Version 2.0."
 msgstr "Поширюється за ліцензією Apache License, версія 2.0."
-
-#: Ui/AddFlow.cs:117
-msgid "Magnet link"
-msgstr "Магнет-посилання"
-
-#: Ui/AddFlow.cs:135
-msgid "the magnet link"
-msgstr "магнет-посилання"
-
-#: Ui/AddFlow.cs:136
-#, csharp-format
-msgid "Can't add {0}."
-msgstr "Не вдається додати {0}."
 
 #: Ui/AddMessages.cs:20
 #, csharp-format
@@ -192,7 +214,7 @@ msgstr "{0} — недостатньо місця на диску: потріб�
 msgid "This torrent couldn't be added."
 msgstr "Не вдалося додати цей торент."
 
-#: Ui/AddMessages.cs:70 Ui/TorrentActions.cs:146
+#: Ui/AddMessages.cs:70 Ui/TorrentActions.cs:155
 msgid "a torrent"
 msgstr "торент без назви"
 
@@ -212,11 +234,11 @@ msgstr "&Файли для завантаження:"
 msgid "Files to download"
 msgstr "Файли для завантаження"
 
-#: Ui/AddTorrentDialog.cs:54 Ui/AddTorrentDialog.cs:190 Ui/DetailsDialog.cs:76
+#: Ui/AddTorrentDialog.cs:54 Ui/AddTorrentDialog.cs:194 Ui/DetailsDialog.cs:76
 msgid "File"
 msgstr "Файл"
 
-#: Ui/AddTorrentDialog.cs:55 Ui/AddTorrentDialog.cs:191 Ui/Columns.cs:32
+#: Ui/AddTorrentDialog.cs:55 Ui/AddTorrentDialog.cs:194 Ui/Columns.cs:32
 #: Ui/DetailsDialog.cs:76
 msgid "Size"
 msgstr "Розмір"
@@ -239,7 +261,7 @@ msgstr "Виберіть, куди зберегти торент"
 msgid "Choose a folder to save in."
 msgstr "Виберіть папку для збереження."
 
-#: Ui/AddTorrentDialog.cs:166
+#: Ui/AddTorrentDialog.cs:165
 msgid "Choose at least one file to download."
 msgstr "Виберіть хоча б один файл для завантаження."
 
@@ -324,7 +346,7 @@ msgid "Name not known yet"
 msgstr "Назва поки невідома"
 
 #: Ui/Columns.cs:68 Ui/Columns.cs:91 Ui/DetailsDialog.cs:59
-#: Ui/DetailsDialog.cs:237 Ui/Formatting.cs:50
+#: Ui/DetailsDialog.cs:237 Ui/Formatting.cs:48
 msgid "Unknown"
 msgstr "Невідомо"
 
@@ -334,13 +356,17 @@ msgstr "Невідомо"
 msgid "{0} of {1}"
 msgstr "{0} з {1}"
 
-#: Ui/ColumnsDialog.cs:18 Ui/ColumnsDialog.cs:30
+#: Ui/ColumnsDialog.cs:18
 msgid "Columns"
 msgstr "Стовпці"
 
 #: Ui/ColumnsDialog.cs:24
 msgid "&Columns to show:"
 msgstr "&Стовпці для показу:"
+
+#: Ui/ColumnsDialog.cs:30
+msgid "Columns to show"
+msgstr "Стовпці для показу"
 
 #: Ui/ColumnsDialog.cs:32
 msgid "Column"
@@ -463,138 +489,142 @@ msgstr "Пропущено"
 msgid "No trackers"
 msgstr "Немає трекерів"
 
-#: Ui/FirstRunPrompt.cs:14
+#: Ui/FirstRunPrompt.cs:15
 msgid "With VPN protection on, torrents connect only through your VPN, and stop the moment the VPN drops. Do you want to set it up now?"
 msgstr "З увімкненим VPN-захистом торенти підключаються лише через ваш VPN і зупиняються, щойно VPN відключається. Налаштувати його зараз?"
 
-#: Ui/FirstRunPrompt.cs:27
+#: Ui/FirstRunPrompt.cs:20
+msgid "Ondine couldn't read its settings, so VPN protection is on and torrents wait until you choose your VPN adapter. Do you want to choose it now?"
+msgstr "Ondine не вдалося прочитати свої налаштування, тому VPN-захист увімкнено і торенти чекають, доки ви не виберете адаптер VPN. Вибрати його зараз?"
+
+#: Ui/FirstRunPrompt.cs:36
 msgid "&Set up VPN protection"
 msgstr "&Налаштувати VPN-захист"
 
-#: Ui/FirstRunPrompt.cs:27
+#: Ui/FirstRunPrompt.cs:36
 msgid "&Not now"
 msgstr "Не &зараз"
 
-#: Ui/Formatting.cs:31
+#: Ui/Formatting.cs:29
 #, csharp-format
 msgid "{0} KB/s"
 msgstr "{0} КБ/с"
 
-#: Ui/Formatting.cs:32
+#: Ui/Formatting.cs:30
 #, csharp-format
 msgid "{0} MB/s"
 msgstr "{0} МБ/с"
 
-#: Ui/Formatting.cs:33
+#: Ui/Formatting.cs:31
 #, csharp-format
 msgid "{0} GB/s"
 msgstr "{0} ГБ/с"
 
-#: Ui/Formatting.cs:83
+#: Ui/Formatting.cs:81
 msgid "Fetching details"
 msgstr "Отримання відомостей"
 
-#: Ui/Formatting.cs:84
+#: Ui/Formatting.cs:82
 msgid "Checking"
 msgstr "Перевірка"
 
-#: Ui/Formatting.cs:85
+#: Ui/Formatting.cs:83
 msgid "Queued"
 msgstr "У черзі"
 
-#: Ui/Formatting.cs:86 Ui/Formatting.cs:106
+#: Ui/Formatting.cs:84 Ui/Formatting.cs:104
 msgid "Downloading"
 msgstr "Завантаження"
 
-#: Ui/Formatting.cs:87 Ui/Formatting.cs:107
+#: Ui/Formatting.cs:85 Ui/Formatting.cs:105
 msgid "Seeding"
 msgstr "Роздача"
 
-#: Ui/Formatting.cs:88 Ui/Formatting.cs:108
+#: Ui/Formatting.cs:86 Ui/Formatting.cs:106
 msgid "Paused"
 msgstr "Пауза"
 
-#: Ui/Formatting.cs:89
+#: Ui/Formatting.cs:87
 msgid "Paused (metered network)"
 msgstr "Пауза (лімітне підключення)"
 
-#: Ui/Formatting.cs:90
+#: Ui/Formatting.cs:88
 msgid "Blocked by VPN"
 msgstr "Блокування VPN"
 
-#: Ui/Formatting.cs:91
+#: Ui/Formatting.cs:89
 msgid "Error"
 msgstr "Помилка"
 
-#: Ui/Formatting.cs:98
+#: Ui/Formatting.cs:96
 #, csharp-format
 msgid "Error: {0}"
 msgstr "Помилка: {0}"
 
-#: Ui/Formatting.cs:109
+#: Ui/Formatting.cs:107
 msgid "With errors"
 msgstr "З помилками"
 
-#: Ui/Formatting.cs:110
+#: Ui/Formatting.cs:108
 msgid "All"
 msgstr "Усі"
 
-#: Ui/Formatting.cs:119
+#: Ui/Formatting.cs:117
 msgid "Connecting"
 msgstr "Підключення"
 
-#: Ui/Formatting.cs:120
+#: Ui/Formatting.cs:118
 msgid "Working"
 msgstr "Працює"
 
-#: Ui/Formatting.cs:121
+#: Ui/Formatting.cs:119
 msgid "Offline"
 msgstr "Недоступний"
 
-#: Ui/Formatting.cs:122
+#: Ui/Formatting.cs:120
 msgid "Invalid response"
 msgstr "Неправильна відповідь"
 
-#: Ui/Formatting.cs:123
+#: Ui/Formatting.cs:121
 msgid "Not contacted yet"
 msgstr "Ще не опитано"
 
 #. TRANSLATORS: A tracker's address, its status, then the message the tracker itself sent.
-#: Ui/Formatting.cs:134
+#: Ui/Formatting.cs:132
 #, csharp-format
 msgid "{0}: {1} ({2})"
 msgstr "{0}: {1} ({2})"
 
 #. TRANSLATORS: A tracker's address, then its status.
 #. TRANSLATORS: The tray icon's tooltip: the app's name, then what it's doing.
-#: Ui/Formatting.cs:136 Ui/TrayTooltip.cs:31
+#: Ui/Formatting.cs:134 Ui/TrayTooltip.cs:31
 #, csharp-format
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
 
-#: Ui/Formatting.cs:141
+#: Ui/Formatting.cs:139
 msgid "Incoming"
 msgstr "Вхідне"
 
-#: Ui/Formatting.cs:141
+#: Ui/Formatting.cs:139
 msgid "Outgoing"
 msgstr "Вихідне"
 
-#: Ui/Formatting.cs:144
+#: Ui/Formatting.cs:142
 msgid "Yes"
 msgstr "Так"
 
-#: Ui/Formatting.cs:144
+#: Ui/Formatting.cs:142
 msgid "No"
 msgstr "Ні"
 
 #. TRANSLATORS: Two parts of a time left, the larger first: "2 hours 5 minutes".
-#: Ui/Formatting.cs:154
+#: Ui/Formatting.cs:147
 #, csharp-format
 msgid "{0} {1}"
 msgstr "{0} {1}"
 
-#: Ui/Formatting.cs:156
+#: Ui/Formatting.cs:149
 #, csharp-format
 msgid "{0} day"
 msgid_plural "{0} days"
@@ -602,7 +632,7 @@ msgstr[0] "{0} день"
 msgstr[1] "{0} дні"
 msgstr[2] "{0} днів"
 
-#: Ui/Formatting.cs:158
+#: Ui/Formatting.cs:151
 #, csharp-format
 msgid "{0} hour"
 msgid_plural "{0} hours"
@@ -610,7 +640,7 @@ msgstr[0] "{0} година"
 msgstr[1] "{0} години"
 msgstr[2] "{0} годин"
 
-#: Ui/Formatting.cs:160
+#: Ui/Formatting.cs:153
 #, csharp-format
 msgid "{0} minute"
 msgid_plural "{0} minutes"
@@ -618,7 +648,7 @@ msgstr[0] "{0} хвилина"
 msgstr[1] "{0} хвилини"
 msgstr[2] "{0} хвилин"
 
-#: Ui/Formatting.cs:162
+#: Ui/Formatting.cs:155
 #, csharp-format
 msgid "{0} second"
 msgid_plural "{0} seconds"
@@ -639,19 +669,19 @@ msgstr "&Показати:"
 msgid "&Add torrent file..."
 msgstr "Д&одати торент-файл..."
 
-#: Ui/MainWindow.cs:550
+#: Ui/MainWindow.cs:564
 msgid "Torrent files"
 msgstr "Торент-файли"
 
-#: Ui/MainWindow.cs:578
+#: Ui/MainWindow.cs:592
 msgid "The clipboard has no magnet link or torrent file."
 msgstr "У буфері обміну немає магнет-посилання або торент-файлу."
 
-#: Ui/MainWindow.cs:590
+#: Ui/MainWindow.cs:604
 msgid "Open torrent files"
 msgstr "Відкрити торент-файли"
 
-#: Ui/MainWindow.cs:634
+#: Ui/MainWindow.cs:648
 #, csharp-format
 msgid "Showing {0}, {1} torrent"
 msgid_plural "Showing {0}, {1} torrents"
@@ -659,156 +689,167 @@ msgstr[0] "Фільтр «{0}»: {1} торент"
 msgstr[1] "Фільтр «{0}»: {1} торенти"
 msgstr[2] "Фільтр «{0}»: {1} торентів"
 
-#: Ui/MainWindow.cs:656
+#: Ui/MainWindow.cs:670
 msgid "Sorted in the order added"
 msgstr "Сортування в порядку додавання"
 
-#: Ui/MainWindow.cs:657
+#: Ui/MainWindow.cs:671
 msgid "Sorted in the order added, newest first"
 msgstr "Сортування в порядку додавання, спочатку нові"
 
-#: Ui/MainWindow.cs:658
+#: Ui/MainWindow.cs:672
 #, csharp-format
 msgid "Sorted by {0}, ascending"
 msgstr "Сортування за стовпцем «{0}», за зростанням"
 
-#: Ui/MainWindow.cs:659
+#: Ui/MainWindow.cs:673
 #, csharp-format
 msgid "Sorted by {0}, descending"
 msgstr "Сортування за стовпцем «{0}», за спаданням"
 
-#: Ui/MainWindow.cs:832
+#: Ui/MainWindow.cs:863
 msgid "Can't find the user manual. Reinstall Ondine to get it back."
 msgstr "Не вдається знайти посібник користувача. Перевстановіть Ondine, щоб його повернути."
 
-#: Ui/MainWindow.cs:835
+#: Ui/MainWindow.cs:866
 msgid "Can't open the user manual."
 msgstr "Не вдається відкрити посібник користувача."
 
-#: Ui/MainWindow.cs:845
+#: Ui/MainWindow.cs:876
 msgid "Ondine is up to date."
 msgstr "У вас остання версія Ondine."
 
-#: Ui/MainWindow.cs:857
+#: Ui/MainWindow.cs:892
+msgid "Ondine can't check for updates while VPN protection is blocking. Try again once the VPN is back."
+msgstr "Ondine не може перевірити оновлення, поки VPN-захист блокує підключення. Спробуйте знову, коли VPN відновиться."
+
+#: Ui/MainWindow.cs:893
 msgid "Ondine couldn't check for updates. Check your internet connection and try again later."
 msgstr "Ondine не вдалося перевірити оновлення. Перевірте підключення до інтернету та спробуйте пізніше."
 
-#: Ui/MainWindow.cs:1016
-msgid "Torrents"
-msgstr "Торенти"
-
-#: Ui/MainWindow.cs:1017
+#: Ui/MainWindow.cs:911
 #, csharp-format
-msgid "Torrents: {0}"
-msgstr "Торенти: {0}"
+msgid "Ondine {0} is available. To install it, choose Help, then Check for updates."
+msgstr "Доступна версія Ondine {0}. Щоб установити її, виберіть «Довідка», потім «Перевірити оновлення»."
+
+#. TRANSLATORS: The torrent list's label. Its mnemonic must differ from the menu bar's and the Show box's.
+#: Ui/MainWindow.cs:1060
+msgid "T&orrents"
+msgstr "То&ренти"
+
+#. TRANSLATORS: The torrent list's label with the Show filter; the same mnemonic as "T&orrents".
+#: Ui/MainWindow.cs:1062
+#, csharp-format
+msgid "T&orrents: {0}"
+msgstr "То&ренти: {0}"
 
 #. TRANSLATORS: In menus, keep the tab and the shortcut after it, which the menu shows and the keyboard
 #. uses. The mnemonics (the letters after &) on each menu must differ from each other.
-#: Ui/MainWindow.cs:1122
+#: Ui/MainWindow.cs:1158
 msgid "&Open torrent file...\tCtrl+O"
 msgstr "&Відкрити торент-файл...\tCtrl+O"
 
-#: Ui/MainWindow.cs:1124
+#: Ui/MainWindow.cs:1160
 msgid "&Settings...\tCtrl+,"
 msgstr "&Налаштування...\tCtrl+,"
 
-#: Ui/MainWindow.cs:1126
+#: Ui/MainWindow.cs:1162
 msgid "E&xit\tCtrl+Q"
 msgstr "В&ихід\tCtrl+Q"
 
-#: Ui/MainWindow.cs:1127
+#: Ui/MainWindow.cs:1163
 msgid "&File"
 msgstr "&Файл"
 
-#: Ui/MainWindow.cs:1131
+#: Ui/MainWindow.cs:1167
 msgid "&Torrent"
 msgstr "&Торент"
 
-#: Ui/MainWindow.cs:1133 Ui/MainWindow.cs:1201
+#: Ui/MainWindow.cs:1169 Ui/MainWindow.cs:1237
 msgid "&View"
 msgstr "&Вигляд"
 
-#: Ui/MainWindow.cs:1137
+#: Ui/MainWindow.cs:1173
 msgid "User &manual\tF1"
 msgstr "По&сібник користувача\tF1"
 
-#: Ui/MainWindow.cs:1138
+#: Ui/MainWindow.cs:1174
 msgid "Check for &updates..."
 msgstr "Перевірити &оновлення..."
 
-#: Ui/MainWindow.cs:1141
+#: Ui/MainWindow.cs:1177
 msgid "&About Ondine\tShift+F1"
 msgstr "&Про Ondine\tShift+F1"
 
-#: Ui/MainWindow.cs:1142
+#: Ui/MainWindow.cs:1178
 msgid "&Help"
 msgstr "&Довідка"
 
-#: Ui/MainWindow.cs:1156
+#: Ui/MainWindow.cs:1192
 msgid "&All"
 msgstr "&Усі"
 
-#: Ui/MainWindow.cs:1157
+#: Ui/MainWindow.cs:1193
 msgid "&Downloading"
 msgstr "&Завантаження"
 
-#: Ui/MainWindow.cs:1158
+#: Ui/MainWindow.cs:1194
 msgid "&Seeding"
 msgstr "&Роздача"
 
-#: Ui/MainWindow.cs:1159
+#: Ui/MainWindow.cs:1195
 msgid "&Paused"
 msgstr "&Пауза"
 
-#: Ui/MainWindow.cs:1160
+#: Ui/MainWindow.cs:1196
 msgid "With &errors"
 msgstr "З п&омилками"
 
-#: Ui/MainWindow.cs:1166
+#: Ui/MainWindow.cs:1202
 msgid "&Show"
 msgstr "&Показати"
 
-#: Ui/MainWindow.cs:1171
+#: Ui/MainWindow.cs:1207
 msgid "Added &order"
 msgstr "Порядок &додавання"
 
-#: Ui/MainWindow.cs:1179
+#: Ui/MainWindow.cs:1215
 msgid "&Ascending"
 msgstr "За зрос&танням"
 
-#: Ui/MainWindow.cs:1181
+#: Ui/MainWindow.cs:1217
 msgid "Des&cending"
 msgstr "За сп&аданням"
 
-#: Ui/MainWindow.cs:1183
+#: Ui/MainWindow.cs:1219
 msgid "Sort &by"
 msgstr "&Сортування"
 
-#: Ui/MainWindow.cs:1186
+#: Ui/MainWindow.cs:1222
 msgid "&Columns..."
 msgstr "С&товпці..."
 
-#: Ui/MainWindow.cs:1222
+#: Ui/MainWindow.cs:1258
 msgid "&Pause or resume\tCtrl+P"
 msgstr "&Призупинити або відновити\tCtrl+P"
 
-#: Ui/MainWindow.cs:1223
+#: Ui/MainWindow.cs:1259
 msgid "&Remove...\tDelete"
 msgstr "&Видалити...\tDelete"
 
-#: Ui/MainWindow.cs:1224
+#: Ui/MainWindow.cs:1260
 msgid "&Details..."
 msgstr "Від&омості..."
 
-#: Ui/MainWindow.cs:1225
+#: Ui/MainWindow.cs:1261
 msgid "Open download &folder\tCtrl+E"
 msgstr "Відкрити папку &завантаження\tCtrl+E"
 
-#: Ui/MainWindow.cs:1227
+#: Ui/MainWindow.cs:1263
 msgid "P&ause all"
 msgstr "Призупинити в&сі"
 
-#: Ui/MainWindow.cs:1228
+#: Ui/MainWindow.cs:1264
 msgid "Resu&me all"
 msgstr "Відновити вс&і"
 
@@ -875,7 +916,7 @@ msgstr "Підключення більше не лімітне, торенти 
 msgid "Resumed"
 msgstr "Відновлено"
 
-#: Ui/Notifier.cs:199
+#: Ui/Notifier.cs:190
 msgid "A torrent"
 msgstr "Торент без назви"
 
@@ -919,7 +960,7 @@ msgstr[0] "і ще {0}"
 msgstr[1] "і ще {0}"
 msgstr[2] "і ще {0}"
 
-#: Ui/SettingsDialog.cs:30 Ui/SettingsDialog.cs:187
+#: Ui/SettingsDialog.cs:30 Ui/SettingsDialog.cs:191
 msgid "Settings"
 msgstr "Налаштування"
 
@@ -934,6 +975,10 @@ msgstr "VPN-захист"
 #: Ui/SettingsDialog.cs:45
 msgid "Notifications"
 msgstr "Сповіщення"
+
+#: Ui/SettingsDialog.cs:152
+msgid "Settings applied"
+msgstr "Налаштування застосовано"
 
 #: Ui/SettingsPages/ConnectionPage.cs:50
 msgid "Incoming &port (0 picks one at random):"
@@ -963,78 +1008,78 @@ msgstr "Максимум активних &роздач (0 — без обмеж
 msgid "Torrents over these limits wait as Queued."
 msgstr "Торенти понад ці обмеження чекають у стані «У черзі»."
 
-#: Ui/SettingsPages/ConnectionPage.cs:65
+#: Ui/SettingsPages/ConnectionPage.cs:66
 msgid "Pause on &metered networks"
 msgstr "Призупиняти при &лімітному підключенні"
 
-#: Ui/SettingsPages/ConnectionPage.cs:67
+#: Ui/SettingsPages/ConnectionPage.cs:68
 msgid "You can still resume a paused torrent by hand."
 msgstr "Призупинений торент усе одно можна відновити вручну."
 
-#: Ui/SettingsPages/ConnectionPage.cs:71
+#: Ui/SettingsPages/ConnectionPage.cs:73
 msgid "Seeding &goal:"
 msgstr "&Ціль роздачі:"
 
-#: Ui/SettingsPages/ConnectionPage.cs:72
+#: Ui/SettingsPages/ConnectionPage.cs:74
 msgid "Keep seeding"
 msgstr "Роздавати без обмежень"
 
-#: Ui/SettingsPages/ConnectionPage.cs:73
+#: Ui/SettingsPages/ConnectionPage.cs:75
 msgid "Stop at a ratio"
 msgstr "Зупинити після досягнення рейтингу"
 
-#: Ui/SettingsPages/ConnectionPage.cs:74
+#: Ui/SettingsPages/ConnectionPage.cs:76
 msgid "Stop after seeding for a number of hours"
 msgstr "Зупинити після кількох годин роздачі"
 
-#: Ui/SettingsPages/ConnectionPage.cs:78
+#: Ui/SettingsPages/ConnectionPage.cs:80
 msgid "Stop at &ratio:"
 msgstr "Зупинити при р&ейтингу:"
 
-#: Ui/SettingsPages/ConnectionPage.cs:79
+#: Ui/SettingsPages/ConnectionPage.cs:81
 msgid "Stop after this many &hours:"
 msgstr "Зупинити через стільки &годин:"
 
-#: Ui/SettingsPages/ConnectionPage.cs:82
+#: Ui/SettingsPages/ConnectionPage.cs:84
 msgid "When a torrent reaches its goal, it stops seeding and shows as Paused."
 msgstr "Коли торент досягає цілі, роздача зупиняється, і торент отримує стан «Пауза»."
 
-#: Ui/SettingsPages/ConnectionPage.cs:114
+#: Ui/SettingsPages/ConnectionPage.cs:116
 #, csharp-format
 msgid "The port must be a whole number from {0} to {1}."
 msgstr "Порт має бути цілим числом від {0} до {1}."
 
-#: Ui/SettingsPages/ConnectionPage.cs:116
+#: Ui/SettingsPages/ConnectionPage.cs:118
 #, csharp-format
 msgid "Maximum connections must be a whole number from {0} to {1}."
 msgstr "Максимум з'єднань має бути цілим числом від {0} до {1}."
 
-#: Ui/SettingsPages/ConnectionPage.cs:118
+#: Ui/SettingsPages/ConnectionPage.cs:120
 #, csharp-format
 msgid "The download limit must be a whole number of KB/s from {0} to {1}."
 msgstr "Обмеження завантаження має бути цілим числом КБ/с від {0} до {1}."
 
-#: Ui/SettingsPages/ConnectionPage.cs:120
+#: Ui/SettingsPages/ConnectionPage.cs:122
 #, csharp-format
 msgid "The upload limit must be a whole number of KB/s from {0} to {1}."
 msgstr "Обмеження віддачі має бути цілим числом КБ/с від {0} до {1}."
 
-#: Ui/SettingsPages/ConnectionPage.cs:122
+#: Ui/SettingsPages/ConnectionPage.cs:124
 #, csharp-format
 msgid "Maximum active downloads must be a whole number from {0} to {1}."
 msgstr "Максимум активних завантажень має бути цілим числом від {0} до {1}."
 
-#: Ui/SettingsPages/ConnectionPage.cs:124
+#: Ui/SettingsPages/ConnectionPage.cs:126
 #, csharp-format
 msgid "Maximum active seeds must be a whole number from {0} to {1}."
 msgstr "Максимум активних роздач має бути цілим числом від {0} до {1}."
 
-#: Ui/SettingsPages/ConnectionPage.cs:127
+#: Ui/SettingsPages/ConnectionPage.cs:129
 #, csharp-format
 msgid "The ratio must be a number from {0} to {1}."
 msgstr "Рейтинг має бути числом від {0} до {1}."
 
-#: Ui/SettingsPages/ConnectionPage.cs:131
+#: Ui/SettingsPages/ConnectionPage.cs:133
 #, csharp-format
 msgid "The hours must be a number from {0} to {1}."
 msgstr "Кількість годин має бути від {0} до {1}."
@@ -1080,11 +1125,11 @@ msgstr "Показати або сховати Ondine з &будь-якої пр
 msgid "To change the key, press the new one in the field, with Ctrl or Alt. Backspace turns it off."
 msgstr "Щоб змінити сполучення клавіш, натисніть у цьому полі нове, з Ctrl або Alt. Backspace вимикає його."
 
-#: Ui/SettingsPages/GeneralPage.cs:95
+#: Ui/SettingsPages/GeneralPage.cs:96
 msgid "Choose the default download folder."
 msgstr "Виберіть типову папку для завантажень."
 
-#: Ui/SettingsPages/GeneralPage.cs:115
+#: Ui/SettingsPages/GeneralPage.cs:116
 msgid "Choose the default download folder"
 msgstr "Виберіть типову папку для завантажень"
 
@@ -1132,41 +1177,37 @@ msgstr "Відтворювати зву&ки Ondine"
 msgid "Windows also plays its own sound with each notification. To turn it off for Ondine, open Windows Settings, then System, then Notifications, then Ondine, and turn off \"Play a sound when a notification arrives\"."
 msgstr "Windows також відтворює власний звук із кожним сповіщенням. Щоб вимкнути його для Ondine, відкрийте Параметри Windows, потім «Система», потім «Сповіщення», потім Ondine і вимкніть «Відтворювати звук, коли надходить сповіщення»."
 
-#: Ui/SettingsPages/SettingsApplier.cs:91
+#: Ui/SettingsPages/SettingsApplier.cs:90
 msgid "The settings couldn't be saved, so they last only until Ondine closes."
 msgstr "Не вдалося зберегти налаштування, тому вони діятимуть лише до закриття Ondine."
 
-#: Ui/SettingsPages/SettingsApplier.cs:130
+#: Ui/SettingsPages/SettingsApplier.cs:129
 msgid "Language changed"
 msgstr "Мову змінено"
 
-#: Ui/SettingsPages/SettingsApplier.cs:137
+#: Ui/SettingsPages/SettingsApplier.cs:136
 msgid "Windows didn't let Ondine start when you sign in."
 msgstr "Windows не дозволила запускати Ondine під час входу в систему."
 
-#: Ui/SettingsPages/SettingsApplier.cs:138
+#: Ui/SettingsPages/SettingsApplier.cs:137
 msgid "Windows didn't let Ondine stop starting when you sign in."
 msgstr "Windows не дозволила вимкнути запуск Ondine під час входу в систему."
 
-#: Ui/SettingsPages/SettingsApplier.cs:161
-#, csharp-format
-msgid "The connection settings couldn't be applied: {0}"
-msgstr "Не вдалося застосувати налаштування підключення: {0}"
+#: Ui/SettingsPages/SettingsApplier.cs:156
+msgid "The connection settings couldn't be applied."
+msgstr "Не вдалося застосувати налаштування підключення."
 
-#: Ui/SettingsPages/SettingsApplier.cs:176
-#, csharp-format
-msgid "The limits on active torrents couldn't be applied: {0}"
-msgstr "Не вдалося застосувати обмеження активних торентів: {0}"
+#: Ui/SettingsPages/SettingsApplier.cs:171
+msgid "The limits on active torrents couldn't be applied."
+msgstr "Не вдалося застосувати обмеження активних торентів."
 
-#: Ui/SettingsPages/SettingsApplier.cs:186
-#, csharp-format
-msgid "Pausing on metered networks couldn't be changed: {0}"
-msgstr "Не вдалося змінити призупинення при лімітному підключенні: {0}"
+#: Ui/SettingsPages/SettingsApplier.cs:181
+msgid "Pausing on metered networks couldn't be changed."
+msgstr "Не вдалося змінити призупинення при лімітному підключенні."
 
-#: Ui/SettingsPages/SettingsApplier.cs:201
-#, csharp-format
-msgid "VPN protection couldn't be changed: {0}"
-msgstr "Не вдалося змінити VPN-захист: {0}"
+#: Ui/SettingsPages/SettingsApplier.cs:196
+msgid "VPN protection couldn't be changed."
+msgstr "Не вдалося змінити VPN-захист."
 
 #: Ui/SettingsPages/VpnPage.cs:39
 msgid "&Use VPN protection (the kill switch)"
@@ -1381,44 +1422,65 @@ msgstr[0] "Не вдалося видалити {0} торент:"
 msgstr[1] "Не вдалося видалити {0} торенти:"
 msgstr[2] "Не вдалося видалити {0} торентів:"
 
-#: Ui/TorrentActions.cs:127
+#: Ui/TorrentActions.cs:130
+#, csharp-format
+msgid "{0} file couldn't be deleted. Another program may be using it; close it, then delete the file yourself."
+msgid_plural "{0} files couldn't be deleted. Another program may be using them; close it, then delete the files yourself."
+msgstr[0] "{0} файл не вдалося видалити. Можливо, його використовує інша програма: закрийте її, а потім видаліть файл самостійно."
+msgstr[1] "{0} файли не вдалося видалити. Можливо, їх використовує інша програма: закрийте її, а потім видаліть файли самостійно."
+msgstr[2] "{0} файлів не вдалося видалити. Можливо, їх використовує інша програма: закрийте її, а потім видаліть файли самостійно."
+
+#: Ui/TorrentActions.cs:136
 #, csharp-format
 msgid "Can't show the details of {0}."
 msgstr "Не вдається показати відомості: {0}."
 
-#: Ui/TorrentActions.cs:133
+#: Ui/TorrentActions.cs:142
 msgid "That torrent is no longer in the list."
 msgstr "Цього торента більше немає у списку."
 
-#: Ui/TorrentActions.cs:134
+#: Ui/TorrentActions.cs:143
 #, csharp-format
 msgid "{0} is no longer in the list."
 msgstr "Торента «{0}» більше немає у списку."
 
-#: Ui/TorrentActions.cs:138
+#: Ui/TorrentActions.cs:147
 #, csharp-format
 msgid "The folder {0} doesn't exist."
 msgstr "Папки {0} не існує."
 
-#: Ui/TorrentActions.cs:141
+#: Ui/TorrentActions.cs:150
 #, csharp-format
 msgid "Can't open the folder {0}."
 msgstr "Не вдається відкрити папку {0}."
 
+#: Ui/TorrentAdder.cs:117
+msgid "Magnet link"
+msgstr "Магнет-посилання"
+
+#: Ui/TorrentAdder.cs:135
+msgid "the magnet link"
+msgstr "магнет-посилання"
+
+#: Ui/TorrentAdder.cs:136
+#, csharp-format
+msgid "Can't add {0}."
+msgstr "Не вдається додати {0}."
+
 #. TRANSLATORS: The tray icon's menu. Its mnemonics (the letters after &) must differ from each other.
-#: Ui/TrayIcon.cs:95
+#: Ui/TrayIcon.cs:104
 msgid "&Show Ondine"
 msgstr "&Показати Ondine"
 
-#: Ui/TrayIcon.cs:96
+#: Ui/TrayIcon.cs:105
 msgid "&Pause all"
 msgstr "Призупинити в&сі"
 
-#: Ui/TrayIcon.cs:97
+#: Ui/TrayIcon.cs:106
 msgid "&Resume all"
 msgstr "Відновити вс&і"
 
-#: Ui/TrayIcon.cs:99
+#: Ui/TrayIcon.cs:108
 msgid "E&xit"
 msgstr "В&ихід"
 
@@ -1437,49 +1499,50 @@ msgstr[2] "{0} завантажуються"
 msgid "{0}: {1}, {2}"
 msgstr "{0}: {1}, {2}"
 
-#: Ui/UpdateDialog.cs:32
-msgid "Update available"
-msgstr "Доступне оновлення"
+#: Ui/UpdateDialog.cs:33
+#, csharp-format
+msgid "Update available: Ondine {0}"
+msgstr "Доступне оновлення: Ondine {0}"
 
-#: Ui/UpdateDialog.cs:41
+#: Ui/UpdateDialog.cs:43
 #, csharp-format
 msgid "Ondine {0} is available. You have version {1}."
 msgstr "Доступна версія Ondine {0}. У вас встановлено версію {1}."
 
-#: Ui/UpdateDialog.cs:44
+#: Ui/UpdateDialog.cs:46
 #, csharp-format
 msgid "Download size: {0}"
 msgstr "Розмір завантаження: {0}"
 
-#: Ui/UpdateDialog.cs:47
+#: Ui/UpdateDialog.cs:49
 msgid "&Release notes:"
 msgstr "&Примітки до випуску:"
 
-#: Ui/UpdateDialog.cs:50
+#: Ui/UpdateDialog.cs:52
 msgid "There are no release notes for this version."
 msgstr "Для цієї версії немає приміток до випуску."
 
-#: Ui/UpdateDialog.cs:55
+#: Ui/UpdateDialog.cs:57
 msgid "Download progress:"
 msgstr "Хід завантаження:"
 
-#: Ui/UpdateDialog.cs:59
+#: Ui/UpdateDialog.cs:61
 msgid "&Install now"
 msgstr "&Встановити зараз"
 
-#: Ui/UpdateDialog.cs:60
+#: Ui/UpdateDialog.cs:62
 msgid "&Later"
 msgstr "П&ізніше"
 
-#: Ui/UpdateDialog.cs:148
+#: Ui/UpdateDialog.cs:150
 msgid "Downloading the update"
 msgstr "Завантаження оновлення"
 
-#: Ui/UpdateDialog.cs:176
+#: Ui/UpdateDialog.cs:178
 msgid "The update couldn't be downloaded or wasn't signed by Oire, so nothing was installed. Try again later."
 msgstr "Не вдалося завантажити оновлення, або його не підписано Oire, тому нічого не встановлено. Спробуйте пізніше."
 
-#: Ui/UpdateDialog.cs:195
+#: Ui/UpdateDialog.cs:197
 #, csharp-format
 msgid "{0} downloaded"
 msgstr "Завантажено {0}"

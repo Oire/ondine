@@ -140,12 +140,16 @@ internal sealed class SettingsDialog: Dialog {
     }
 
     /// <summary>
-    /// Apply: puts the settings in force and stays open, unless the language changed, which closes it so the main
-    /// window can be rebuilt in the new one.
+    /// Apply: puts the settings in force and stays open, saying so, unless the language changed, which closes it so
+    /// the main window can be rebuilt in the new one.
     /// </summary>
     internal async Task ApplyAsync() {
-        if (await PutInForceAsync().ConfigureAwait(true) is { LanguageChanged: true } && !IsBeingDeleted && IsModal) {
+        var result = await PutInForceAsync().ConfigureAwait(true);
+        if (result is { LanguageChanged: true } && !IsBeingDeleted && IsModal) {
             EndModal(StandardId.Ok);
+        } else if (result is { LanguageChanged: false, Problems.Count: 0 } && !IsDestroyed) {
+            // Nothing on the screen changes, so without this a screen reader user can't tell Apply did anything.
+            Announcer.Announce(_("Settings applied"), AnnouncementPriority.Medium);
         }
     }
 

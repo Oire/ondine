@@ -4,7 +4,9 @@ namespace Oire.Ondine.Engine;
 /// Where a stored torrent comes from: a magnet link, or the copy of its <c>.torrent</c> file in the data folder
 /// (<c>torrents\&lt;id&gt;.torrent</c>, relative to the data folder).
 /// </summary>
-/// <remarks>Setters rather than <c>init</c>, so missing properties keep their defaults; see <see cref="StoredTorrent"/>.</remarks>
+/// <remarks>
+/// Setters rather than <c>init</c>, so missing properties keep their defaults; see <see cref="StoredTorrent"/>.
+/// </remarks>
 internal sealed record TorrentSource {
     public TorrentSourceKind Kind { get; set; }
 

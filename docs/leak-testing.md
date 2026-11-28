@@ -24,6 +24,11 @@ failure of this test, but write it down, with the VPN's name: the README and the
 users to use a VPN that sets its own DNS. The engine is stopped while the VPN is down, so this
 matters only while protected.
 
+The update check is Ondine's own HTTPS connection to ondine.oire.dev, port 443, a few seconds
+after it starts and from Help, then Check for updates. It's bound like the torrents' connections:
+to the VPN adapter's address while protected, and not opened at all while blocked. So it passes the
+socket checks below like any other; you'll see it in a capture, and that's expected.
+
 ## What you need
 
 - A Windows 10 (2004 or later) or Windows 11 machine with a physical network adapter, and a

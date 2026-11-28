@@ -46,6 +46,11 @@ internal sealed class KillSwitchService: IKillSwitchState, IKillSwitchControl, I
     private (IPAddress IPv4, IPAddress? IPv6)? _bound;
     private bool _userAskedForBlock;
 
+    // Whether the engine is stopped for a block, with nothing running and nothing bound: true from a stop for a
+    // block until a rebind succeeds. A block stops the engine unless this says it's stopped already, whatever the
+    // state says: a start that failed after a rebind leaves the state Blocked with the engine bound.
+    private bool _stoppedForBlock;
+
     /// <param name="network">Where the adapters are read from.</param>
     /// <param name="engine">The engine to start, stop, rebind and resume.</param>
     /// <param name="options">The kill switch settings at startup.</param>
@@ -70,6 +75,7 @@ internal sealed class KillSwitchService: IKillSwitchState, IKillSwitchControl, I
         // With the switch on, it starts blocked, as the engine's bind address does, until a check finds the adapter.
         _enabledBefore = options.Enabled;
         _adapterBefore = (options.AdapterName, options.AdapterId);
+        _stoppedForBlock = options.Enabled;
         _state = options.Enabled ? KillSwitchState.Blocked : KillSwitchState.Off;
         _reason = options.Enabled ? NotConnected(options, null) : null;
     }
@@ -132,8 +138,9 @@ internal sealed class KillSwitchService: IKillSwitchState, IKillSwitchControl, I
             } catch (Exception ex) when (ex is not OutOfMemoryException) {
                 Logger.Error(ex, "The kill switch check failed");
 
+                // The details are in the log; the user gets a plain sentence.
                 if (options.Enabled) {
-                    await BlockLockedAsync(ex.Message).ConfigureAwait(false);
+                    await BlockLockedAsync(_("VPN protection couldn't check the adapter")).ConfigureAwait(false);
                 }
             }
         } finally {
@@ -194,8 +201,12 @@ internal sealed class KillSwitchService: IKillSwitchState, IKillSwitchControl, I
         }
 
         // 1. Stop first, unless nothing runs or is bound.
-        if (State != KillSwitchState.Blocked) {
-            await _engine.StopForBlockAsync().ConfigureAwait(false);
+        await StopForBlockLockedAsync().ConfigureAwait(false);
+
+        // A changed address while protected is a block like any other, and the user hears of it: VPN lost now,
+        // VPN back once the new address is bound.
+        if (State == KillSwitchState.Protected) {
+            SetState(KillSwitchState.Blocked, _("{0}'s address changed", adapter.Name));
         }
 
         _bound = null;
@@ -204,12 +215,14 @@ internal sealed class KillSwitchService: IKillSwitchState, IKillSwitchControl, I
         try {
             await _engine.RebindAsync(ipv4, ipv6).ConfigureAwait(false);
         } catch (Exception ex) when (ex is not OutOfMemoryException) {
+            // The details are in the log; the user gets a plain sentence.
             Logger.Warning(ex, "Binding to {Adapter} failed", adapter.Name);
-            SetState(KillSwitchState.Blocked, _("Can't use {0}: {1}", adapter.Name, ex.Message));
+            SetState(KillSwitchState.Blocked, _("Can't use {0}", adapter.Name));
             return;
         }
 
         _bound = (ipv4, ipv6);
+        _stoppedForBlock = false;
 
         // 3. and 4. Start, or resume what a block stopped.
         if (!_engineStarted) {
@@ -233,11 +246,13 @@ internal sealed class KillSwitchService: IKillSwitchState, IKillSwitchControl, I
                 await _engine.RebindAsync(null, null).ConfigureAwait(false);
             } catch (Exception ex) when (ex is not OutOfMemoryException) {
                 // It stays blocked and the next check tries again.
+                // The details are in the log; the user gets a plain sentence.
                 Logger.Warning(ex, "Unbinding the engine failed");
-                SetState(KillSwitchState.Blocked, ex.Message);
+                SetState(KillSwitchState.Blocked, _("VPN protection couldn't be turned off"));
                 return;
             }
 
+            _stoppedForBlock = false;
             _enabledBefore = false;
             _userAskedForBlock = false;
             _bound = null;
@@ -256,20 +271,29 @@ internal sealed class KillSwitchService: IKillSwitchState, IKillSwitchControl, I
     }
 
     /// <summary>
-    /// Blocks: stops the engine unless it's blocked already (nothing runs or is bound then), and records why.
+    /// Blocks: stops the engine unless it's stopped for a block already (nothing runs or is bound then), and
+    /// records why.
     /// </summary>
     private async Task BlockLockedAsync(string reason) {
-        if (State != KillSwitchState.Blocked) {
-            try {
-                await _engine.StopForBlockAsync().ConfigureAwait(false);
-            } catch (Exception ex) when (ex is not OutOfMemoryException) {
-                // StopForBlockAsync blocks every socket before anything that can fail.
-                Logger.Error(ex, "Stopping the engine for a block failed");
-            }
+        try {
+            await StopForBlockLockedAsync().ConfigureAwait(false);
+        } catch (Exception ex) when (ex is not OutOfMemoryException) {
+            // StopForBlockAsync blocks every socket before anything that can fail; the next check stops again.
+            Logger.Error(ex, "Stopping the engine for a block failed");
         }
 
         _bound = null;
         SetState(KillSwitchState.Blocked, reason);
+    }
+
+    /// <summary>Stops the engine for a block, unless it's stopped for one already.</summary>
+    private async Task StopForBlockLockedAsync() {
+        if (_stoppedForBlock) {
+            return;
+        }
+
+        await _engine.StopForBlockAsync().ConfigureAwait(false);
+        _stoppedForBlock = true;
     }
 
     private void SetState(KillSwitchState state, string? reason) {

@@ -98,6 +98,39 @@ public sealed class FirstRunPromptTests: IDisposable {
     });
 
     [Fact]
+    public Task SettingsThatCouldntBeRead_AreToldOf_AndSetUpOpensTheVpnPage() {
+        File.WriteAllText(_fixture.Settings.Service.FilePath, "{ \"vpn\": tr");
+        _fixture.Settings.Service.Load();
+
+        return Gui.Run(async () => {
+            var window = _fixture.Create();
+            List<string> shown = [];
+            window.ShowModalDialog = dialog => {
+                if (dialog is MessageDialog box) {
+                    shown.Add(box.Message);
+                    box.MessageDialogStyle.Should().HaveFlag(MessageDialogStyle.IconWarning);
+                    return StandardId.Ok;
+                }
+
+                var settings = dialog.Should().BeOfType<SettingsDialog>().Subject;
+                shown.Add(((SettingsPage)settings.Pages.Selection).ToString());
+                return StandardId.Cancel;
+            };
+
+            try {
+                window.OfferVpnProtection();
+
+                shown.Should().Equal(FirstRunPrompt.UnreadableMessage, nameof(SettingsPage.Vpn));
+                _fixture.Settings.Service.Current.Vpn.Enabled.Should().BeTrue("it stays on until the user chooses");
+            } finally {
+                window.Dispose();
+            }
+
+            await Gui.WaitUntil(() => window.IsDestroyed);
+        });
+    }
+
+    [Fact]
     public Task OnceAnswered_ItIsNotAsked() {
         _fixture.Settings.Service.Update(new AppSettings { Vpn = new VpnSettings { FirstRunPromptShown = true } });
 

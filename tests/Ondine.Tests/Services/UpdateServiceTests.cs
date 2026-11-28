@@ -1,6 +1,9 @@
 using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
 using AwesomeAssertions;
 using NetSparkleUpdater;
+using Oire.Ondine.Engine.Binding;
 using Oire.Ondine.Services;
 using App = Oire.Ondine.Utils.Constants.App;
 using UpdateInfo = Oire.Ondine.Services.UpdateInfo;
@@ -17,7 +20,6 @@ public sealed class UpdateServiceTests: IDisposable {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     private readonly LocalAppcast _appcast = new();
-    private readonly FakeUpdateReporter _reporter = new();
     private readonly List<string> _scripts = [];
 
     public void Dispose() {
@@ -40,106 +42,83 @@ public sealed class UpdateServiceTests: IDisposable {
         return true;
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Check_WithANewerVersion_ReturnsIt_AndReportsNothing(bool userAsked) {
+    [Fact]
+    public async Task Check_WithANewerVersion_FindsIt() {
         _appcast.Publish("1.1.0.4", "## What's new\n\n- **Faster** starts\n- See [the site](https://ondine.oire.dev)");
-        using var service = _appcast.CreateService(_reporter);
+        using var service = _appcast.CreateService();
 
-        var update = await service.CheckAsync(userAsked).WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        var result = await service.CheckAsync().WaitAsync(Timeout, TestContext.Current.CancellationToken);
 
-        update.Should().NotBeNull();
-        update!.Version.Should().Be("1.1.0.4");
+        result.Outcome.Should().Be(UpdateCheckOutcome.Available);
+        var update = result.Update!;
+        update.Version.Should().Be("1.1.0.4");
         update.Size.Should().Be(_appcast.Installer.Length);
         update.ReleaseNotes.Should().Be("What's new\n\n- Faster starts\n- See the site");
-        _reporter.UpToDate.Should().Be(0);
-        _reporter.Failed.Should().Be(0);
     }
 
     [Theory]
-    [InlineData(LocalAppcast.InstalledVersion, true)]
-    [InlineData(LocalAppcast.InstalledVersion, false)]
-    [InlineData("1.0.0.12", true)]
-    [InlineData("1.0.0.12", false)]
-    public async Task Check_WithNothingNewer_ReturnsNone_AndSaysUpToDateOnlyWhenTheUserAsked(string offered,
-        bool userAsked) {
+    [InlineData(LocalAppcast.InstalledVersion)]
+    [InlineData("1.0.0.12")]
+    public async Task Check_WithNothingNewer_IsUpToDate(string offered) {
         _appcast.Publish(offered);
-        using var service = _appcast.CreateService(_reporter);
+        using var service = _appcast.CreateService();
 
-        var update = await service.CheckAsync(userAsked).WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        var result = await service.CheckAsync().WaitAsync(Timeout, TestContext.Current.CancellationToken);
 
-        update.Should().BeNull();
-        _reporter.UpToDate.Should().Be(userAsked ? 1 : 0, "\"Ondine is up to date\" is shown only when asked");
-        _reporter.Failed.Should().Be(0);
+        result.Should().Be(UpdateCheckResult.UpToDate);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Check_WithABadAppcastSignature_RefusesTheAppcast_AndReportsItOnlyWhenTheUserAsked(
-        bool userAsked) {
+    [Fact]
+    public async Task Check_WithABadAppcastSignature_RefusesTheAppcast() {
         _appcast.Publish("1.1.0.4", badAppcastSignature: true);
-        using var service = _appcast.CreateService(_reporter);
+        using var service = _appcast.CreateService();
 
-        var update = await service.CheckAsync(userAsked).WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        var result = await service.CheckAsync().WaitAsync(Timeout, TestContext.Current.CancellationToken);
 
-        update.Should().BeNull("an appcast not signed with Ondine's key is never believed");
-        _reporter.Failed.Should().Be(userAsked ? 1 : 0);
-        _reporter.UpToDate.Should().Be(0);
+        result.Should().Be(UpdateCheckResult.Failed, "an appcast not signed with Ondine's key is never believed");
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Check_SignedWithAnotherKey_RefusesTheAppcast(bool userAsked) {
+    [Fact]
+    public async Task Check_SignedWithAnotherKey_RefusesTheAppcast() {
         _appcast.Publish("1.1.0.4");
         using var other = new LocalAppcast();
-        using var service = _appcast.CreateService(_reporter, other.PublicKey);
+        using var service = _appcast.CreateService(other.PublicKey);
 
-        var update = await service.CheckAsync(userAsked).WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        var result = await service.CheckAsync().WaitAsync(Timeout, TestContext.Current.CancellationToken);
 
-        update.Should().BeNull();
-        _reporter.Failed.Should().Be(userAsked ? 1 : 0);
+        result.Should().Be(UpdateCheckResult.Failed);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Check_WhenTheAppcastCantBeRead_FailsQuietly_UnlessTheUserAsked(bool userAsked) {
+    [Fact]
+    public async Task Check_WhenTheAppcastCantBeRead_Fails() {
         // Nothing published: as when the server can't be reached.
-        using var service = _appcast.CreateService(_reporter);
+        using var service = _appcast.CreateService();
 
-        var update = await service.CheckAsync(userAsked).WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        var result = await service.CheckAsync().WaitAsync(Timeout, TestContext.Current.CancellationToken);
 
-        update.Should().BeNull();
-        _reporter.Failed.Should().Be(userAsked ? 1 : 0, "a failed check is shown only when the user asked");
-        _reporter.UpToDate.Should().Be(0);
+        result.Should().Be(UpdateCheckResult.Failed);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Check_WithAPublicKeyThatIsntOne_ChecksNothing(bool userAsked) {
+    [Fact]
+    public async Task Check_WithAPublicKeyThatIsntOne_ChecksNothing() {
         _appcast.Publish("1.1.0.4");
-        using var service = _appcast.CreateService(_reporter, "not a key");
+        using var service = _appcast.CreateService("not a key");
 
-        var update = await service.CheckAsync(userAsked).WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        var result = await service.CheckAsync().WaitAsync(Timeout, TestContext.Current.CancellationToken);
 
-        update.Should().BeNull();
-        _reporter.Failed.Should().Be(userAsked ? 1 : 0);
+        result.Should().Be(UpdateCheckResult.Failed);
     }
 
     [Fact]
     public async Task DownloadAndInstall_WithAGoodSignature_DownloadsTheInstaller_AndStartsItsScript() {
         _appcast.Publish("1.1.0.4");
-        using var service = _appcast.CreateService(_reporter);
+        using var service = _appcast.CreateService();
         string? downloaded = null;
         service.InstallerStarting = (process, path) => {
             downloaded = path;
             return StartNothing(process, path);
         };
-        var update = await service.CheckAsync(userAsked: true).WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        var update = (await service.CheckAsync().WaitAsync(Timeout, TestContext.Current.CancellationToken)).Update;
         List<double> progress = [];
 
         var started = await service.DownloadAndInstallAsync(update!, new SynchronousProgress(progress.Add),
@@ -162,10 +141,10 @@ public sealed class UpdateServiceTests: IDisposable {
     [Fact]
     public async Task DownloadAndInstall_WithABadInstallerSignature_StartsNothing_AndDeletesTheDownload() {
         _appcast.Publish("1.1.0.4", badInstallerSignature: true);
-        using var service = _appcast.CreateService(_reporter);
+        using var service = _appcast.CreateService();
         var asked = false;
         service.InstallerStarting = (process, path) => asked = true;
-        var update = await service.CheckAsync(userAsked: true).WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        var update = (await service.CheckAsync().WaitAsync(Timeout, TestContext.Current.CancellationToken)).Update;
 
         var started = await service.DownloadAndInstallAsync(update!, new SynchronousProgress(_ => { }),
             TestContext.Current.CancellationToken).WaitAsync(Timeout, TestContext.Current.CancellationToken);
@@ -178,10 +157,10 @@ public sealed class UpdateServiceTests: IDisposable {
     [Fact]
     public async Task DownloadAndInstall_WhenCanceled_Throws_AndStartsNothing() {
         _appcast.Publish("1.1.0.4");
-        using var service = _appcast.CreateService(_reporter);
+        using var service = _appcast.CreateService();
         var asked = false;
         service.InstallerStarting = (process, path) => asked = true;
-        var update = await service.CheckAsync(userAsked: true).WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        var update = (await service.CheckAsync().WaitAsync(Timeout, TestContext.Current.CancellationToken)).Update;
         using var canceled = new CancellationTokenSource();
         await canceled.CancelAsync();
 
@@ -195,14 +174,14 @@ public sealed class UpdateServiceTests: IDisposable {
     [Fact]
     public async Task DownloadAndInstall_WhenTheScriptIsntStarted_ReportsFailure_AndLeavesNothingBehind() {
         _appcast.Publish("1.1.0.4");
-        using var service = _appcast.CreateService(_reporter);
+        using var service = _appcast.CreateService();
         string? script = null;
         service.InstallerStarting = (process, path) => {
             script = process.StartInfo.FileName;
             _scripts.Add(script);
             return false;
         };
-        var update = await service.CheckAsync(userAsked: true).WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        var update = (await service.CheckAsync().WaitAsync(Timeout, TestContext.Current.CancellationToken)).Update;
 
         var started = await service.DownloadAndInstallAsync(update!, new SynchronousProgress(_ => { }),
             TestContext.Current.CancellationToken).WaitAsync(Timeout, TestContext.Current.CancellationToken);
@@ -221,9 +200,9 @@ public sealed class UpdateServiceTests: IDisposable {
         var unrelated = Path.Combine(_appcast.DownloadFolder, "keep.txt");
         File.WriteAllText(old, "old");
         File.WriteAllText(unrelated, "keep");
-        using var service = _appcast.CreateService(_reporter);
+        using var service = _appcast.CreateService();
         service.InstallerStarting = StartNothing;
-        var update = await service.CheckAsync(userAsked: true).WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        var update = (await service.CheckAsync().WaitAsync(Timeout, TestContext.Current.CancellationToken)).Update;
 
         await service.DownloadAndInstallAsync(update!, new SynchronousProgress(_ => { }), TestContext.Current.CancellationToken)
             .WaitAsync(Timeout, TestContext.Current.CancellationToken);
@@ -234,7 +213,7 @@ public sealed class UpdateServiceTests: IDisposable {
 
     [Fact]
     public async Task DownloadAndInstall_OfAnUpdateWithNoDownload_ReportsFailure() {
-        using var service = _appcast.CreateService(_reporter);
+        using var service = _appcast.CreateService();
 
         var started = await service.DownloadAndInstallAsync(
             new UpdateInfo { Version = "1.1.0.4", ReleaseNotes = "" }, new SynchronousProgress(_ => { }),
@@ -277,6 +256,41 @@ public sealed class UpdateServiceTests: IDisposable {
         update.Size.Should().Be(1234);
         update.Item.Should().BeSameAs(item);
         UpdateService.ToUpdateInfo(new AppCastItem { Version = "1.1.0.4" }).Version.Should().Be("1.1.0.4");
+    }
+
+    [Fact]
+    public async Task TheBoundDownloaders_ConnectFromTheBindAddress_AndNotAtAllWhileBlocked() {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var url = $"http://127.0.0.1:{port}/appcast.xml";
+        var bindAddress = BindAddress.CreateFor(killSwitchEnabled: true);
+        var appcast = new BoundAppCastDownloader(bindAddress);
+
+        await ReadQuietlyAsync(appcast.DownloadAndGetAppCastDataAsync(url));
+
+        listener.Pending().Should().BeFalse("nothing connects while VPN protection blocks");
+
+        // Bound to another loopback address than the server's, so the source address shows the binding.
+        var bound = IPAddress.Parse("127.0.0.2");
+        bindAddress.SetBound(bound, null);
+        var reading = ReadQuietlyAsync(appcast.DownloadAndGetAppCastDataAsync(url));
+        using (var timeout = new CancellationTokenSource(Timeout))
+        using (var client = await listener.AcceptTcpClientAsync(timeout.Token)) {
+            ((IPEndPoint)client.Client.RemoteEndPoint!).Address.Should().Be(bound);
+        }
+
+        await reading.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Waits for a read that may fail, as one whose connection is refused or cut.</summary>
+    private static async Task ReadQuietlyAsync(Task read) {
+        try {
+            await read.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        } catch (Exception ex) when (ex is HttpRequestException or IOException or BindingUnavailableException
+                                         or InvalidOperationException) {
+            // Refused or cut, as the test meant.
+        }
     }
 
     [Fact]

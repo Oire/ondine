@@ -177,13 +177,16 @@ internal sealed class FakeTorrentService: ITorrentService {
         return Task.FromResult(result);
     }
 
-    public Task RemoveAsync(string id, bool deleteFiles) {
+    /// <summary>How many files each removal with its files says it couldn't delete.</summary>
+    public int FilesLeftOnRemove { get; set; }
+
+    public Task<int> RemoveAsync(string id, bool deleteFiles) {
         Record(deleteFiles ? $"remove {id} with files" : $"remove {id}", id);
         lock (_lock) {
             _snapshot = [.. _snapshot.Where(torrent => torrent.Id != id)];
         }
 
-        return Task.CompletedTask;
+        return Task.FromResult(deleteFiles ? FilesLeftOnRemove : 0);
     }
 
     public Task PauseAllAsync() {
@@ -219,9 +222,12 @@ internal sealed class FakeTorrentService: ITorrentService {
 
     public void SetSeedingGoal(SeedingGoal goal) => GoalsSet.Add(goal);
 
+    /// <summary>Thrown by every change of the limits while set, after it's recorded.</summary>
+    public Exception? RunLimitsFailure { get; set; }
+
     public Task SetRunLimitsAsync(RunLimits limits) {
         LimitsSet.Add(limits);
-        return Task.CompletedTask;
+        return RunLimitsFailure is { } failure ? Task.FromException(failure) : Task.CompletedTask;
     }
 
     private Task<AddResult> Add(AddCall call) {

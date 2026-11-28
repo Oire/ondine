@@ -3,8 +3,9 @@ using WxKit;
 namespace Oire.Ondine.Ui.SettingsPages;
 
 /// <summary>
-/// What the Settings pages share in their layout: a field with its label just before it, a note, and the page's
-/// border. Sizes come from the text and from <see cref="Window.FromDip(Int32)"/>, so they scale with the DPI.
+/// What the Settings pages share in their layout: a field with its label just before it, a note, which the controls
+/// it explains get as their accessible description, and the page's border. Sizes come from the text and from
+/// <see cref="Window.FromDip(Int32)"/>, so they scale with the DPI.
 /// </summary>
 internal static class PageLayout {
     /// <summary>How many average characters wide a note is before it wraps.</summary>
@@ -54,6 +55,18 @@ internal static class PageLayout {
         var note = new StaticText(page, text);
         note.Wrap(page.GetTextExtent(new string('x', NoteCharacters)).Width);
         return note;
+    }
+
+    /// <summary>
+    /// A note that explains <paramref name="controls"/>, wrapped as <see cref="Note"/> wraps it, and given to each of
+    /// them as its accessible description, so a screen reader speaks it when the focus reaches the control.
+    /// </summary>
+    public static StaticText Note(Window page, string text, params Window[] controls) {
+        foreach (var control in controls) {
+            _ = new DescriptionProvider(control, text, keyEntry: control is HotkeyField);
+        }
+
+        return Note(page, text);
     }
 
     /// <summary>A check box.</summary>

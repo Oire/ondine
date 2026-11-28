@@ -3,11 +3,12 @@ using Oire.Ondine.Engine;
 using Oire.Ondine.KillSwitch;
 using Oire.Ondine.Services.Configuration;
 using Oire.Ondine.Ui;
+using Oire.Ondine.Tests.Ui;
 using Oire.Ondine.Ui.SettingsPages;
 using Oire.Ondine.Utils;
 using WxKit;
 
-namespace Oire.Ondine.Tests.Ui;
+namespace Oire.Ondine.Tests.Ui.SettingsPages;
 
 /// <summary>
 /// <see cref="SettingsApplier"/> over fakes: each page's change saved, then handed to the part that owns it, and
@@ -31,7 +32,10 @@ public sealed class SettingsApplierTests: IDisposable {
         var applier = _fixture.Applier!;
         using var hotkeys = new HotkeyHandler(_registrar, host, static () => false);
         applier.Hotkeys = hotkeys;
-        var icon = tray ? new TrayIcon(host, _fixture.Service, _fixture.KillSwitch, closeToTray: false) : null;
+        var icon = tray
+            ? new TrayIcon(host, _fixture.Service, _fixture.KillSwitch,
+                () => _fixture.Settings.Service.Current.General.CloseToTray, new Services.FakeTrayShell())
+            : null;
         applier.Tray = icon;
         try {
             await body(applier);
@@ -98,7 +102,7 @@ public sealed class SettingsApplierTests: IDisposable {
     });
 
     [Fact]
-    public Task CloseToTray_GoesToTheTrayIcon() => WithApplier(async applier => {
+    public Task CloseToTray_ReachesTheTrayIconThroughTheSettings() => WithApplier(async applier => {
         await applier.ApplyAsync(Current with { General = Current.General with { CloseToTray = true } });
 
         applier.Tray!.CloseToTray.Should().BeTrue();
@@ -221,10 +225,68 @@ public sealed class SettingsApplierTests: IDisposable {
 
         var result = await applier.ApplyAsync(edited);
 
-        result.Problems.Should().Equal("The connection settings couldn't be applied: The port is in use.");
+        result.Problems.Should().Equal(["The connection settings couldn't be applied."],
+            "the exception's own text stays in the log");
         _fixture.Service.LimitsSet.Should().ContainSingle();
         _fixture.KillSwitch.Configured.Should().ContainSingle();
         _fixture.Settings.ReadBack().Connection.Port.Should().Be(6881);
+    });
+
+    [Fact]
+    public Task LimitsThatCantBeApplied_AreAProblem_AndTheRestIsStillApplied() => WithApplier(async applier => {
+        _fixture.Service.RunLimitsFailure = new InvalidOperationException("Object reference not set.");
+
+        var result = await applier.ApplyAsync(Current with {
+            Connection = Current.Connection with { MaxActiveSeeds = 1, PauseOnMetered = false },
+            Vpn = Current.Vpn with { AutoResume = true },
+        });
+
+        result.Problems.Should().Equal("The limits on active torrents couldn't be applied.");
+        _fixture.Metered.Configured.Should().Equal(false);
+        _fixture.KillSwitch.Configured.Should().ContainSingle();
+    });
+
+    [Fact]
+    public Task AMeteredWatchThatCantBeChanged_IsAProblem_AndTheRestIsStillApplied() => WithApplier(async applier => {
+        _fixture.Metered.ConfigureFailure = new InvalidOperationException("Object reference not set.");
+
+        var result = await applier.ApplyAsync(Current with {
+            Connection = Current.Connection with { PauseOnMetered = false },
+            Vpn = Current.Vpn with { AutoResume = true },
+        });
+
+        result.Problems.Should().Equal("Pausing on metered networks couldn't be changed.");
+        _fixture.KillSwitch.Configured.Should().ContainSingle();
+    });
+
+    [Fact]
+    public Task AKillSwitchThatCantBeChanged_IsAProblem() => WithApplier(async applier => {
+        _fixture.KillSwitch.ConfigureFailure = new InvalidOperationException("Object reference not set.");
+
+        var result = await applier.ApplyAsync(Current with { Vpn = Current.Vpn with { AutoResume = true } });
+
+        result.Problems.Should().Equal("VPN protection couldn't be changed.");
+        result.Saved.Should().BeTrue();
+        _fixture.Settings.ReadBack().Vpn.AutoResume.Should().BeTrue("the setting is saved all the same");
+    });
+
+    [Fact]
+    public Task SettingsThatCantBeSaved_AreAProblem_AndAreStillApplied() => WithApplier(async applier => {
+        var folder = Path.GetDirectoryName(_fixture.Settings.Service.FilePath)!;
+        SettingsApplyResult result;
+
+        using (Services.FolderWriteDenial.Apply(folder)) {
+            result = await applier.ApplyAsync(Current with {
+                Connection = Current.Connection with { MaxActiveSeeds = 1 },
+                Vpn = Current.Vpn with { AutoResume = true },
+            });
+        }
+
+        result.Saved.Should().BeFalse();
+        result.Problems.Should().Equal("The settings couldn't be saved, so they last only until Ondine closes.");
+        _fixture.Service.LimitsSet.Should().ContainSingle();
+        _fixture.KillSwitch.Configured.Should().ContainSingle();
+        Current.Vpn.AutoResume.Should().BeTrue("they're in force though they weren't saved");
     });
 
     [Fact]

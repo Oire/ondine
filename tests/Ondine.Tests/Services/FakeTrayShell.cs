@@ -25,6 +25,9 @@ internal sealed class FakeTrayShell: ITrayShell {
     /// <summary>Whether the shell still has the icon when it's changed.</summary>
     public bool AcceptsModify { get; set; } = true;
 
+    /// <summary>Whether the shell takes version 4, which brings the keyboard's messages.</summary>
+    public bool AcceptsVersion { get; set; } = true;
+
     /// <summary>The window and callback message of the last add.</summary>
     public (nint Window, uint Id, uint CallbackMessage, nint Icon)? LastAdd { get; private set; }
 
@@ -42,7 +45,7 @@ internal sealed class FakeTrayShell: ITrayShell {
 
     public bool SetVersion(nint window, uint id) {
         Record("version 4");
-        return true;
+        return AcceptsVersion;
     }
 
     public bool Modify(nint window, uint id, nint icon, string tooltip) {

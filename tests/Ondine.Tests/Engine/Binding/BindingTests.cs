@@ -276,14 +276,29 @@ public sealed class BindingTests: IDisposable {
         using var timeout = Timeout(NegativeTimeout);
         var connection = new BoundUdpTrackerConnection(
             new Uri($"udp://{target}:{servers.UdpPort}/announce"), AddressFamily.InterNetwork, _bindAddress);
-        var announce = connection.AnnounceAsync(AnnounceRequest(), timeout.Token).AsTask();
-        var arrived = await servers.UdpArrivesWithinAsync(NegativeTimeout);
-        await timeout.CancelAsync();
-        await announce;
 
+        // The socket the connection sends its datagrams from, sending one for real: a test that sent nothing
+        // would prove nothing about the binding.
+        using (var client = connection.CreateClient()) {
+            ((IPEndPoint)client.Client.LocalEndPoint!).Address.Should().Be(IPAddress.Loopback);
+
+            try {
+                var sent = await client.SendAsync(new byte[16], new IPEndPoint(target, servers.UdpPort), timeout.Token);
+                sent.Should().Be(16, "the datagram was handed to Windows");
+            } catch (SocketException ex) {
+                UnreachableErrors.Should().Contain(ex.SocketErrorCode);
+            }
+        }
+
+        var arrived = await servers.UdpArrivesWithinAsync(NegativeTimeout);
         if (arrived) {
             Assert.Skip(LocalDelivery);
         }
+
+        // And the connection's own announce, which goes the same way, fails rather than reaching the tracker.
+        var announce = await connection.AnnounceAsync(AnnounceRequest(), timeout.Token);
+        announce.State.Should().NotBe(TrackerState.Ok);
+        (await servers.UdpArrivesWithinAsync(TimeSpan.FromMilliseconds(200))).Should().BeFalse();
     }
 
     private const string LocalDelivery =

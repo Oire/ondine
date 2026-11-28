@@ -117,6 +117,8 @@ public sealed class KillSwitchServiceTests: IAsyncLifetime {
         string because
     ) {
         var (engine, killSwitch) = await ProtectedAsync();
+        var states = new List<(KillSwitchState State, string? Reason)>();
+        killSwitch.StateChanged += (_, _) => states.Add((killSwitch.State, killSwitch.Reason));
 
         _network.Set(ipv4 is null ? [Ethernet] : [Ethernet, Adapter(VpnName, ipv4, ipv6)]);
         await killSwitch.EvaluateAsync();
@@ -129,10 +131,15 @@ public sealed class KillSwitchServiceTests: IAsyncLifetime {
             engine.BindAddress.Mode.Should().Be(BindMode.Blocked);
             killSwitch.State.Should().Be(KillSwitchState.Blocked);
             killSwitch.Reason.Should().Be("wg0 is not connected");
+            states.Should().Equal((KillSwitchState.Blocked, "wg0 is not connected"));
         } else {
             engine.Calls.Should().Equal(["StopForBlock", rebind], "a changed address is a block, and automatic resume is off");
             engine.ModesAtCall[1].Should().Be(BindMode.Blocked, "the new address is bound only after the stop");
             killSwitch.State.Should().Be(KillSwitchState.Protected);
+            states.Should().Equal(
+                [(KillSwitchState.Blocked, "wg0's address changed"), (KillSwitchState.Protected, null)],
+                "the user hears of the block: VPN lost, then VPN back"
+            );
         }
     }
 
@@ -295,9 +302,8 @@ public sealed class KillSwitchServiceTests: IAsyncLifetime {
         await killSwitch.StartWatchingAsync();
 
         engine.Calls.Should().Equal("Rebind 10.64.0.2 fd00::2");
-        engine.BindAddress.Mode.Should().Be(BindMode.Blocked);
         killSwitch.State.Should().Be(KillSwitchState.Blocked);
-        killSwitch.Reason.Should().Be("Can't use wg0: The address went away.");
+        killSwitch.Reason.Should().Be("Can't use wg0", "the exception's own text stays in the log");
 
         engine.RebindFailure = null;
         await killSwitch.EvaluateAsync();
@@ -314,10 +320,121 @@ public sealed class KillSwitchServiceTests: IAsyncLifetime {
 
         await killSwitch.StartWatchingAsync();
 
-        engine.BindAddress.Mode.Should().Be(BindMode.Blocked);
         engine.Calls.Should().NotContain("Start");
         killSwitch.State.Should().Be(KillSwitchState.Blocked);
-        killSwitch.Reason.Should().StartWith("Can't use wg0: ");
+        killSwitch.Reason.Should().Be("Can't use wg0");
+
+        _network.Set(Vpn);
+        await killSwitch.EvaluateAsync();
+
+        killSwitch.State.Should().Be(KillSwitchState.Protected, "the next check recovers");
+        engine.Calls[^1].Should().Be("Start");
+    }
+
+    [Fact]
+    public async Task AFailedRead_BlocksWithAPlainReason_AndTheNextCheckRecovers() {
+        var (engine, killSwitch) = await ProtectedAsync();
+        _network.Failure = new InvalidOperationException("Object reference not set to an instance of an object.");
+
+        await killSwitch.EvaluateAsync();
+
+        engine.Calls.Should().Equal("StopForBlock");
+        engine.BindAddress.Mode.Should().Be(BindMode.Blocked);
+        killSwitch.State.Should().Be(KillSwitchState.Blocked);
+        killSwitch.Reason.Should().Be("VPN protection couldn't check the adapter");
+
+        _network.Failure = null;
+        await killSwitch.EvaluateAsync();
+
+        engine.Calls.Should().Equal("StopForBlock", "Rebind 10.64.0.2 fd00::2");
+        killSwitch.State.Should().Be(KillSwitchState.Protected);
+    }
+
+    [Fact]
+    public async Task AFailedStop_IsTriedAgainOnTheNextCheck() {
+        var (engine, killSwitch) = await ProtectedAsync();
+        engine.StopFailure = new IOException("The fast-resume file is in use.");
+        _network.Set(Ethernet);
+
+        await killSwitch.EvaluateAsync();
+
+        killSwitch.State.Should().Be(KillSwitchState.Blocked);
+        killSwitch.Reason.Should().Be("wg0 is not connected");
+        engine.BindAddress.Mode.Should().Be(BindMode.Blocked);
+
+        engine.StopFailure = null;
+        engine.Clear();
+        await killSwitch.EvaluateAsync();
+
+        engine.Calls.Should().Equal(["StopForBlock"], "the stop didn't finish, so it's made again");
+        await killSwitch.EvaluateAsync();
+        engine.Calls.Should().Equal(["StopForBlock"], "once stopped, a block has nothing more to stop");
+    }
+
+    [Fact]
+    public async Task AFailedStart_AfterTheRebind_StillBlocksTheEngine() {
+        var engine = new RecordingEngineControl(killSwitchEnabled: true) {
+            StartFailure = new InvalidOperationException("The engine is in a bad state."),
+        };
+        var killSwitch = Create(engine, On);
+        _network.Set(Ethernet, Vpn);
+
+        await killSwitch.StartWatchingAsync();
+
+        engine.Calls.Should().Equal("Rebind 10.64.0.2 fd00::2", "Start", "StopForBlock");
+        engine.BindAddress.Mode.Should().Be(BindMode.Blocked, "nothing stays bound once the start failed");
+        killSwitch.State.Should().Be(KillSwitchState.Blocked);
+        killSwitch.Reason.Should().Be("VPN protection couldn't check the adapter");
+
+        engine.StartFailure = null;
+        engine.Clear();
+        await killSwitch.EvaluateAsync();
+
+        engine.Calls.Should().Equal("Rebind 10.64.0.2 fd00::2", "Start");
+        killSwitch.State.Should().Be(KillSwitchState.Protected);
+    }
+
+    [Fact]
+    public async Task AFailedResume_AfterTheRebind_StillBlocksTheEngine_AndALaterLossStopsNothingTwice() {
+        var (engine, killSwitch) = await ProtectedAsync(On with { AutoResume = true });
+        _network.Set(Ethernet);
+        await killSwitch.EvaluateAsync();
+        engine.ResumeFailure = new InvalidOperationException("The engine is in a bad state.");
+        engine.Clear();
+
+        _network.Set(Ethernet, Vpn);
+        await killSwitch.EvaluateAsync();
+
+        engine.Calls.Should().Equal("Rebind 10.64.0.2 fd00::2", "ResumeAfterBlock", "StopForBlock");
+        engine.BindAddress.Mode.Should().Be(BindMode.Blocked);
+        killSwitch.State.Should().Be(KillSwitchState.Blocked);
+
+        engine.Clear();
+        _network.Set(Ethernet);
+        await killSwitch.EvaluateAsync();
+
+        engine.Calls.Should().BeEmpty("the engine is stopped for the block already");
+        killSwitch.Reason.Should().Be("wg0 is not connected");
+    }
+
+    [Fact]
+    public async Task AFailedUnbind_WhenTurnedOff_StaysBlockedWithAPlainReason_AndTriesAgain() {
+        var (engine, killSwitch) = await ProtectedAsync();
+        engine.RebindFailure = new InvalidOperationException("Object reference not set to an instance of an object.");
+
+        await killSwitch.ConfigureAsync(KillSwitchOptions.Off);
+
+        engine.Calls.Should().Equal("Rebind any");
+        engine.Calls.Should().NotContain("Start");
+        killSwitch.State.Should().Be(KillSwitchState.Blocked);
+        killSwitch.Reason.Should().Be("VPN protection couldn't be turned off");
+
+        engine.RebindFailure = null;
+        await killSwitch.EvaluateAsync();
+
+        engine.Calls.Should().Equal("Rebind any", "Rebind any", "ResumeAfterBlock");
+        engine.BindAddress.Mode.Should().Be(BindMode.Any);
+        killSwitch.State.Should().Be(KillSwitchState.Off);
     }
 
     [Fact]

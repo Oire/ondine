@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using App = Oire.Ondine.Utils.Constants.App;
 
-namespace Oire.Ondine.Tests;
+namespace Oire.Ondine.Tests.Utils.Constants;
 
 /// <summary>
 /// The data folder layout. Tests go through <see cref="App.DataFolderFor"/> and

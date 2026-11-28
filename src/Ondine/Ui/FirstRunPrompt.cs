@@ -7,7 +7,8 @@ namespace Oire.Ondine.Ui;
 /// <summary>
 /// The question Ondine asks once, on its first start: set up VPN protection, which opens Settings on its VPN
 /// protection page, or not now. Escape and the close button mean Not now. The kill switch is off until the user
-/// turns it on.
+/// turns it on. When the settings file couldn't be read, VPN protection is on instead and blocks every torrent, and
+/// the question says so.
 /// </summary>
 internal static class FirstRunPrompt {
     /// <summary>What the question says, in two sentences.</summary>
@@ -15,13 +16,21 @@ internal static class FirstRunPrompt {
         "With VPN protection on, torrents connect only through your VPN, and stop the moment the VPN drops. Do you "
         + "want to set it up now?");
 
+    /// <summary>What the question says when the settings couldn't be read, in two sentences.</summary>
+    public static string UnreadableMessage => _(
+        "Ondine couldn't read its settings, so VPN protection is on and torrents wait until you choose your VPN "
+        + "adapter. Do you want to choose it now?");
+
     /// <summary>The question, not shown. On Windows its custom labels make it a native task dialog.</summary>
-    public static MessageDialog Create(Window? parent) {
+    /// <param name="parent">The window it's shown over.</param>
+    /// <param name="settingsUnreadable">Whether the settings file couldn't be read, so VPN protection is on.</param>
+    public static MessageDialog Create(Window? parent, bool settingsUnreadable = false) {
         var dialog = new MessageDialog(
             parent,
-            Message,
+            settingsUnreadable ? UnreadableMessage : Message,
             App.Name,
-            MessageDialogStyle.Ok | MessageDialogStyle.Cancel | MessageDialogStyle.IconQuestion
+            MessageDialogStyle.Ok | MessageDialogStyle.Cancel
+                | (settingsUnreadable ? MessageDialogStyle.IconWarning : MessageDialogStyle.IconQuestion)
                 | MessageDialogStyle.Center
         );
         dialog.SetOKCancelLabels(_("&Set up VPN protection"), _("&Not now"));

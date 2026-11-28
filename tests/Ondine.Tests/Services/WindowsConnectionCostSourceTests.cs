@@ -1,3 +1,4 @@
+using System.Net.NetworkInformation;
 using AwesomeAssertions;
 using Oire.Ondine.Services;
 
@@ -35,6 +36,13 @@ public sealed class WindowsConnectionCostSourceTests {
 
         var read = () => source.GetConnections();
 
-        read.Should().NotThrow().Which.Should().OnlyContain(connection => connection.Name != null);
+        var connections = read.Should().NotThrow().Which;
+        connections.Should().OnlyContain(connection => connection.Name != null);
+
+        // An empty list would pass the line above on every machine; a machine with a network has one to read.
+        Assert.SkipWhen(!NetworkInterface.GetIsNetworkAvailable(), "This machine has no network connected.");
+        connections.Should().NotBeEmpty();
+        connections.Should().Contain(connection => connection.HasInternetAccess || Enum.IsDefined(connection.CostType),
+            "each network Windows reports has a cost type it knows");
     }
 }

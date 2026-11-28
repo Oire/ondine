@@ -7,6 +7,18 @@ namespace Oire.Ondine.Services.Configuration;
 /// chosen, so choosing that goal again finds the last values.
 /// </summary>
 internal sealed record SeedingGoalSettings {
+    /// <summary>The lowest and highest ratio a torrent can stop at.</summary>
+    public const double MinimumRatio = 0.1;
+
+    /// <inheritdoc cref="MinimumRatio"/>
+    public const double MaximumRatio = 100;
+
+    /// <summary>The fewest and most hours a torrent can seed for.</summary>
+    public const double MinimumHours = 1;
+
+    /// <inheritdoc cref="MinimumHours"/>
+    public const double MaximumHours = 10_000;
+
     public SeedingGoalKind Kind { get; set; } = SeedingGoalKind.Never;
 
     /// <summary>The ratio a torrent stops at, for <see cref="SeedingGoalKind.Ratio"/>.</summary>

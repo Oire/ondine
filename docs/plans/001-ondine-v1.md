@@ -38,6 +38,7 @@ plan and shares no code.
   - Checked in Task 22: refusal with both sizes (`DiskSpaceCheckerTests`, `AddFlowTests`, `MainWindowAddTests`), the magnet check on arrival (`TorrentServiceTests`), the error surviving a restart (`TorrentStorageServiceTests.TheService_ANoSpaceErrorSurvivesARestart_SoTheTorrentDoesNotStart`), and preallocation since the `FileCreatingPieceWriter` fix (`FileCreatingPieceWriterTests`, `EngineBuilderTests.Build_PreallocatesFilesOnlyWithReserveDiskSpaceOn`, the loopback download's files not sparse).
 - [x] "Maximum active downloads" and "Maximum active seeds" (0 = no limit, the default) keep the rest Queued, and a queued torrent starts as soon as a slot frees up
 - [ ] With "Pause on metered networks" on (the default), torrents pause while Windows reports the connection as metered and resume when it isn't; the user can still resume one by hand
+  - Covered by `MeteredNetworkServiceTests` over a fake cost source; a real metered connection is in Post-completion (Done when: metered networks).
 - [x] View → Show filters the list (All, Downloading, Seeding, Paused, With errors); the choice is remembered, and the list's name and the status bar say what's shown
 - [x] Ratio and seeding time survive a restart, and restarting doesn't announce "finished" for torrents that were already seeding
 - [x] Finished downloads, VPN lost, VPN back and errors raise Windows toasts and play Ondine's own sounds; each event, and the sounds, can be turned off in Settings
@@ -49,6 +50,7 @@ plan and shares no code.
 - [x] Ondine checks for updates on startup and from Help, shows an accessible "Update available" dialog, and installs a signed update
 - [x] The Inno Setup installer registers `.torrent` files and `magnet:` links and creates the Start-menu shortcut toasts need
 - [ ] all validation commands pass
+  - Open until the final review's fixes are validated; the Task 22 run passed all four (1481 tests).
 
 ## Validation commands
 
@@ -114,12 +116,14 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - **Not bound:** `GetItemData` and `SortItems`. That's why the list runs virtual, from Ondine's own ordered list.
   - **Naming:** a control gets its accessible name from the `StaticText` created just before it, or from `Window.SetAccessibleName(string)`.
   - **Activation:** `ItemActivated` fires on Enter and on double-click.
+    - As built: it also fires on Space while a row is selected, so `TorrentListView` takes Enter itself (`RowOpened`) and drops the Space activation; see CLAUDE.md.
 - **Dialogs:**
   - **Questions with custom buttons:** use `MessageDialog` with `SetYesNoCancelLabels` or `SetOKCancelLabels`. On Windows, wxWidgets shows such a dialog as a native task dialog, so the custom labels work. What wxKit doesn't offer is the task dialog's other parts (command links, a "Don't ask again" checkbox, expandable details), so Ondine doesn't use them. A dialog whose style includes `Cancel` returns the Cancel id on Escape.
   - The Settings dialog follows the wxKit sample: a `Dialog` with a `Notebook`, and a `StdDialogButtonSizer` with OK, Cancel and Apply. Settings aren't saved on the fly: turning the kill switch on or changing the adapter stops and rebinds the engine, which mustn't happen while the user is still moving through the fields, so changes apply on OK or Apply.
 - **Layout:** sizers only (`BoxSizer`, `FlexGridSizer`, `StdDialogButtonSizer`), never pixel positions or fixed sizes. Spacing comes from `FromDip` or `ConvertDialogToPixels`, so it scales with the DPI.
   - **What a layout check can read:** `Window.Children`, `Rect`, `ClientRect`, `BestSize` and `GetTextExtent(text)`.
   - **Screenshots:** a `WindowDC` on the window, `Blit` into a `MemoryDC` holding a `Bitmap`, then `Bitmap.SaveFile(path, BitmapType.Png)`.
+    - As built: the tests' `WindowCapture` uses `PrintWindow` instead, which draws a window hidden behind others too.
 - **List columns:** `AppendColumn(title, width)` defaults to width -2, wxWidgets' `wxLIST_AUTOSIZE_USEHEADER` (the WinForms -2), which sizes a column to fit its heading; `SetColumnWidth(column, -2)` does the same later.
 - **Global hotkey:** `Window.RegisterHotKey`/`UnregisterHotKey` are bound, but the event raised when the key is pressed (`wxEVT_HOTKEY`) isn't. `Window.NativeHandle` exists, but wxKit offers no hook into a window's procedure, so nothing could see `WM_HOTKEY`. So Ondine registers the hotkey itself, on a hidden message-only window of its own (Task 15).
 - **About box:** `AboutBox.Show(AboutDialogInfo, parent)`, the native About box.
@@ -127,6 +131,7 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - **Tray:** `TaskBarIcon` with `SetIcon(bitmap, tooltip)` and its `Menu` property.
   - Dispose of it, or the app keeps running.
   - Its window handles only mouse messages, so reaching it by keyboard must be checked by hand.
+  - As built (Task 15): Ondine doesn't use `TaskBarIcon`, whose icon ignores `NIN_KEYSELECT` and `WM_CONTEXTMENU` (wxWidgets issue #16195). `Services/NotifyIconService` adds its own icon through `Shell_NotifyIcon` with `NOTIFYICON_VERSION_4`, and the app ends without it; see CLAUDE.md.
 - **Notifications:**
   - Toasts: `NotificationMessage`, after calling `NotificationMessage.MswUseToasts(shortcutPath, appId)` once. Toasts need a Start-menu shortcut that carries the AppUserModelID.
   - **What `MswUseToasts` does with the shortcut** (checked in `native/wxWidgets/src/msw/rt/notifmsgrt.cpp`): a relative path is resolved against the user's Start menu folder, not its Programs folder. If the file is missing, wxWidgets **creates** it, pointing at the running exe; if it exists with another AppUserModelID, wxWidgets rewrites it. So Ondine always passes the absolute path of the shortcut the installer made.
@@ -140,7 +145,9 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - **Translations:**
   - The domain defaults to the assembly name (`ondine`), so the project sets `<WxKitTranslationDomain>Ondine</WxKitTranslationDomain>`, and the code uses `App.Name` as the domain everywhere.
   - Import `using static WxKit.Gettext;` and mark strings with `_`, `_n`, `_p` and `_pn`.
+    - As built (Task 10): `Engine/` and `KillSwitch/` don't reference wxKit; they mark their strings with `EngineText._` (`using static Oire.Ondine.Engine.EngineText;`).
   - Call `Translations.Use(App.Name, language)` before creating any windows. `Translations.Current.IsLoaded(domain)` reports whether a catalog was found.
+    - As built (Task 10): call `Utils/InterfaceLanguage.Apply`, never `Translations.Use` directly: it loads the catalogs from `ondine.dll`, then sets the layout direction and the cultures.
   - `<WxKitCatalog Include="locale/<code>/Ondine.po" Language="<code>" />` keeps the Oire layout.
   - `dotnet build -t:WxKitExtract` writes the template catalog.
   - Fuzzy entries are silently left out of the build, not rejected, which is why Ondine has its own check. The WXKIT1001–1005 catalog warnings (accelerators and shortcuts lost or added) are errors here.
@@ -1092,50 +1099,23 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - [x] The manual: check that Task 21's manual still matches what shipped (every setting, menu item and key), and update it with the `write-manual` skill's update mode if not.
   - As built: nothing under `src/`, `tests/` or `installer/` changed after the manual's commit. Every menu label in `MainWindow.cs` (the File, Torrent, View and Help items, with their keys after the tab), the window keys (Ctrl+V, Ctrl+Shift+P), F5 in Details, the hotkey's default, the tray icon's keys, and the labels of the Settings pages and dialogs are in `help/en/manual.html` as the code has them, so it wasn't updated.
 
+### Review fixes (round 1)
+
+What the first review of the finished branch changed, against the tasks above:
+
+- Fail closed when the settings weren't read (Task 6): a damaged or unreadable `settings.json` gives the defaults with VPN protection on and no adapter, so nothing starts until the user chooses; the first-run prompt says the settings couldn't be read. Seeding goals outside the Settings page's ranges go back to their defaults.
+- Restoring (Task 5): one torrent that fails to come back, for any reason, is skipped and kept in `torrents.json` as it was; a list that can't be loaded is never saved over. Removing with files (Task 13) deletes them one by one, so a file another program holds stays, the torrent goes, and the message says how many files are left. The exit save runs whatever stopping throws.
+- The kill switch (Task 7): a changed address while protected is reported as Blocked, then Protected again, so the user gets VPN lost and VPN back; whether a block stops the engine follows whether it's stopped already, not the state; reasons and Settings problems are fixed translated sentences, the exception in the log only. A failed hold or release for a metered network (Task 8) is tried again on the next check.
+- Updates (Task 20): `CheckAsync` returns an `UpdateCheckResult` and the main window says what it found; `IUpdateReporter` and `Ui/UpdateReporter` are gone. The appcast and installer downloads are bound to `BindAddress` like the torrents (`BoundAppCastDownloader`, `BoundFileDownloader`). An update the quiet check finds while the window is busy or hidden is announced when the user comes back, never opened over them; the dialog's title names the version.
+- Removed as unused: `SettingsService.Changed` and `SettingsChangedEventArgs` (Task 6), `EngineBuilder.ToListenSettings` (Task 3), `BindAddress.IPv4`/`IPv6`, `TorrentEntry.IsHeld`, and `TrayIcon.SetCloseToTray` (Tasks 15 and 16): close to tray is read from the settings each time. `AddFlow` is `TorrentAdder` and `ToastSink` is `ToastPresenter`.
+- Shared helpers: `Utils/AtomicFile` (both JSON files), `Ui/GuiThread.Post`, `Ui/ListLayout.Fit`, `Services/SubclassedWindow` (the hotkey's and the tray icon's hidden windows), `StartupSequencer` (the startup order of Program). `EngineText` owns the 1024 unit and the number format.
+- Accessibility: the Settings notes are their controls' accessible descriptions (`DescriptionProvider`), and the hotkey field isn't reported read-only; Add torrent's refusals are shown in a box; Apply says "Settings applied"; the tray menu's Pause all and Resume all also show a notification while the window is in the background; the torrent list's label has a mnemonic (T&orrents); the Columns list is named "Columns to show".
+
 ## Technical details
 
 ### Folder layout
 
-```
-src/Ondine/
-  Program.cs
-  Engine/          TorrentService, ITorrentService, TorrentInfo, TorrentStatus, StatusMapper,
-                   AddResult, AddOutcome, TorrentFileInfo, TorrentFileEntry, TorrentStorageService
-                   (+ StoredTorrent, StoredTorrentList, TorrentSource, TorrentSourceKind,
-                   TorrentStorageJsonContext), TransferTotals,
-                   SeedingGoal, SeedingGoalKind, EngineOptions, TorrentDetails
-                   (+ Tracker/File/PeerDetails), IEngineControl, ResumeResult, EngineBuilder,
-                   DiskSpaceChecker, IFreeSpaceSource, RunPlanner, RunLimits, RunPlan, RunCandidate,
-                   RunDecision, TorrentHolds, IMeteredControl
-  Engine/Binding/  BindAddress, BindMode, BindingUnavailableException, BoundSocketConnector,
-                   HttpHandlerHolder, BoundUdpTrackerConnection, NullPortForwarder,
-                   NullLocalPeerDiscovery
-  KillSwitch/      AdapterInfo, INetworkSource, WindowsNetworkSource, AdapterMatcher,
-                   KillSwitchService, IKillSwitchState, KillSwitchState, KillSwitchOptions
-  Services/        Configuration/ (AppSettings and its section records), SettingsService,
-                   SettingsJsonContext, SettingsMapper, AddRequest, InputParser,
-                   SingleInstanceService, AutostartService, IAutostart, MeteredNetworkService,
-                   IMeteredState, IConnectionCostSource, WindowsConnectionCostSource,
-                   ConnectionCost, NotificationFilter, SoundPlayer, SoundEvent, HotkeyService,
-                   IHotkeyRegistrar, ToastShortcut, UpdateService, UpdateInfo, ManualLocator
-  Ui/              MainWindow, MainWindowHost, TorrentListView, TorrentListModel, ListFilter,
-                   SortDirection, Columns, ColumnId, ColumnChoices, ColumnsDialog, Formatting,
-                   StatusBarText, AboutInfo, AddFlow, AddTorrentDialog, TorrentActions,
-                   RemoveConfirmation, RemoveChoice, DetailsDialog, SettingsDialog,
-                   SettingsPages/*Page, SettingsPages/SettingsApplier, SettingsPages/HotkeyField,
-                   TrayIcon, TrayTooltip, Notifier, WindowToggle, WindowToggleAction,
-                   FirstRunPrompt, UpdateDialog
-  Utils/           Constants/App, Constants/ExitCode, Constants/Logging, LanguageList,
-                   InterfaceLanguage, Hotkey
-  locale/          Ondine.pot, <code>/Ondine.po, scripts/Check-Catalogs.ps1
-  sounds/          finished.wav, vpn-lost.wav, vpn-back.wav, error.wav, metered.wav
-  help/            <code>/manual.html
-tests/Ondine.Tests/  Program.cs, Gui.cs, plus folders mirroring src
-installer/, changelogs/
-docs/plans/, docs/leak-testing.md, docs/glossaries/
-artifacts/screenshots/ (generated, gitignored)
-THIRD-PARTY-NOTICES.txt
-```
+The layout planned here grew while it was built, so it isn't kept up to date in this plan: CLAUDE.md's Structure section describes each folder, and `git ls-files src/Ondine` lists the files there are now.
 
 ### Data files
 
@@ -1254,13 +1234,13 @@ Background events go to notifications (when on), Ondine's sounds (when on) and t
   - Changing the language: the window comes back in the new language with the same torrent focused.
   - The global hotkey from another app, and again to hide Ondine.
   - View → Show and Sort by, and what the list's name and status bar say.
-  - Queued torrents with a download limit of 1, and pausing on a metered network (Windows Settings → Network → set the connection as metered).
+  - Queued torrents with Maximum active downloads set to 1, and pausing on a metered network (Windows Settings → Network → set the connection as metered) (Done when: metered networks).
   - F5 in the Details dialog's Peers list.
   - The list's name is announced.
   - JAWS reads the focused row, and the focus and the reading stay put while the list updates every second (Done when: the main list).
   - With the kill switch on and a real VPN, unplugging it stops everything, and Ctrl+P says "Resume blocked, your VPN is off" (Done when: the kill switch); the leak test below covers the traffic.
   - The Update available dialog and its progress.
-  - Reaching the tray icon with Windows+B and opening its menu from the keyboard (wxKit's tray window handles only mouse messages, so this may need a wxKit fix).
+  - Reaching the tray icon with Windows+B, then Enter, Space, and the Applications key or Shift+F10 for its menu (Ondine's own icon, Task 15).
 - **Sounds:** listen to the five sounds (see Task 15) and swap any that don't fit.
 - **Toasts versus Do Not Disturb:** if the "VPN lost" toast is regularly missed, add Refractor back as the setting "Also speak VPN changes through the screen reader", using screen reader backends only.
 - **Leak test:** run `docs/leak-testing.md` across the VPN list before the first release.
