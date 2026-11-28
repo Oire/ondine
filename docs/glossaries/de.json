@@ -1,0 +1,172 @@
+{
+  "language": "de",
+  "languageName": "German",
+  "nativeName": "Deutsch",
+  "direction": "ltr",
+  "rules": [
+    {
+      "term": "Ondine",
+      "rule": "never-translate",
+      "details": "Product name, in Latin script"
+    },
+    {
+      "term": "VPN",
+      "rule": "never-translate",
+      "details": "Always VPN, in Latin capitals"
+    },
+    {
+      "term": "BitTorrent",
+      "rule": "never-translate",
+      "details": "Protocol name"
+    },
+    {
+      "term": "Windows",
+      "rule": "never-translate",
+      "details": "Operating system name"
+    }
+  ],
+  "terms": [
+    {
+      "term": "torrent",
+      "translation": "Torrent",
+      "context": "A download in Ondine's list, added from a .torrent file or a magnet link",
+      "notes": "Masculine: der Torrent, die Torrents"
+    },
+    {
+      "term": "torrent file",
+      "translation": "Torrent-Datei",
+      "context": "A .torrent file the user opens or drops on the window",
+      "notes": "With a hyphen; plural Torrent-Dateien"
+    },
+    {
+      "term": "magnet link",
+      "translation": "Magnet-Link",
+      "context": "A magnet: link the user pastes or opens",
+      "notes": "Masculine: der Magnet-Link"
+    },
+    {
+      "term": "seed",
+      "translation": "Seed",
+      "context": "A peer that has the whole torrent; the Seeds column and the Seed column of the peers list",
+      "notes": "Plural Seeds, as German torrent clients write it"
+    },
+    {
+      "term": "peer",
+      "translation": "Peer",
+      "context": "Another BitTorrent client the torrent is connected to; the Peers column and the Peers tab",
+      "notes": "Masculine: der Peer, plural Peers"
+    },
+    {
+      "term": "seeding",
+      "translation": "Seeding",
+      "context": "Sharing a complete torrent with others; the Seeding goal and the Maximum active seeds setting",
+      "notes": "Verb seeden; „Seeding-Ziel“"
+    },
+    {
+      "term": "download, upload",
+      "translation": "Download, Upload",
+      "context": "The two directions of transfer: the speed columns, the limits, the status bar",
+      "notes": "„Downloadgeschwindigkeit“, „Uploadgeschwindigkeit“"
+    },
+    {
+      "term": "ratio",
+      "translation": "Verhältnis",
+      "context": "Uploaded divided by downloaded; the Ratio column and the seeding goal",
+      "notes": "Neuter: das Verhältnis"
+    },
+    {
+      "term": "tracker",
+      "translation": "Tracker",
+      "context": "A server that tells a torrent where its peers are; the Trackers field in Details",
+      "notes": "Masculine: der Tracker, plural Tracker"
+    },
+    {
+      "term": "VPN protection",
+      "translation": "VPN-Schutz",
+      "context": "The setting and the Settings tab that turn the kill switch on",
+      "notes": "Masculine: der VPN-Schutz"
+    },
+    {
+      "term": "kill switch",
+      "translation": "Kill Switch",
+      "context": "What VPN protection is: torrents stop the moment the VPN drops",
+      "notes": "Left in English, as German VPN apps write it; „VPN-Kill-Switch“ in compounds"
+    },
+    {
+      "term": "network adapter",
+      "translation": "Netzwerkadapter",
+      "context": "The VPN's network adapter, chosen in the VPN protection tab",
+      "notes": "Masculine: der Netzwerkadapter; „VPN-Adapter“"
+    },
+    {
+      "term": "metered network",
+      "translation": "getaktete Verbindung",
+      "context": "A connection Windows reports as metered; torrents pause on one",
+      "notes": "As German Windows says"
+    },
+    {
+      "term": "download folder",
+      "translation": "Download-Ordner",
+      "context": "Where a torrent's files are saved",
+      "notes": "„Standard-Downloadordner“"
+    },
+    {
+      "term": "notification area",
+      "translation": "Infobereich",
+      "context": "Where Ondine's icon is when it's closed to the tray",
+      "notes": "As German Windows says"
+    },
+    {
+      "term": "Fetching details",
+      "translation": "Details werden geladen",
+      "context": "Status: a magnet link whose file list hasn't arrived yet"
+    },
+    {
+      "term": "Checking",
+      "translation": "Prüfung",
+      "context": "Status: the files on disk are being checked"
+    },
+    {
+      "term": "Queued",
+      "translation": "In Warteschlange",
+      "context": "Status: waiting for a slot under the active-torrent limits"
+    },
+    {
+      "term": "Downloading",
+      "translation": "Download",
+      "context": "Status, and the View, Show filter"
+    },
+    {
+      "term": "Seeding",
+      "translation": "Seeding",
+      "context": "Status, and the View, Show filter"
+    },
+    {
+      "term": "Paused",
+      "translation": "Pausiert",
+      "context": "Status, and the View, Show filter",
+      "notes": "The verb is pausieren"
+    },
+    {
+      "term": "Paused (metered network)",
+      "translation": "Pausiert (getaktete Verbindung)",
+      "context": "Status: paused because the connection is metered"
+    },
+    {
+      "term": "Blocked by VPN",
+      "translation": "Durch VPN blockiert",
+      "context": "Status: stopped by the kill switch because the VPN isn't connected"
+    },
+    {
+      "term": "Error",
+      "translation": "Fehler",
+      "context": "Status: stopped by a problem, then its reason: Error: Disk full"
+    },
+    {
+      "term": "KB, MB, GB, KB/s",
+      "translation": "KB, MB, GB, KB/s",
+      "context": "Sizes and speeds, 1024-based, as Windows Explorer writes them",
+      "notes": "Bytes: „512 Bytes“"
+    }
+  ]
+}

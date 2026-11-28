@@ -45,7 +45,7 @@ public class CatalogLoadingTests {
         CultureInfo.DefaultThreadCurrentUICulture!.Name.Should().Be(language);
     });
 
-    [Theory(Skip = "Until Task 18, which translates the catalogs; then check a menu string as well")]
+    [Theory]
     [MemberData(nameof(TranslatedLanguages))]
     public Task Apply_TranslatesAKnownString(string language) => Gui.Run(() => {
         using var scope = new InterfaceLanguageScope();
@@ -53,6 +53,34 @@ public class CatalogLoadingTests {
         InterfaceLanguage.Apply(language);
 
         Gettext._("Unknown error").Should().NotBe("Unknown error");
+        Gettext._("&Open torrent file...\tCtrl+O").Should().NotBe("&Open torrent file...\tCtrl+O")
+            .And.EndWith("\tCtrl+O", "the shortcut stays as it is");
+    });
+
+    [Fact]
+    public Task Apply_German_TranslatesTheMenus() => Gui.Run(() => {
+        using var scope = new InterfaceLanguageScope();
+
+        InterfaceLanguage.Apply("de");
+
+        Gettext._("&File").Should().Be("&Datei");
+        Gettext._("&Open torrent file...\tCtrl+O").Should().Be("Torrent-Datei &öffnen...\tCtrl+O");
+        Gettext._("Paused").Should().Be("Pausiert");
+    });
+
+    [Theory]
+    [InlineData(1, "1 торрент")]
+    [InlineData(3, "3 торрента")]
+    [InlineData(5, "5 торрентов")]
+    [InlineData(11, "11 торрентов")]
+    [InlineData(21, "21 торрент")]
+    [InlineData(22, "22 торрента")]
+    public Task Apply_Russian_UsesItsThreePluralForms(int count, string expected) => Gui.Run(() => {
+        using var scope = new InterfaceLanguageScope();
+
+        InterfaceLanguage.Apply("ru");
+
+        Gettext._n("{0} torrent", "{0} torrents", count, count).Should().Be(expected);
     });
 
     [Fact]

@@ -59,7 +59,10 @@ UI decision. The target is WCAG 2.2 AA, read through WCAG2ICT, with JAWS and NVD
   `MnemonicTests` checks them all in every language.
 - An entry left untranslated can still come out translated: `_` looks in wxWidgets' own catalog
   too, so French showed "&Size:" as wxWidgets' "&Taille :". Such a string counts in the mnemonic
-  checks; when it collides, translate the entry.
+  checks; when it collides, translate the entry. It works the other way too: wxWidgets' stock
+  Cancel button reads Ondine's own "Cancel" entry, so it is Hebrew in Hebrew while OK stays English.
+- Every catalog is translated in full (TranslationCatalogTests rejects an empty entry). The
+  fixed terms of each language are in docs/glossaries/<code>.json; follow them.
 - `Utils/InterfaceLanguage.Apply(setting)` puts the interface in a language, before any window
   is created: the catalogs (what `Translations.Use(App.Name, language)` does, but read from
   `ondine.dll` rather than the entry assembly, so tests load them too), then
@@ -69,7 +72,8 @@ UI decision. The target is WCAG 2.2 AA, read through WCAG2ICT, with JAWS and NVD
   `GetBestTranslation` leaves English out and would name the next preferred language.
 - **Right to left:** open windows keep their direction until they're rebuilt.
 - wxWidgets has no Hebrew catalog of its own, so its stock text (button labels) stays English in
-  Hebrew.
+  Hebrew. Hebrew mnemonics are Hebrew letters; Hebrew sizes and speeds keep KB, MB and KB/s in
+  Latin letters after a left-to-right mark, so the number comes first.
 - **Changing the language** applies at once: the main window is rebuilt (as SIC!'s
   `MainWindow.ApplyLocalization` re-translates its window).
 - `UILocale` can't be set to a language, so number and date formats follow .NET's

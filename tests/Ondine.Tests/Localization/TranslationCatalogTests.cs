@@ -59,7 +59,7 @@ public sealed partial class TranslationCatalogTests {
         PoCatalog.Load(language).PluralFormCount.Should().HaveValue().And.BeGreaterThan(0);
     }
 
-    [Theory(Skip = "Until Task 18, which translates the catalogs")]
+    [Theory]
     [MemberData(nameof(Languages))]
     public void Catalog_HasNoEmptyTranslations(string language) {
         PoCatalog.Load(language).Entries.Where(entry => !entry.IsTranslated).Should().BeEmpty();

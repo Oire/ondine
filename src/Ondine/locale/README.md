@@ -75,6 +75,9 @@ Then translate what's new, review each fuzzy entry and remove its `fuzzy` flag, 
   warnings, errors here, fail the build otherwise. A shortcut may use the language's key names,
   such as `Strg+O` in German.
 - **Menu mnemonics are unique within each menu** in every catalog, as they are in English.
+- **Follow the glossary.** `docs/glossaries/<code>.json` at the repository's root holds each
+  language's fixed terms (torrent, seed, peer, the status words, the units); the manual uses the
+  same words.
 - **Ukrainian says «папка», never «тека»**, as Ukrainian Windows does. In Russian and Ukrainian,
   a name after a generic noun that doesn't decline with it takes « » quotes: папка «Загрузки»,
   меню «Пуск».

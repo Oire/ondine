@@ -1,11 +1,13 @@
 using System.Globalization;
+using Oire.Ondine.Engine;
 using WxKit;
 
 namespace Oire.Ondine.Tests.Localization;
 
 /// <summary>
 /// Puts back what <see cref="Utils.InterfaceLanguage.Apply"/> changes (the translations, the layout direction
-/// and the four cultures) when disposed, so a test that applies a language leaves the next test in English.
+/// and the four cultures), and the engine's own text, when disposed, so a test that applies a language leaves the
+/// next test in English.
 /// Create and dispose it on the GUI thread.
 /// </summary>
 internal sealed class InterfaceLanguageScope: IDisposable {
@@ -18,6 +20,7 @@ internal sealed class InterfaceLanguageScope: IDisposable {
     public void Dispose() {
         // The test program never sets translations up, so none is what it started with.
         Translations.Current = null;
+        EngineText.ResetTranslator();
         Application.LayoutDirection = _direction;
         CultureInfo.CurrentCulture = _culture;
         CultureInfo.CurrentUICulture = _uiCulture;

@@ -119,6 +119,8 @@ internal sealed class WindowCatalog: IDisposable {
     /// </summary>
     public static void UseLanguage(string language) {
         InterfaceLanguage.Apply(language).Should().Be(language);
+        // As Program does, so sizes ("5.76 GB") are in the language too; InterfaceLanguageScope puts English back.
+        EngineText.UseTranslator(Gettext._);
         if (language != LanguageList.English) {
             Translations.Current.Should().NotBeNull();
             Translations.Current!.IsLoaded(App.Name).Should()

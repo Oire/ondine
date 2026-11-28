@@ -217,7 +217,7 @@ msgstr ""
 
 #: Ui/AddTorrentDialog.cs:55
 #: Ui/AddTorrentDialog.cs:191
-#: Ui/Columns.cs:31
+#: Ui/Columns.cs:32
 #: Ui/DetailsDialog.cs:76
 msgid "Size"
 msgstr ""
@@ -244,94 +244,95 @@ msgstr ""
 msgid "Choose at least one file to download."
 msgstr ""
 
-#: Ui/Columns.cs:28
+#: Ui/Columns.cs:29
 msgid "Name"
 msgstr ""
 
-#: Ui/Columns.cs:29
+#: Ui/Columns.cs:30
 msgid "Status"
 msgstr ""
 
-#: Ui/Columns.cs:30
+#: Ui/Columns.cs:31
 #: Ui/DetailsDialog.cs:76
 #: Ui/DetailsDialog.cs:100
 msgid "Progress"
 msgstr ""
 
-#: Ui/Columns.cs:32
+#: Ui/Columns.cs:33
 #: Ui/DetailsDialog.cs:100
 msgid "Download speed"
 msgstr ""
 
-#: Ui/Columns.cs:33
+#: Ui/Columns.cs:34
 #: Ui/DetailsDialog.cs:100
 msgid "Upload speed"
 msgstr ""
 
-#: Ui/Columns.cs:34
+#: Ui/Columns.cs:35
 msgid "Seeds"
 msgstr ""
 
-#: Ui/Columns.cs:35
+#: Ui/Columns.cs:36
 #: Ui/DetailsDialog.cs:98
 #: Ui/DetailsDialog.cs:108
 msgid "Peers"
 msgstr ""
 
-#: Ui/Columns.cs:36
+#: Ui/Columns.cs:37
 msgid "Time left"
 msgstr ""
 
-#: Ui/Columns.cs:37
+#: Ui/Columns.cs:38
 msgid "Ratio"
 msgstr ""
 
-#: Ui/Columns.cs:45
+#: Ui/Columns.cs:46
 msgid "&Name"
 msgstr ""
 
-#: Ui/Columns.cs:46
+#: Ui/Columns.cs:47
 msgid "S&tatus"
 msgstr ""
 
-#: Ui/Columns.cs:47
+#: Ui/Columns.cs:48
 msgid "&Progress"
 msgstr ""
 
-#: Ui/Columns.cs:48
+#: Ui/Columns.cs:49
 msgid "Si&ze"
 msgstr ""
 
-#: Ui/Columns.cs:49
+#: Ui/Columns.cs:50
 msgid "&Download speed"
 msgstr ""
 
-#: Ui/Columns.cs:50
+#: Ui/Columns.cs:51
 msgid "&Upload speed"
 msgstr ""
 
-#: Ui/Columns.cs:51
+#: Ui/Columns.cs:52
 msgid "S&eeds"
 msgstr ""
 
-#: Ui/Columns.cs:52
+#: Ui/Columns.cs:53
 msgid "Pee&rs"
 msgstr ""
 
-#: Ui/Columns.cs:53
+#: Ui/Columns.cs:54
 msgid "Time &left"
 msgstr ""
 
-#: Ui/Columns.cs:54
+#: Ui/Columns.cs:55
 msgid "Rat&io"
 msgstr ""
 
-#: Ui/Columns.cs:62
+#: Ui/Columns.cs:63
 #: Ui/DetailsDialog.cs:175
 msgid "Name not known yet"
 msgstr ""
 
-#: Ui/Columns.cs:67
+#: Ui/Columns.cs:68
+#: Ui/Columns.cs:91
 #: Ui/DetailsDialog.cs:59
 #: Ui/DetailsDialog.cs:237
 #: Ui/Formatting.cs:50
@@ -339,7 +340,7 @@ msgid "Unknown"
 msgstr ""
 
 #. TRANSLATORS: Connected seeds or peers, then how many the whole swarm has: "3 of 120".
-#: Ui/Columns.cs:82
+#: Ui/Columns.cs:135
 #, csharp-format
 msgid "{0} of {1}"
 msgstr ""

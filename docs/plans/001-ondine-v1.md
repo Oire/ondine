@@ -41,7 +41,7 @@ plan and shares no code.
 - [x] Finished downloads, VPN lost, VPN back and errors raise Windows toasts and play Ondine's own sounds; each event, and the sounds, can be turned off in Settings
 - [x] A global hotkey (Ctrl+Alt+Shift+O by default, changeable or off in Settings) shows Ondine from anywhere, and hides it when it's in front
 - [x] Settings (General, Connection, VPN protection, Notifications) are saved to `%APPDATA%\Oire\Ondine\settings.json` and survive a missing or damaged file
-- [ ] The interface is available in English, Russian, Ukrainian, French, Hebrew and German, and a test proves the embedded catalogs load. Changing the language in Settings applies at once, without a restart. Hebrew lays out right to left, and no catalog has fuzzy entries or duplicate menu mnemonics
+- [x] The interface is available in English, Russian, Ukrainian, French, Hebrew and German, and a test proves the embedded catalogs load. Changing the language in Settings applies at once, without a restart. Hebrew lays out right to left, and no catalog has fuzzy entries or duplicate menu mnemonics
 - [x] Every window passes an automated layout check (no overlapping controls, nothing outside its window, no clipped label), and screenshots of every window in English and Hebrew are written for review
 - [ ] Help → User manual (F1) opens the HTML manual in the interface language, and Help → About is Shift+F1
 - [ ] Ondine checks for updates on startup and from Help, shows an accessible "Update available" dialog, and installs a signed update
@@ -928,16 +928,22 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 #### Files
 - Modify: `src/Ondine/locale/Ondine.pot`, `src/Ondine/locale/{ru,uk,fr,he,de}/Ondine.po`
 - Modify: `tests/Ondine.Tests/Localization/CatalogLoadingTests.cs`
+- As built: also `docs/glossaries/{ru,uk,fr,de,he}.json`, `tests/Ondine.Tests/Localization/TranslationCatalogTests.cs` and `InterfaceLanguageScope.cs`, `tests/Ondine.Tests/Ui/WindowCatalog.cs`, `CLAUDE.md`.
 
 #### Steps
-- [ ] Regenerate the template with `dotnet build -t:WxKitExtract` and merge it into every catalog with `-t:WxKitUpdateCatalogs`.
-- [ ] Translate Russian, Ukrainian (with «папка», never «тека»), French, Hebrew and German in full:
+- [x] Regenerate the template with `dotnet build -t:WxKitExtract` and merge it into every catalog with `-t:WxKitUpdateCatalogs`.
+  - As built: only source references had moved; no string changed.
+- [x] Translate Russian, Ukrainian (with «папка», never «тека»), French, Hebrew and German in full:
   - Keep `{0}` placeholders and `\t` shortcuts.
   - Choose mnemonics that don't collide.
   - Use the plural forms from each catalog's header.
-- [ ] Write a glossary at `docs/glossaries/<code>.json` (outside `help/`, so the installer doesn't ship it) for the fixed terms (torrent, seed, peer, magnet link, kill switch, adapter, queued, metered network, Blocked by VPN), for the manual to use later.
-- [ ] Turn on the translated-string check in `CatalogLoadingTests` (a known menu string comes back in German).
-- [ ] `Check-Catalogs.ps1`, `MnemonicTests` and the build pass with no WXKIT warnings.
+  - As built: all 303 entries in every catalog. Shortcuts keep their English key names (`Ctrl+O`, `Delete`) in every language, German included, as the hotkey field writes them. The status words are nouns or adjectives, since the same entries name the View, Show filters ("Torrents: Seeding"). Names go after a colon or a dash where a case ending would otherwise be needed (Russian «Приостановлено: {0}», German "Pausiert: {0}"). Hebrew sizes and speeds keep KB, MB and KB/s in Latin letters with a left-to-right mark before the number, so they read "5.76 GB" and not "GB 5.76" in a right-to-left list; Hebrew mnemonics are Hebrew letters, as in PlanCake's Hebrew catalog. Quoted status names keep their words together with non-breaking spaces; French takes a non-breaking space before a colon and inside « », and a narrow one before ? ! ;. The stock buttons' own wxWidgets labels were checked in every catalog (Apply is "&Применить", "&Застосувати", "&Appliquer" and "Ü&bernehmen"; OK, Cancel and Close have no mnemonic on Windows), and no label shares a letter with them. Because wxKit 0.1.1's `_()` looks in every loaded catalog, wxWidgets' stock Cancel button now reads "ביטול" in Hebrew from Ondine's own "Cancel" entry, while OK and Apply stay English there.
+- [x] Write a glossary at `docs/glossaries/<code>.json` (outside `help/`, so the installer doesn't ship it) for the fixed terms (torrent, seed, peer, magnet link, kill switch, adapter, queued, metered network, Blocked by VPN), for the manual to use later.
+  - As built: PlanCake's glossary format (language, names, direction, never-translate rules, terms with context and notes), with every status word, the units, and Windows' own names for metered connections, the notification area and network adapters.
+- [x] Turn on the translated-string check in `CatalogLoadingTests` (a known menu string comes back in German).
+  - As built: every translated language returns a translated menu string with its shortcut kept; German returns "&Datei" and "Torrent-Datei &öffnen...\tCtrl+O"; Russian picks each of its three plural forms (1, 3, 5, 11, 21, 22). `Catalog_HasNoEmptyTranslations` is on. `WindowCatalog` now hands the engine's text to the catalogs as `Program` does, so sizes in the window tests and screenshots are in the language too.
+- [x] `Check-Catalogs.ps1`, `MnemonicTests` and the build pass with no WXKIT warnings.
+  - As built: `MnemonicTests` found one collision on the first run (Russian Sort by: «Пи&ры» against «&Размер»), fixed as «Пир&ы». `LayoutTests` pass in English, German and Hebrew; screenshots of every window in English, Hebrew, German, Russian, Ukrainian and French were looked at (the last four through a temporary change to `ScreenshotTests`): nothing clipped or overflowing.
 
 ### Task 19: Installer, file associations and the toast shortcut
 
