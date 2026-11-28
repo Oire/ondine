@@ -42,7 +42,7 @@ plan and shares no code.
 - [x] A global hotkey (Ctrl+Alt+Shift+O by default, changeable or off in Settings) shows Ondine from anywhere, and hides it when it's in front
 - [x] Settings (General, Connection, VPN protection, Notifications) are saved to `%APPDATA%\Oire\Ondine\settings.json` and survive a missing or damaged file
 - [ ] The interface is available in English, Russian, Ukrainian, French, Hebrew and German, and a test proves the embedded catalogs load. Changing the language in Settings applies at once, without a restart. Hebrew lays out right to left, and no catalog has fuzzy entries or duplicate menu mnemonics
-- [ ] Every window passes an automated layout check (no overlapping controls, nothing outside its window, no clipped label), and screenshots of every window in English and Hebrew are written for review
+- [x] Every window passes an automated layout check (no overlapping controls, nothing outside its window, no clipped label), and screenshots of every window in English and Hebrew are written for review
 - [ ] Help → User manual (F1) opens the HTML manual in the interface language, and Help → About is Shift+F1
 - [ ] Ondine checks for updates on startup and from Help, shows an accessible "Update available" dialog, and installs a signed update
 - [ ] The Inno Setup installer registers `.torrent` files and `magnet:` links and creates the Start-menu shortcut toasts need
@@ -896,25 +896,31 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - Create: `tests/Ondine.Tests/Ui/WindowCatalog.cs`, `tests/Ondine.Tests/Ui/MnemonicTests.cs`, `tests/Ondine.Tests/Ui/LabelTests.cs`, `tests/Ondine.Tests/Ui/TextDirectionTests.cs`
 - Create: `tests/Ondine.Tests/Ui/LayoutTests.cs`, `tests/Ondine.Tests/Ui/LayoutInspector.cs`, `tests/Ondine.Tests/Ui/LayoutProblem.cs`, `tests/Ondine.Tests/Ui/ScreenshotTests.cs`
 - Modify: `.gitignore` (`artifacts/`), `CLAUDE.md`
+- As built: also `WindowEntry.cs` (one catalog entry: name, type, builder), `WindowTree.cs` (the visible controls, a notebook's chosen tab only, live regions left out; captions, stock buttons, how a control is named in a message) and `WindowCapture.cs` (the screenshot itself); `.gitignore` needed no change, since the Visual Studio template's `artifacts/` line already ignores the folder; `src/Ondine/locale/de/Ondine.po` and `fr/Ondine.po` (three entries translated, see `MnemonicTests`).
 
 #### Steps
-- [ ] Write `WindowCatalog`, a hand-written list that builds every Ondine `Frame` and `Dialog` subclass, with fakes of the engine-side interfaces: `MainWindow`, `AddTorrentDialog`, `DetailsDialog`, `SettingsDialog` (each of its pages), `ColumnsDialog`. Task 20 adds `UpdateDialog`.
+- [x] Write `WindowCatalog`, a hand-written list that builds every Ondine `Frame` and `Dialog` subclass, with fakes of the engine-side interfaces: `MainWindow`, `AddTorrentDialog`, `DetailsDialog`, `SettingsDialog` (each of its pages), `ColumnsDialog`. Task 20 adds `UpdateDialog`.
   - A reflection test compares it with every non-abstract `Frame` and `Dialog` subclass in the Ondine assembly, and fails when one is missing, as PlanCake's `MnemonicTests` does.
   - The message dialogs built by `RemoveConfirmation` and `FirstRunPrompt`, and the native About box, aren't subclasses; their own tests (Tasks 13, 16 and 11) check their text.
-- [ ] `MnemonicTests`, in every language in `LanguageList`:
+  - As built: 11 entries, each tab its own (`MainWindow` with five sample torrents, `AddTorrentDialog` for a torrent file and for a magnet link, `DetailsDialog-General`/`-Files`/`-Peers`, `SettingsDialog-General`/`-Connection`/`-Vpn`/`-Notifications`, `ColumnsDialog`), over `MainWindowFixture`'s fakes with a hidden parent frame. `WindowCatalog.Run(name, language, show, body)` puts the language in force inside an `InterfaceLanguageScope` (checking the catalog loaded), builds the window, shows it when asked, and destroys everything afterwards. The reflection test and a second one, that every tab of every window with tabs has an entry, are in `MnemonicTests`.
+- [x] `MnemonicTests`, in every language in `LanguageList`:
   - No duplicate `&` letter in any menu level, or among the labels, buttons and checkboxes of one window or page.
   - Every button and checkbox has a mnemonic. The exception is stock buttons (`StandardId` Ok, Cancel, Apply and Close), whose labels come from wxWidgets.
-- [ ] `LabelTests`: every text field, choice, spin control and list in every window has a non-empty accessible name.
-- [ ] `TextDirectionTests`: in Hebrew every window's `LayoutDirection` is right to left, and in English left to right.
-- [ ] Write `LayoutInspector`, which walks a shown window's visible `Children` recursively and reports `LayoutProblem`s:
+  - As built: every menu level of the main window (the context menu included) and the tray menu, every item with a mnemonic of its own; each catalog window's visible labels, buttons, check boxes and group boxes (stock buttons included in the uniqueness check, since Apply has one). It found three real collisions, fixed in the catalogs: German's stock "Ü&bernehmen" against the untranslated "&Browse..." (General) and "The VPN connection is &back" (Notifications), now "&Durchsuchen..." and "Die VPN-Verbindung ist &wieder da"; and in French "&Size:", untranslated in Ondine's catalog but translated by wxWidgets' own as "&Taille :" (`_` looks in every loaded catalog), against "&Trackers:" in Details, now "Tai&lle :".
+- [x] `LabelTests`: every text field, choice, spin control and list in every window has a non-empty accessible name.
+- [x] `TextDirectionTests`: in Hebrew every window's `LayoutDirection` is right to left, and in English left to right.
+- [x] Write `LayoutInspector`, which walks a shown window's visible `Children` recursively and reports `LayoutProblem`s:
   - Two visible siblings whose `Rect`s overlap (beyond a 1-pixel border tolerance).
   - A control that reaches outside its parent's `ClientRect`.
   - A label, button or checkbox narrower or shorter than its `BestSize`, which means its text is clipped.
   - A control of zero width or height.
-- [ ] `LayoutTests`: every window in `WindowCatalog`, shown at its initial size, has no `LayoutProblem`, in English, in German (the longest strings) and in Hebrew. A failure names the window, the control (its label or accessible name) and the problem.
-- [ ] `ScreenshotTests`, marked `[Trait("Category", "Screenshots")]`, which the test validation command and CI leave out with `--filter-not-trait "Category=Screenshots"`: each window in `WindowCatalog`, shown, is captured to `artifacts/screenshots/<language>/<Window>.png` in English and Hebrew. The run is `dotnet test --project tests/Ondine.Tests -- --filter-trait "Category=Screenshots"`. After any task that adds or changes a window, the agent runs it and looks at the images: alignment, spacing, nothing crowded or cut off.
-- [ ] Add both to `CLAUDE.md`: the layout rules, the screenshot command, and that screenshots are looked at before a UI change is finished.
-- [ ] All of these run in the GUI harness.
+  - As built: live regions are left out (empty labels outside every sizer), and a frame's status bar may sit below the client area, where wxWidgets puts it. A test places controls by hand, wrongly, and checks that each of the four problems is found and named.
+- [x] `LayoutTests`: every window in `WindowCatalog`, shown at its initial size, has no `LayoutProblem`, in English, in German (the longest strings) and in Hebrew. A failure names the window, the control (its label or accessible name) and the problem.
+  - As built: every window passed in all three languages on the first run, so no window needed a fix.
+- [x] `ScreenshotTests`, marked `[Trait("Category", "Screenshots")]`, which the test validation command and CI leave out with `--filter-not-trait "Category=Screenshots"`: each window in `WindowCatalog`, shown, is captured to `artifacts/screenshots/<language>/<Window>.png` in English and Hebrew. The run is `dotnet test --project tests/Ondine.Tests -- --filter-trait "Category=Screenshots"`. After any task that adds or changes a window, the agent runs it and looks at the images: alignment, spacing, nothing crowded or cut off.
+  - As built: `WindowCapture` has Windows draw the window itself (`PrintWindow` with `PW_RENDERFULLCONTENT` into a 32-bit DIB), crops the invisible resize borders (`DWMWA_EXTENDED_FRAME_BOUNDS`), turns a right-to-left window's picture back (it comes out mirrored), and hands it to wxKit as a BMP to save as PNG. wxKit 0.1.1 has `Image.AddPngHandler()`, which `Bitmap.SaveFile` lacked before; the capture checks `Image.ImageExtensionWildcard` lists PNG before saving, so a missing handler fails the test instead of waiting on wxWidgets' message box. A `WindowDC` + `Blit` copy, the plan's first idea, took other windows on the screen into the picture and left text transparent. Looked at all 22: every window lays out cleanly in both languages; in Hebrew, English strings not translated yet show bidi reordering ("torrents 5", "KB/s 62.5", a full stop at the start), which Task 18's translations remove. The main window's columns other than Name fit their headings only (Task 11's design), so values such as Downloading, 5.76 GB or 12 of 340 are cut short with an ellipsis while the list has room to spare.
+- [x] Add both to `CLAUDE.md`: the layout rules, the screenshot command, and that screenshots are looked at before a UI change is finished.
+- [x] All of these run in the GUI harness.
 
 ### Task 18: Translate the interface
 

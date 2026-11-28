@@ -197,7 +197,7 @@ msgstr ""
 
 #: Ui/AddTorrentDialog.cs:33 Ui/SettingsPages/GeneralPage.cs:50
 msgid "&Browse..."
-msgstr ""
+msgstr "&Durchsuchen..."
 
 #: Ui/AddTorrentDialog.cs:48
 msgid "&Files to download:"
@@ -1076,7 +1076,7 @@ msgstr ""
 
 #: Ui/SettingsPages/NotificationsPage.cs:23
 msgid "The VPN connection is &back"
-msgstr ""
+msgstr "Die VPN-Verbindung ist &wieder da"
 
 #: Ui/SettingsPages/NotificationsPage.cs:24
 msgid "A torrent stops with an &error"

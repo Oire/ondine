@@ -384,7 +384,7 @@ msgstr ""
 
 #: Ui/DetailsDialog.cs:57
 msgid "&Size:"
-msgstr ""
+msgstr "Tai&lle :"
 
 #: Ui/DetailsDialog.cs:60
 msgid "&Added:"

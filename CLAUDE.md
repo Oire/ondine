@@ -54,7 +54,12 @@ UI decision. The target is WCAG 2.2 AA, read through WCAG2ICT, with JAWS and NVD
   English while looking translated. `locale/scripts/Check-Catalogs.ps1` rejects them, in CI too.
 - The WXKIT1001–1005 catalog warnings (accelerators and shortcuts lost or added in a
   translation) are errors here, through `MSBuildTreatWarningsAsErrors`.
-- **Menu mnemonics are unique per menu level in every catalog.**
+- **Menu mnemonics are unique per menu level in every catalog**, and so are the mnemonics of
+  each window and tab, wxWidgets' stock Apply button included ("Ü&bernehmen" in German).
+  `MnemonicTests` checks them all in every language.
+- An entry left untranslated can still come out translated: `_` looks in wxWidgets' own catalog
+  too, so French showed "&Size:" as wxWidgets' "&Taille :". Such a string counts in the mnemonic
+  checks; when it collides, translate the entry.
 - `Utils/InterfaceLanguage.Apply(setting)` puts the interface in a language, before any window
   is created: the catalogs (what `Translations.Use(App.Name, language)` does, but read from
   `ondine.dll` rather than the entry assembly, so tests load them too), then
@@ -151,9 +156,22 @@ run `dotnet format Ondine.slnx` before pushing.
 - Labels sit before their fields; dialog buttons go in a `StdDialogButtonSizer`.
 - The Settings dialog follows wxKit's `samples/Settings/SettingsDialog.cs`: a `Dialog` with a
   `Notebook` and OK, Cancel and Apply. Changes apply on OK or Apply, never on the fly.
-- Every window passes an automated layout check (no overlapping controls, nothing outside its
-  window, no clipped label) and gets screenshots in English and Hebrew. A new window joins both,
-  and the change that adds or alters a window looks at its screenshots before it's done.
+- **Every window is in `tests/Ondine.Tests/Ui/WindowCatalog.cs`**, built over fakes with sample
+  torrents, each tab of a window with tabs as an entry of its own. A reflection test in
+  `MnemonicTests` fails when a `Frame` or `Dialog` subclass is missing from it, and another when a
+  tab is. Through the catalog, every window is checked for mnemonics (every language), labels,
+  direction (English and Hebrew) and layout (English, German and Hebrew).
+- **The layout check** (`LayoutInspector`) shows each window at the size it opens at and walks
+  its visible controls (a notebook's chosen tab only). It fails on two sibling controls that
+  overlap by more than a pixel, a control reaching outside its parent's client area (a frame's
+  status bar may sit below it), a label, button or check box smaller than its `BestSize` (its
+  text is cut), and a control with no width or height. Fix the window, with sizers, rather than
+  the check.
+- **Screenshots:** `dotnet test --project tests/Ondine.Tests -- --filter-trait "Category=Screenshots"`
+  writes every catalog window to `artifacts/screenshots/<en|he>/<entry>.png` (gitignored). The
+  change that adds or alters a window runs it and looks at both languages before it's done:
+  alignment, spacing, nothing crowded or cut off. Windows draws each window itself
+  (`PrintWindow`, in `WindowCapture`), so other windows on the screen stay out of the pictures.
 
 ## wxKit facts that shape the code
 
@@ -262,9 +280,12 @@ the GUI thread, giving up after 10 seconds.
   `IKillSwitchControl`, `IMeteredState`, `IMeteredWatch`, `IAutostart`, `IHotkeyRegistrar`)
   with hand-written fakes.
 - A test that can't pass until a later task is written anyway with `Skip = "Until Task N"`.
-- The screenshot tests (trait `Category=Screenshots`) run only on request:
-  `dotnet test --project tests/Ondine.Tests -- --filter-not-trait "Category=Screenshots"` is the
-  everyday command and CI's.
+- The screenshot tests (trait `Category=Screenshots`) run only on request (see "Layout without
+  a designer"): `dotnet test --project tests/Ondine.Tests -- --filter-not-trait "Category=Screenshots"`
+  is the everyday command and CI's.
+- A test that puts the interface in another language does it through
+  `WindowCatalog.UseLanguage` or `InterfaceLanguage.Apply` inside an `InterfaceLanguageScope`,
+  which brings English back for the next test.
 
 ## Validation
 
