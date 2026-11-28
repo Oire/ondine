@@ -25,7 +25,8 @@ plan and shares no code.
 ## Done when
 
 - [x] Pressing Ctrl+V in the main window with a magnet link, or with `.torrent` files copied in Explorer, adds them; they download into the default folder and then seed, and the focus lands on the new row
-- [ ] With the kill switch off (the default), torrents start downloading as soon as they are added, with no VPN configured
+- [x] With the kill switch off (the default), torrents start downloading as soon as they are added, with no VPN configured
+  - Checked in Task 22: the default is off (`SettingsServiceTests`), `KillSwitchServiceTests.Off_StartsTheEngineAtOnceOnAnyAddress`, and added torrents start and download on a real engine (`TorrentServiceTests`, `LoopbackDownloadTests`). A real magnet link in the installed app is part of the Post-completion screen reader pass.
 - [x] Ctrl+O, dragging files onto the window, and opening a `.torrent` file or magnet link from outside (forwarded to the already running copy) all add torrents the same way
 - [ ] The main list shows Name, Status, Progress, Size, Download speed, Upload speed, Seeds, Peers, Time left and Ratio, updates every second without moving the focus or re-sorting under the user, and JAWS reads the focused row
 - [x] Pause/resume (Ctrl+P), remove with or without files (Delete), Details (Enter on a row), and opening the download folder (Ctrl+E) work from the keyboard and from menus, and the user's own actions are announced through `LiveRegion`
@@ -33,7 +34,8 @@ plan and shares no code.
 - [ ] With the kill switch on, the engine never starts without the adapter and stops before anything else happens when the adapter's address disappears or changes. Torrents paused by a block resume by themselves only when automatic resume is on. Resume is refused while blocked, with the announcement "Resume blocked, your VPN is off"
 - [x] UPnP, NAT-PMP and local peer discovery are always off in v1, whatever the kill switch setting
 - [x] With the kill switch on and the VPN not connected, nothing listens and nothing is sent: the engine has no listener and no DHT, and torrents added in that state wait as Blocked by VPN
-- [ ] With "Reserve disk space when adding" on (the default), a torrent bigger than the free space on its drive is refused when it's added, with a message giving both sizes; a magnet link is checked when its details arrive, and stopped with the error "Not enough disk space" if it doesn't fit, which survives a restart. The files are preallocated
+- [x] With "Reserve disk space when adding" on (the default), a torrent bigger than the free space on its drive is refused when it's added, with a message giving both sizes; a magnet link is checked when its details arrive, and stopped with the error "Not enough disk space" if it doesn't fit, which survives a restart. The files are preallocated
+  - Checked in Task 22: refusal with both sizes (`DiskSpaceCheckerTests`, `AddFlowTests`, `MainWindowAddTests`), the magnet check on arrival (`TorrentServiceTests`), the error surviving a restart (`TorrentStorageServiceTests.TheService_ANoSpaceErrorSurvivesARestart_SoTheTorrentDoesNotStart`), and preallocation since the `FileCreatingPieceWriter` fix (`FileCreatingPieceWriterTests`, `EngineBuilderTests.Build_PreallocatesFilesOnlyWithReserveDiskSpaceOn`, the loopback download's files not sparse).
 - [x] "Maximum active downloads" and "Maximum active seeds" (0 = no limit, the default) keep the rest Queued, and a queued torrent starts as soon as a slot frees up
 - [ ] With "Pause on metered networks" on (the default), torrents pause while Windows reports the connection as metered and resume when it isn't; the user can still resume one by hand
 - [x] View → Show filters the list (All, Downloading, Seeding, Paused, With errors); the choice is remembered, and the list's name and the status bar say what's shown
@@ -1045,9 +1047,10 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 #### Files
 - Modify: `README.md`, `CLAUDE.md`, `CHANGELOG.md`
 - Create: `docs/leak-testing.md`
+- As built: also `changelogs/1.0.0.md` and this plan.
 
 #### Steps
-- [ ] README:
+- [x] README:
   - What Ondine is and isn't.
   - Installing, and making Ondine the handler for `.torrent` and `magnet:` in Default apps.
   - The kill switch in plain words:
@@ -1059,7 +1062,8 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - Active-torrent limits, pausing on metered networks, and the View → Show filter.
   - Building from source, including gettext.
   - License.
-- [ ] `CLAUDE.md`:
+  - As built: the short README extended with sections in this order: what Ondine is not, installing (requirements, the Start-menu shortcuts, the languages, the manual) with Default apps on Windows 11 and 10, adding and following torrents, the kill switch (which VPNs, TUN mode, turning it on with the filtered adapter list, when the VPN drops, DNS and PPTP), incoming connections, the queue, metered networks and the Show filter, keyboard shortcuts as a list (the menu shortcuts, Ctrl+V, Ctrl+Shift+P, Enter, Shift+F10 or the Applications key, F5 in Details, Ctrl+Alt+Shift+O, the tray icon's keys), reporting a problem (the issues page and the logs), building from source (the catalog check, gettext, the installer with `-AllowDirty`), and the license with the third-party notices. Headings, short paragraphs and lists only; the wording follows the manual's.
+- [x] `CLAUDE.md`:
   - The layering rule: `Ui/` vs `Engine/` and `KillSwitch/`, and `Engine/` options mapped from `AppSettings`.
   - The threading rule: `Application.Post` in every `Ui/` handler of an engine or kill switch event.
   - Kill switch rules:
@@ -1072,7 +1076,8 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
   - Localization rules, and rebuilding the main window on a language change.
   - Releasing: the installer, the appcast and deploy, and the changelogs.
   - Its size: if it's over about 40,000 characters, move areas into `docs/architecture/` as Task 1 describes.
-- [ ] `docs/leak-testing.md`, the manual release check:
+  - As built: the layering, threading, localization and most wxKit rules were already there from earlier tasks, so only what was missing was added. The kill switch section gained `StopForBlockAsync` setting Blocked first, the HTTP handler swap on every `BindAddress` change, the HTTP tracker creators and the UDP tracker copy, and "Task 3's tests stay" (`BindingTests`, plus the leak test). The list's line now says how `TorrentListView` handles Enter, Space and double-click (`RowOpened`). Dependencies lists what to check when moving MonoTorrent: the settings API and `DhtEndPoint`, the UDP tracker copy and the HTTP tracker creators, the two stop races in `StopLockedAsync`, `FileCreatingPieceWriter`, then `BindingTests`, `StatusMapperTests`, the loopback download tests and the leak test. A new Releasing section after PlanCake's: the one-time production update key, catalogs and manuals, the changelogs, `Build-Installer.ps1 -Appcast`/`-Deploy`, the four-part tag, the GitHub release, the next cycle's tag. Structure names what `docs/` holds. 26,552 characters, so nothing moved to `docs/architecture/`.
+- [x] `docs/leak-testing.md`, the manual release check:
   - **Capture:** `pktmon` on the physical adapter, filtered to Ondine's port, plus ipleak.net's torrent detection magnet link.
   - **VPNs:** WireGuard, OpenVPN, a Windows built-in VPN (IKEv2 or SSTP, plus PPTP), AmneziaWG, and sing-box or v2rayN in TUN mode.
   - **Cases:**
@@ -1081,8 +1086,11 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
     - Starting before the VPN, and adding a magnet link before it connects (nothing may listen or send).
     - Turning the switch on while downloading.
   - **Passing:** no BitTorrent packets on the physical adapter, and ipleak.net never shows the real IP.
-- [ ] `CHANGELOG.md`: an Unreleased entry listing v1's features, and `changelogs/<version>.md` for the appcast when the version is set.
-- [ ] The manual: check that Task 21's manual still matches what shipped (every setting, menu item and key), and update it with the `write-manual` skill's update mode if not.
+  - As built: written as steps. Preparing sets a fixed incoming port (with 0 the listener and the DHT get random ports a filter can't name), finds the physical adapter's `pktmon` id (`pktmon list`, matched against `Get-NetAdapter -Physical`) and sets the filter (`pktmon filter remove`, `pktmon filter add Ondine -p 51413`). Three checks per case: the capture (`pktmon start --capture --comp <id> --file-name`, `pktmon stop`, `pktmon etl2txt`, a `PktGroupId` count, `pktmon etl2pcap` for Wireshark); Ondine's sockets (`Get-NetTCPConnection` and `Get-NetUDPEndpoint -OwningProcess`, against the VPN adapter's addresses), added because outgoing peer and tracker connections use other local ports than the one the filter names; and ipleak.net's torrent detection. Six cases (the plan's, with reconnecting also tried with automatic resume off), the passing rules, an optional Wireshark look (port 6771 for local peer discovery), and what to record. DNS lookups aren't bound: a DNS query on the physical adapter is recorded with the VPN's name, not counted as a failure.
+- [x] `CHANGELOG.md`: an Unreleased entry listing v1's features, and `changelogs/<version>.md` for the appcast when the version is set.
+  - As built: the Unreleased entry follows PlanCake's format (a short introduction, then Added with bold leads in plain words), and the header says where the update dialog's notes come from. No tag exists yet, but `GitVersion.yml`'s `next-version` sets 1.0.0 and `Build-Installer.ps1` looks for `changelogs/<X.Y.Z.N>.md`, then `changelogs/<X.Y.Z>.md`, so the file it will need is known: `changelogs/1.0.0.md`, written now in PlanCake's style (one line, then a short list). The release step updates it if v1 changes before then.
+- [x] The manual: check that Task 21's manual still matches what shipped (every setting, menu item and key), and update it with the `write-manual` skill's update mode if not.
+  - As built: nothing under `src/`, `tests/` or `installer/` changed after the manual's commit. Every menu label in `MainWindow.cs` (the File, Torrent, View and Help items, with their keys after the tab), the window keys (Ctrl+V, Ctrl+Shift+P), F5 in Details, the hotkey's default, the tray icon's keys, and the labels of the Settings pages and dialogs are in `help/en/manual.html` as the code has them, so it wasn't updated.
 
 ## Technical details
 
@@ -1249,6 +1257,8 @@ Background events go to notifications (when on), Ondine's sounds (when on) and t
   - Queued torrents with a download limit of 1, and pausing on a metered network (Windows Settings → Network → set the connection as metered).
   - F5 in the Details dialog's Peers list.
   - The list's name is announced.
+  - JAWS reads the focused row, and the focus and the reading stay put while the list updates every second (Done when: the main list).
+  - With the kill switch on and a real VPN, unplugging it stops everything, and Ctrl+P says "Resume blocked, your VPN is off" (Done when: the kill switch); the leak test below covers the traffic.
   - The Update available dialog and its progress.
   - Reaching the tray icon with Windows+B and opening its menu from the keyboard (wxKit's tray window handles only mouse messages, so this may need a wxKit fix).
 - **Sounds:** listen to the five sounds (see Task 15) and swap any that don't fit.

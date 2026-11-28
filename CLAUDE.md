@@ -118,7 +118,19 @@ sake.
   creator, never when the engine is built: MonoTorrent's `Factories` are fixed when the
   `ClientEngine` is built.
 - Stop first, and fail closed: the engine never starts without the adapter, and stops before
-  anything else happens when the address disappears or changes.
+  anything else happens when the address disappears or changes. `StopForBlockAsync` sets
+  `BindAddress` to Blocked before anything else, and a failed rebind leaves it Blocked.
+- **Every change of `BindAddress` swaps the HTTP handlers** (`HttpHandlerHolder`): fresh ones
+  bound to the new address, the old ones disposed, so no pooled connection outlives its address.
+  MonoTorrent disposes its `HttpClient` after every request, so clients are built with
+  `disposeHandler: false` and the holder owns the handlers.
+- MonoTorrent's own `http`/`https` tracker creators call `Factories.Default`'s HTTP client
+  creator, not the one `WithHttpClientCreator` set, so `EngineBuilder` registers its own; UDP
+  trackers use `BoundUdpTrackerConnection`, Ondine's copy of MonoTorrent's (MIT).
+- **Task 3's tests stay.** `BindingTests` (loopback servers that record each connection's
+  source address, and a socket bound to 127.0.0.1 failing to reach the machine's own LAN
+  address) are the proof that the kill switch works; never weaken or delete them, and a new
+  socket path gets its test there. `docs/leak-testing.md` is the manual check on real VPNs.
 - UPnP, NAT-PMP and local peer discovery are always off in v1, whatever the kill switch
   setting: both settings are false and their creators are registered as no-ops.
 - DNS lookups (trackers, DHT bootstrap) go through the system resolver and aren't bound; the
@@ -181,7 +193,9 @@ run `dotnet format Ondine.slnx` before pushing.
 
 - **The list** is a `ListView` with `ListCtrlStyle.Report | ListCtrlStyle.Virtual`, fed from
   Ondine's own ordered list through `OnGetItemText`: `GetItemData` and `SortItems` aren't bound.
-  `ItemActivated` fires on Enter and on double-click.
+  wxWidgets raises `ItemActivated` on Enter and Space, only while a row is selected, and on
+  double-click, so `TorrentListView` takes Enter itself and raises `RowOpened` (Details opens for
+  the focused row), drops the Space one (Space only selects), and passes the double-click on.
 - **No hotkey event:** `RegisterHotKey` is bound but `wxEVT_HOTKEY` isn't, and there is no hook
   into a window's procedure, so Ondine registers its global hotkey on a hidden message-only
   window of its own.
@@ -203,12 +217,18 @@ run `dotnet format Ondine.slnx` before pushing.
 
 - `WxKit` is pinned to `0.1.1` and `MonoTorrent` to `3.9.0-alpha.unstable.rev0000` (read its
   source at tag `release-v3.9.0-alpha-0000`). Moving either is a deliberate change, never a
-  floating version. When moving MonoTorrent, check the settings API, `DhtEndPoint`, the copy of
-  its UDP tracker connection in `Engine/Binding`, and the binding tests. `TorrentService.StopLockedAsync`
-  works around two MonoTorrent stop races (a busy fast-resume file, and a finishing start that undoes a
-  stop); see whether a new version still has them. `Engine/FileCreatingPieceWriter` works around
-  `DiskWriter`'s race when it makes a sparse file, and does the preallocation itself, because `DiskWriter`
-  makes every data file sparse; check a new version for both.
+  floating version. When moving MonoTorrent, check:
+  - the settings API (`EngineSettingsBuilder`; on master the settings are records) and
+    `DhtEndPoint` (on master DHT moves onto a shared UDP socket);
+  - the copy of its UDP tracker connection in `Engine/Binding`, and whether its `http`/`https`
+    tracker creators still ignore `WithHttpClientCreator`;
+  - `TorrentService.StopLockedAsync`, which works around two stop races (a busy fast-resume
+    file, and a finishing start that undoes a stop): see whether the new version still has them;
+  - `Engine/FileCreatingPieceWriter`, which works around `DiskWriter`'s race when it makes a
+    sparse file, and does the preallocation itself because `DiskWriter` makes every data file
+    sparse: check the new version for both;
+  - then run `BindingTests`, `StatusMapperTests` (every `TorrentState` value mapped) and the
+    loopback download tests, and the leak test in `docs/leak-testing.md`.
 - Native AOT is off (`PublishAot` false): it's unverified for MonoTorrent.
 - `NetSparkleUpdater.SparkleUpdater` is pinned to `3.1.0`, its core only: no UI package.
 
@@ -231,6 +251,38 @@ run `dotnet format Ondine.slnx` before pushing.
 - Tests never reach the real host: `UpdateServiceTests` sign a local appcast and a fake installer with a key pair
   made for the test, and swap the installer's script for a command that does nothing.
 
+## Releasing
+
+By hand on the maintainer's machine; CI never builds a release. The installer needs
+[Inno Setup 6](https://jrsoftware.org/isinfo.php), signing needs the Azure Artifact Signing client tools and
+`installer/signing.json` (gitignored; copy `signing.example.json`), and `-Deploy` needs `installer/deploy.json`
+(gitignored; copy `deploy.example.json`).
+
+**Once, before the first release:** make the production update key pair (move the development pair out of
+`keys/` first, then `netsparkle-generate-appcast --generate-keys --key-path keys`), back the private key up off
+the machine (losing it strands every installed copy), put the public key in `App.UpdatePublicKey` in place of
+the development key and its comment, and commit. The first cycle needs no opening tag: `next-version` in
+`GitVersion.yml` stands in for `v1.0.0`.
+
+1. On `master`, with every change for the release merged: `dotnet build -t:WxKitUpdateCatalogs` from
+   `src/Ondine`, translate anything new in all five catalogs (no fuzzy entries), and check that the six manuals
+   in `src/Ondine/help/` still match the interface. Run `docs/leak-testing.md` when the release touches
+   `Engine/`, `Engine/Binding/` or `KillSwitch/`, or moves MonoTorrent. Write `changelogs/<X.Y.Z>.md` (the
+   Update available dialog's notes; `Build-Installer.ps1` takes a `<X.Y.Z.N>.md` first if there is one) and
+   move the `[Unreleased]` entries of `CHANGELOG.md` under the version. Commit: the tree must be clean.
+2. `./installer/Build-Installer.ps1 -Appcast` signs `ondine.exe`, the installer and its uninstaller, then
+   writes `appcast.xml` and its Ed25519 signature; `-Deploy` implies `-Appcast` and uploads the installer, its
+   signature and the appcast to ondine.oire.dev (build without `-Deploy` first to try the installer). The file
+   names carry the version: `ondine-v1.0.0.7-setup.exe` comes from the commit at distance 7 from the cycle's
+   start. The script refuses an unsigned release without `-NoSign` and a key that isn't `App.UpdatePublicKey`.
+3. Tag that commit with the same four-part version and push the tag: `git tag -s v1.0.0.7 -m "Release 1.0.0.7"`,
+   then `git push origin v1.0.0.7`. Tagging before step 2 also silences the script's warning. Add the version's
+   link at the end of `CHANGELOG.md`, pointing at the tag.
+4. Create the GitHub release from the tag with the installer from `installer/Output/`:
+   `gh release create v1.0.0.7 installer/Output/ondine-v1.0.0.7-setup.exe --title "Ondine 1.0.0.7" --notes-file changelogs/1.0.0.md`.
+5. Open the next cycle on the next commit, never on the release commit:
+   `git tag -s v1.1.0 -m "Start development of version 1.1.0"`, then push it.
+
 ## Structure
 
 - `src/Ondine/`: namespace `Oire.Ondine`, builds `ondine.exe`.
@@ -246,7 +298,9 @@ run `dotnet format Ondine.slnx` before pushing.
   - `sounds/`: one WAV per background event.
   - `help/`: the user manual, `help/<code>/manual.html`.
 - `tests/Ondine.Tests/`: namespace `Oire.Ondine.Tests`, folders mirroring `src/Ondine/`.
-- `installer/`, `changelogs/`, `docs/`, and `Ondine.slnx` at the root.
+- `installer/`, `changelogs/`, `docs/`, and `Ondine.slnx` at the root. `docs/` holds the plans
+  (`plans/`), the translation glossaries (`glossaries/`) and the kill switch's leak test
+  (`leak-testing.md`).
 
 ## Data locations
 
