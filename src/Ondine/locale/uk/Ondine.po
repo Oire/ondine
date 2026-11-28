@@ -43,8 +43,7 @@ msgstr "{0} ГБ"
 msgid "{0} TB"
 msgstr "{0} ТБ"
 
-#: Engine/StatusMapper.cs:54
-#: Ui/Notifier.cs:78
+#: Engine/StatusMapper.cs:54 Ui/Notifier.cs:78
 msgid "Unknown error"
 msgstr "Невідома помилка"
 
@@ -70,8 +69,7 @@ msgstr "Не вдається записати файли: {0}"
 msgid "This isn't a valid magnet link."
 msgstr "Це недійсне магнет-посилання."
 
-#: Engine/TorrentService.cs:826
-#: Engine/TorrentService.cs:845
+#: Engine/TorrentService.cs:826 Engine/TorrentService.cs:845
 #, csharp-format
 msgid "Can't add {0}: {1}"
 msgstr "Не вдається додати {0}: {1}"
@@ -194,8 +192,7 @@ msgstr "{0} — недостатньо місця на диску: потріб�
 msgid "This torrent couldn't be added."
 msgstr "Не вдалося додати цей торент."
 
-#: Ui/AddMessages.cs:70
-#: Ui/TorrentActions.cs:146
+#: Ui/AddMessages.cs:70 Ui/TorrentActions.cs:146
 msgid "a torrent"
 msgstr "торент без назви"
 
@@ -203,8 +200,7 @@ msgstr "торент без назви"
 msgid "&Save in:"
 msgstr "&Зберегти в:"
 
-#: Ui/AddTorrentDialog.cs:33
-#: Ui/SettingsPages/GeneralPage.cs:50
+#: Ui/AddTorrentDialog.cs:33 Ui/SettingsPages/GeneralPage.cs:50
 msgid "&Browse..."
 msgstr "О&гляд..."
 
@@ -216,15 +212,11 @@ msgstr "&Файли для завантаження:"
 msgid "Files to download"
 msgstr "Файли для завантаження"
 
-#: Ui/AddTorrentDialog.cs:54
-#: Ui/AddTorrentDialog.cs:190
-#: Ui/DetailsDialog.cs:76
+#: Ui/AddTorrentDialog.cs:54 Ui/AddTorrentDialog.cs:190 Ui/DetailsDialog.cs:76
 msgid "File"
 msgstr "Файл"
 
-#: Ui/AddTorrentDialog.cs:55
-#: Ui/AddTorrentDialog.cs:191
-#: Ui/Columns.cs:32
+#: Ui/AddTorrentDialog.cs:55 Ui/AddTorrentDialog.cs:191 Ui/Columns.cs:32
 #: Ui/DetailsDialog.cs:76
 msgid "Size"
 msgstr "Розмір"
@@ -259,19 +251,15 @@ msgstr "Назва"
 msgid "Status"
 msgstr "Стан"
 
-#: Ui/Columns.cs:31
-#: Ui/DetailsDialog.cs:76
-#: Ui/DetailsDialog.cs:100
+#: Ui/Columns.cs:31 Ui/DetailsDialog.cs:76 Ui/DetailsDialog.cs:100
 msgid "Progress"
 msgstr "Прогрес"
 
-#: Ui/Columns.cs:33
-#: Ui/DetailsDialog.cs:100
+#: Ui/Columns.cs:33 Ui/DetailsDialog.cs:100
 msgid "Download speed"
 msgstr "Швидкість завантаження"
 
-#: Ui/Columns.cs:34
-#: Ui/DetailsDialog.cs:100
+#: Ui/Columns.cs:34 Ui/DetailsDialog.cs:100
 msgid "Upload speed"
 msgstr "Швидкість віддачі"
 
@@ -279,9 +267,7 @@ msgstr "Швидкість віддачі"
 msgid "Seeds"
 msgstr "Сіди"
 
-#: Ui/Columns.cs:36
-#: Ui/DetailsDialog.cs:98
-#: Ui/DetailsDialog.cs:108
+#: Ui/Columns.cs:36 Ui/DetailsDialog.cs:98 Ui/DetailsDialog.cs:108
 msgid "Peers"
 msgstr "Піри"
 
@@ -333,16 +319,12 @@ msgstr "Зали&шилося"
 msgid "Rat&io"
 msgstr "Р&ейтинг"
 
-#: Ui/Columns.cs:63
-#: Ui/DetailsDialog.cs:175
+#: Ui/Columns.cs:63 Ui/DetailsDialog.cs:175
 msgid "Name not known yet"
 msgstr "Назва поки невідома"
 
-#: Ui/Columns.cs:68
-#: Ui/Columns.cs:91
-#: Ui/DetailsDialog.cs:59
-#: Ui/DetailsDialog.cs:237
-#: Ui/Formatting.cs:50
+#: Ui/Columns.cs:68 Ui/Columns.cs:91 Ui/DetailsDialog.cs:59
+#: Ui/DetailsDialog.cs:237 Ui/Formatting.cs:50
 msgid "Unknown"
 msgstr "Невідомо"
 
@@ -352,8 +334,7 @@ msgstr "Невідомо"
 msgid "{0} of {1}"
 msgstr "{0} з {1}"
 
-#: Ui/ColumnsDialog.cs:18
-#: Ui/ColumnsDialog.cs:30
+#: Ui/ColumnsDialog.cs:18 Ui/ColumnsDialog.cs:30
 msgid "Columns"
 msgstr "Стовпці"
 
@@ -426,8 +407,7 @@ msgstr "&Коментар:"
 msgid "&Trackers:"
 msgstr "&Трекери:"
 
-#: Ui/DetailsDialog.cs:67
-#: Ui/SettingsDialog.cs:39
+#: Ui/DetailsDialog.cs:67 Ui/SettingsDialog.cs:39
 msgid "General"
 msgstr "Загальні"
 
@@ -435,8 +415,7 @@ msgstr "Загальні"
 msgid "&Files:"
 msgstr "&Файли:"
 
-#: Ui/DetailsDialog.cs:75
-#: Ui/DetailsDialog.cs:92
+#: Ui/DetailsDialog.cs:75 Ui/DetailsDialog.cs:92
 msgid "Files"
 msgstr "Файли"
 
@@ -460,8 +439,7 @@ msgstr "Напрямок"
 msgid "Seed"
 msgstr "Сід"
 
-#: Ui/DetailsDialog.cs:103
-#: Ui/SettingsPages/VpnPage.cs:44
+#: Ui/DetailsDialog.cs:103 Ui/SettingsPages/VpnPage.cs:44
 msgid "&Refresh"
 msgstr "&Оновити"
 
@@ -524,18 +502,15 @@ msgstr "Перевірка"
 msgid "Queued"
 msgstr "У черзі"
 
-#: Ui/Formatting.cs:86
-#: Ui/Formatting.cs:106
+#: Ui/Formatting.cs:86 Ui/Formatting.cs:106
 msgid "Downloading"
 msgstr "Завантаження"
 
-#: Ui/Formatting.cs:87
-#: Ui/Formatting.cs:107
+#: Ui/Formatting.cs:87 Ui/Formatting.cs:107
 msgid "Seeding"
 msgstr "Роздача"
 
-#: Ui/Formatting.cs:88
-#: Ui/Formatting.cs:108
+#: Ui/Formatting.cs:88 Ui/Formatting.cs:108
 msgid "Paused"
 msgstr "Пауза"
 
@@ -592,8 +567,7 @@ msgstr "{0}: {1} ({2})"
 
 #. TRANSLATORS: A tracker's address, then its status.
 #. TRANSLATORS: The tray icon's tooltip: the app's name, then what it's doing.
-#: Ui/Formatting.cs:136
-#: Ui/TrayTooltip.cs:31
+#: Ui/Formatting.cs:136 Ui/TrayTooltip.cs:31
 #, csharp-format
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -657,19 +631,19 @@ msgstr[2] "{0} секунд"
 msgid "{0} is taken by another program."
 msgstr "Сполучення {0} зайняте іншою програмою."
 
-#: Ui/MainWindow.cs:478
+#: Ui/MainWindow.cs:495
 msgid "Torrent files"
 msgstr "Торент-файли"
 
-#: Ui/MainWindow.cs:502
+#: Ui/MainWindow.cs:519
 msgid "The clipboard has no magnet link or torrent file."
 msgstr "У буфері обміну немає магнет-посилання або торент-файлу."
 
-#: Ui/MainWindow.cs:514
+#: Ui/MainWindow.cs:531
 msgid "Open torrent files"
 msgstr "Відкрити торент-файли"
 
-#: Ui/MainWindow.cs:558
+#: Ui/MainWindow.cs:575
 #, csharp-format
 msgid "Showing {0}, {1} torrent"
 msgid_plural "Showing {0}, {1} torrents"
@@ -677,141 +651,148 @@ msgstr[0] "Фільтр «{0}»: {1} торент"
 msgstr[1] "Фільтр «{0}»: {1} торенти"
 msgstr[2] "Фільтр «{0}»: {1} торентів"
 
-#: Ui/MainWindow.cs:570
+#: Ui/MainWindow.cs:587
 msgid "Sorted in the order added"
 msgstr "Сортування в порядку додавання"
 
-#: Ui/MainWindow.cs:571
+#: Ui/MainWindow.cs:588
 msgid "Sorted in the order added, newest first"
 msgstr "Сортування в порядку додавання, спочатку нові"
 
-#: Ui/MainWindow.cs:572
+#: Ui/MainWindow.cs:589
 #, csharp-format
 msgid "Sorted by {0}, ascending"
 msgstr "Сортування за стовпцем «{0}», за зростанням"
 
-#: Ui/MainWindow.cs:573
+#: Ui/MainWindow.cs:590
 #, csharp-format
 msgid "Sorted by {0}, descending"
 msgstr "Сортування за стовпцем «{0}», за спаданням"
 
-#: Ui/MainWindow.cs:799
+#: Ui/MainWindow.cs:758
+msgid "Ondine is up to date."
+msgstr "У вас остання версія Ondine."
+
+#: Ui/MainWindow.cs:770
+msgid "Ondine couldn't check for updates. Check your internet connection and try again later."
+msgstr "Ondine не вдалося перевірити оновлення. Перевірте підключення до інтернету та спробуйте пізніше."
+
+#: Ui/MainWindow.cs:924
 msgid "Torrents"
 msgstr "Торенти"
 
-#: Ui/MainWindow.cs:800
+#: Ui/MainWindow.cs:925
 #, csharp-format
 msgid "Torrents: {0}"
 msgstr "Торенти: {0}"
 
 #. TRANSLATORS: In menus, keep the tab and the shortcut after it, which the menu shows and the keyboard
 #. uses. The mnemonics (the letters after &) on each menu must differ from each other.
-#: Ui/MainWindow.cs:905
+#: Ui/MainWindow.cs:1030
 msgid "&Open torrent file...\tCtrl+O"
 msgstr "&Відкрити торент-файл...\tCtrl+O"
 
-#: Ui/MainWindow.cs:907
+#: Ui/MainWindow.cs:1032
 msgid "&Settings...\tCtrl+,"
 msgstr "&Налаштування...\tCtrl+,"
 
-#: Ui/MainWindow.cs:909
+#: Ui/MainWindow.cs:1034
 msgid "E&xit\tCtrl+Q"
 msgstr "В&ихід\tCtrl+Q"
 
-#: Ui/MainWindow.cs:910
+#: Ui/MainWindow.cs:1035
 msgid "&File"
 msgstr "&Файл"
 
-#: Ui/MainWindow.cs:914
+#: Ui/MainWindow.cs:1039
 msgid "&Torrent"
 msgstr "&Торент"
 
-#: Ui/MainWindow.cs:916
-#: Ui/MainWindow.cs:984
+#: Ui/MainWindow.cs:1041 Ui/MainWindow.cs:1110
 msgid "&View"
 msgstr "&Вигляд"
 
-#: Ui/MainWindow.cs:921
+#: Ui/MainWindow.cs:1046
 msgid "User &manual\tF1"
 msgstr "По&сібник користувача\tF1"
 
-#: Ui/MainWindow.cs:922
+#: Ui/MainWindow.cs:1047
 msgid "Check for &updates..."
 msgstr "Перевірити &оновлення..."
 
-#: Ui/MainWindow.cs:924
+#: Ui/MainWindow.cs:1050
 msgid "&About Ondine\tShift+F1"
 msgstr "&Про Ondine\tShift+F1"
 
-#: Ui/MainWindow.cs:925
+#: Ui/MainWindow.cs:1051
 msgid "&Help"
 msgstr "&Довідка"
 
-#: Ui/MainWindow.cs:939
+#: Ui/MainWindow.cs:1065
 msgid "&All"
 msgstr "&Усі"
 
-#: Ui/MainWindow.cs:940
+#: Ui/MainWindow.cs:1066
 msgid "&Downloading"
 msgstr "&Завантаження"
 
-#: Ui/MainWindow.cs:941
+#: Ui/MainWindow.cs:1067
 msgid "&Seeding"
 msgstr "&Роздача"
 
-#: Ui/MainWindow.cs:942
+#: Ui/MainWindow.cs:1068
 msgid "&Paused"
 msgstr "&Пауза"
 
-#: Ui/MainWindow.cs:943
+#: Ui/MainWindow.cs:1069
 msgid "With &errors"
 msgstr "З п&омилками"
 
-#: Ui/MainWindow.cs:949
+#: Ui/MainWindow.cs:1075
 msgid "&Show"
 msgstr "&Показати"
 
-#: Ui/MainWindow.cs:954
+#: Ui/MainWindow.cs:1080
 msgid "Added &order"
 msgstr "Порядок &додавання"
 
-#: Ui/MainWindow.cs:962
+#: Ui/MainWindow.cs:1088
 msgid "&Ascending"
 msgstr "За зрос&танням"
 
-#: Ui/MainWindow.cs:964
+#: Ui/MainWindow.cs:1090
 msgid "Des&cending"
 msgstr "За сп&аданням"
 
-#: Ui/MainWindow.cs:966
+#: Ui/MainWindow.cs:1092
 msgid "Sort &by"
 msgstr "&Сортування"
 
-#: Ui/MainWindow.cs:969
+#: Ui/MainWindow.cs:1095
 msgid "&Columns..."
 msgstr "С&товпці..."
 
-#: Ui/MainWindow.cs:1005
+#: Ui/MainWindow.cs:1131
 msgid "&Pause or resume\tCtrl+P"
 msgstr "&Призупинити або відновити\tCtrl+P"
 
-#: Ui/MainWindow.cs:1006
+#: Ui/MainWindow.cs:1132
 msgid "&Remove...\tDelete"
 msgstr "&Видалити...\tDelete"
 
-#: Ui/MainWindow.cs:1007
+#: Ui/MainWindow.cs:1133
 msgid "&Details..."
 msgstr "Від&омості..."
 
-#: Ui/MainWindow.cs:1008
+#: Ui/MainWindow.cs:1134
 msgid "Open download &folder\tCtrl+E"
 msgstr "Відкрити папку &завантаження\tCtrl+E"
 
-#: Ui/MainWindow.cs:1010
+#: Ui/MainWindow.cs:1136
 msgid "P&ause all"
 msgstr "Призупинити в&сі"
 
-#: Ui/MainWindow.cs:1011
+#: Ui/MainWindow.cs:1137
 msgid "Resu&me all"
 msgstr "Відновити вс&і"
 
@@ -922,8 +903,7 @@ msgstr[0] "і ще {0}"
 msgstr[1] "і ще {0}"
 msgstr[2] "і ще {0}"
 
-#: Ui/SettingsDialog.cs:30
-#: Ui/SettingsDialog.cs:187
+#: Ui/SettingsDialog.cs:30 Ui/SettingsDialog.cs:187
 msgid "Settings"
 msgstr "Налаштування"
 
@@ -1196,20 +1176,15 @@ msgstr "&Поточний стан:"
 msgid "Proxy-based tools, such as Xray, sing-box, v2rayN, Hiddify or Outline, appear here only in their TUN mode, which makes them a network adapter. Turn it on in the tool first."
 msgstr "Інструменти на основі проксі, як-от Xray, sing-box, v2rayN, Hiddify чи Outline, з'являються тут лише в режимі TUN, у якому вони стають мережевим адаптером. Спершу увімкніть цей режим у самому інструменті."
 
-#: Ui/SettingsPages/VpnPage.cs:88
-#: Ui/StatusBarText.cs:59
-#: Ui/TrayTooltip.cs:24
+#: Ui/SettingsPages/VpnPage.cs:88 Ui/StatusBarText.cs:59 Ui/TrayTooltip.cs:24
 msgid "Protected by the VPN"
 msgstr "Захищено VPN"
 
-#: Ui/SettingsPages/VpnPage.cs:90
-#: Ui/StatusBarText.cs:61
-#: Ui/TrayTooltip.cs:25
+#: Ui/SettingsPages/VpnPage.cs:90 Ui/StatusBarText.cs:61 Ui/TrayTooltip.cs:25
 msgid "Blocked, the VPN is off"
 msgstr "Заблоковано, VPN вимкнено"
 
-#: Ui/SettingsPages/VpnPage.cs:91
-#: Ui/StatusBarText.cs:62
+#: Ui/SettingsPages/VpnPage.cs:91 Ui/StatusBarText.cs:62
 #, csharp-format
 msgid "Blocked: {0}"
 msgstr "Заблоковано: {0}"
@@ -1441,3 +1416,50 @@ msgstr[2] "{0} завантажуються"
 #, csharp-format
 msgid "{0}: {1}, {2}"
 msgstr "{0}: {1}, {2}"
+
+#: Ui/UpdateDialog.cs:32
+msgid "Update available"
+msgstr "Доступне оновлення"
+
+#: Ui/UpdateDialog.cs:41
+#, csharp-format
+msgid "Ondine {0} is available. You have version {1}."
+msgstr "Доступна версія Ondine {0}. У вас встановлено версію {1}."
+
+#: Ui/UpdateDialog.cs:44
+#, csharp-format
+msgid "Download size: {0}"
+msgstr "Розмір завантаження: {0}"
+
+#: Ui/UpdateDialog.cs:47
+msgid "&Release notes:"
+msgstr "&Примітки до випуску:"
+
+#: Ui/UpdateDialog.cs:50
+msgid "There are no release notes for this version."
+msgstr "Для цієї версії немає приміток до випуску."
+
+#: Ui/UpdateDialog.cs:55
+msgid "Download progress:"
+msgstr "Хід завантаження:"
+
+#: Ui/UpdateDialog.cs:59
+msgid "&Install now"
+msgstr "&Встановити зараз"
+
+#: Ui/UpdateDialog.cs:60
+msgid "&Later"
+msgstr "П&ізніше"
+
+#: Ui/UpdateDialog.cs:148
+msgid "Downloading the update"
+msgstr "Завантаження оновлення"
+
+#: Ui/UpdateDialog.cs:176
+msgid "The update couldn't be downloaded or wasn't signed by Oire, so nothing was installed. Try again later."
+msgstr "Не вдалося завантажити оновлення, або його не підписано Oire, тому нічого не встановлено. Спробуйте пізніше."
+
+#: Ui/UpdateDialog.cs:195
+#, csharp-format
+msgid "{0} downloaded"
+msgstr "Завантажено {0}"

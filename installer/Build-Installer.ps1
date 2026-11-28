@@ -4,31 +4,50 @@
 #
 # Publishes Ondine (Release, win-x64, single file, framework-dependent) and builds the Inno Setup
 # installer from installer\ondine.iss. The build compiles the translation catalogs and embeds
-# them in ondine.exe, so there is no translation step here. Run it from PowerShell:
+# them in ondine.exe, so there is no translation step here. Optionally it writes a signed
+# appcast.xml for NetSparkle updates (-Appcast), and uploads the installer and the appcast to the
+# download server over SCP (-Deploy, which reads installer\deploy.json and implies -Appcast).
+# Run it from PowerShell:
 #
 #   ./installer/Build-Installer.ps1
+#   ./installer/Build-Installer.ps1 -Appcast
+#   ./installer/Build-Installer.ps1 -Deploy
 #
 # A release is built from a clean working tree: the script refuses uncommitted or untracked
 # files, which would ship under a committed version number, unless -AllowDirty is given (for a
-# trial build).
+# trial build). With -Appcast or -Deploy it warns when HEAD does not carry the four-part tag
+# vX.Y.Z.N of the version it built.
 #
 # ondine.exe, the installer and its uninstaller are signed with Azure Artifact Signing whenever
-# installer\signing.json exists (copy signing.example.json; -NoSign skips it). Without it the
-# build goes out unsigned with a warning. Signing needs the Artifact Signing client tools and the
-# signing service principal's variables in the environment (AZURE_TENANT_ID, AZURE_CLIENT_ID,
-# AZURE_CLIENT_CERTIFICATE_PATH), or else an Azure CLI session.
+# installer\signing.json exists (copy signing.example.json; -NoSign skips it). Without it a trial
+# build goes out unsigned with a warning, but -Appcast and -Deploy refuse to unless -NoSign says
+# so. Signing needs the Artifact Signing client tools and the signing service principal's
+# variables in the environment (AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_CERTIFICATE_PATH),
+# or else an Azure CLI session.
+#
+# The appcast and the installer are signed with the NetSparkle Ed25519 key in keys\ (gitignored;
+# -KeyPath names another folder), after Authenticode signing, since the Ed25519 signature covers
+# the signed installer's bytes. It needs netsparkle-generate-appcast, a global dotnet tool:
+#
+#   dotnet tool install --global NetSparkleUpdater.Tools.AppCastGenerator
+#
+# The release notes come from changelogs\<version>.md (see -ChangeLog).
 #
 
 [CmdletBinding(PositionalBinding=$false)]
 param(
     [switch]$SkipBuild,
+    [switch]$Appcast,
+    [switch]$Deploy,
     [switch]$OpenOutput,
     [switch]$AllowDirty,
     [switch]$NoSign,
     [string]$InnoSetupPath = "",
     [string]$SignToolPath = "",
     [string]$DlibPath = "",
-    [string]$BaseUrl = "https://ondine.oire.dev"
+    [string]$BaseUrl = "https://ondine.oire.dev",
+    [string]$KeyPath = "",
+    [string]$ChangeLog = ""
 )
 
 # Script directory and paths
@@ -58,6 +77,11 @@ $UnshippedItems = @("ondine.pdb")
 Write-Host "Ondine Installer Build Script" -ForegroundColor Green
 Write-Host "=============================" -ForegroundColor Green
 Write-Host ""
+
+# -Deploy implies -Appcast (deploying without an appcast would be pointless)
+if ($Deploy) {
+    $Appcast = $true
+}
 
 # Check if the project file exists
 if (!(Test-Path $ProjectPath)) {
@@ -91,7 +115,7 @@ Write-Host "Using Inno Setup: $InnoSetupPath" -ForegroundColor Yellow
 
 # Code signing with Azure Artifact Signing. signing.json (gitignored; copy signing.example.json)
 # is the signtool plugin's own metadata file: the account endpoint, account and certificate
-# profile. Without it the build goes out unsigned with a warning.
+# profile. Without it a trial build goes out unsigned with a warning, but a release does not.
 $SigningConfigPath = Join-Path $ScriptDir "signing.json"
 $TimestampUrl = "http://timestamp.acs.microsoft.com"
 # The UAC prompt shows the description as the program name (instead of the file name); the URL
@@ -100,6 +124,12 @@ $SignDescription = "Ondine"
 $Sign = !$NoSign -and (Test-Path $SigningConfigPath)
 
 if (!$NoSign -and !$Sign) {
+    if ($Appcast) {
+        Write-Error "Signing configuration not found at: $SigningConfigPath"
+        Write-Host "Copy signing.example.json to signing.json and fill in the Artifact Signing details, or pass -NoSign to release unsigned." -ForegroundColor Yellow
+        exit 1
+    }
+
     Write-Warning "signing.json not found: building unsigned. Copy signing.example.json to signing.json to sign."
 }
 
@@ -333,6 +363,7 @@ if ($InstallerFiles.Count -eq 0) {
 $Installer = $InstallerFiles[0]
 $FileSize = [math]::Round($Installer.Length / 1MB, 2)
 
+# The appcast signs the installer's bytes, which Authenticode signing changes: it must come after
 if ($Sign) {
     Assert-Signed $Installer.FullName
 }
@@ -352,9 +383,208 @@ Write-Host "  Version: $Version" -ForegroundColor White
 Write-Host "  Signed: $Sign" -ForegroundColor White
 Write-Host "  Path: $($Installer.FullName)" -ForegroundColor White
 
+# A release is the commit tagged vX.Y.Z.N with the version it builds as (see "Versioning" in
+# CLAUDE.md). Only a warning: the tag can be added after a trial of the appcast.
+if ($Appcast) {
+    $HeadTags = @(& git -C $RepoRoot tag --points-at HEAD)
+    if ($HeadTags -notcontains "v$Version") {
+        $FourPartTags = @($HeadTags | Where-Object { $_ -match '^v\d+\.\d+\.\d+\.\d+$' })
+        if ($FourPartTags.Count -eq 0) {
+            Write-Warning "HEAD has no four-part release tag. Tag the release commit v$Version before publishing it."
+        } else {
+            Write-Warning "HEAD is tagged $($FourPartTags -join ', '), but this build is $Version. The release tag must be v$Version."
+        }
+    }
+}
+
+# Generate the appcast if requested
+if ($Appcast) {
+    Write-Host ""
+    Write-Host "Generating appcast..." -ForegroundColor Green
+    Write-Host "=================================" -ForegroundColor Green
+    Write-Host ""
+
+    # Find key path. keys\ is gitignored: the private key must never be committed.
+    if ([string]::IsNullOrEmpty($KeyPath)) {
+        $KeyPath = Join-Path $RepoRoot "keys"
+    }
+
+    $PrivKeyFile = Join-Path $KeyPath "NetSparkle_Ed25519.priv"
+    $PubKeyFile = Join-Path $KeyPath "NetSparkle_Ed25519.pub"
+
+    if (!(Test-Path $PrivKeyFile)) {
+        Write-Error "Private key not found at: $PrivKeyFile"
+        Write-Host "Generate keys with: netsparkle-generate-appcast --generate-keys --key-path `"$KeyPath`""
+        exit 1
+    }
+
+    if (!(Test-Path $PubKeyFile)) {
+        Write-Error "Public key not found at: $PubKeyFile"
+        exit 1
+    }
+
+    # An appcast signed with a key the app doesn't know is refused by every installed copy.
+    $PublicKey = (Get-Content $PubKeyFile -Raw).Trim()
+    $AppConstants = Get-Content (Join-Path $ProjectDir "Utils\Constants\App.cs") -Raw
+    if (!$AppConstants.Contains("`"$PublicKey`"")) {
+        Write-Error "The public key in $PubKeyFile is not App.UpdatePublicKey: installed copies would refuse this appcast."
+        exit 1
+    }
+
+    Write-Host "Using keys from: $KeyPath" -ForegroundColor Yellow
+
+    # Ensure netsparkle-generate-appcast is available
+    $AppcastTool = Get-Command netsparkle-generate-appcast -ErrorAction SilentlyContinue
+    if ($null -eq $AppcastTool) {
+        Write-Error "netsparkle-generate-appcast not found. Install it with:"
+        Write-Host "  dotnet tool install --global NetSparkleUpdater.Tools.AppCastGenerator"
+        exit 1
+    }
+
+    if ([string]::IsNullOrEmpty($ChangeLog)) {
+        $ChangeLog = Join-Path $RepoRoot "changelogs"
+    }
+
+    Write-Host "Download base URL: $BaseUrl" -ForegroundColor Yellow
+
+    $AppcastArgs = @(
+        "--single-file", $Installer.FullName,
+        "--key-path", $KeyPath,
+        "--appcast-output-directory", $OutputDir,
+        "--os", "windows",
+        "--base-url", $BaseUrl,
+        "--file-version", $Version,
+        "--product-name", "Ondine"
+    )
+
+    # Release notes. The generator looks for "<Version>.md" with the full four-part version
+    # (1.0.0.7 for the release tagged v1.0.0.7), while changelogs\ is named after the
+    # three-part version the cycle opened with (1.0.0.md), since the fourth field is only known
+    # once the release commit exists: take a four-part file if there is one, else the
+    # three-part one, and hand it to the generator under the name it expects. It embeds the
+    # Markdown in the appcast; Ondine shows it as plain text.
+    $StagedChangeLogDir = ""
+    $ReleaseVersion = ($Version -split '\.')[0..2] -join '.'
+    $ChangeLogFile = @(
+        (Join-Path $ChangeLog "$Version.md"),
+        (Join-Path $ChangeLog "$ReleaseVersion.md")
+    ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+
+    if ($null -ne $ChangeLogFile) {
+        $StagedChangeLogDir = Join-Path $env:TEMP "ondine-changelog-$Version"
+        if (Test-Path $StagedChangeLogDir) {
+            Remove-Item -Path $StagedChangeLogDir -Recurse -Force
+        }
+        New-Item -ItemType Directory -Path $StagedChangeLogDir -Force | Out-Null
+        Copy-Item -Path $ChangeLogFile -Destination (Join-Path $StagedChangeLogDir "$Version.md")
+
+        $AppcastArgs += @("--change-log-path", $StagedChangeLogDir)
+        Write-Host "Using release notes from: $ChangeLogFile" -ForegroundColor Yellow
+    } else {
+        Write-Host "No release notes for $Version or $ReleaseVersion in $ChangeLog, skipping them" -ForegroundColor Gray
+        Write-Host "  Create per-release files like: changelogs/1.0.0.md" -ForegroundColor Gray
+    }
+
+    Write-Host "Generating signed appcast..." -ForegroundColor Yellow
+
+    & netsparkle-generate-appcast @AppcastArgs
+    $AppcastExitCode = $LASTEXITCODE
+
+    if (![string]::IsNullOrEmpty($StagedChangeLogDir)) {
+        Remove-Item -Path $StagedChangeLogDir -Recurse -Force
+    }
+
+    if ($AppcastExitCode -ne 0) {
+        Write-Error "Appcast generation failed with exit code $AppcastExitCode"
+        exit $AppcastExitCode
+    }
+
+    # Verify output
+    $AppcastFile = Join-Path $OutputDir "appcast.xml"
+    if (!(Test-Path $AppcastFile)) {
+        Write-Error "appcast.xml was not created"
+        exit 1
+    }
+
+    if (!(Test-Path "$AppcastFile.signature")) {
+        Write-Error "appcast.xml.signature was not created"
+        exit 1
+    }
+
+    Write-Host ""
+    Write-Host "Appcast generated successfully!" -ForegroundColor Green
+}
+
+Write-Host ""
+Write-Host "Output files:" -ForegroundColor Green
+
+Get-ChildItem -Path $OutputDir | ForEach-Object {
+    Write-Host "  $($_.Name)" -ForegroundColor White
+}
+
 Write-Host ""
 Write-Host "Build completed successfully!" -ForegroundColor Green
 
+# Deploy via SCP if requested
+if ($Deploy) {
+    Write-Host ""
+    Write-Host "Deploying release files..." -ForegroundColor Green
+    Write-Host "=================================" -ForegroundColor Green
+    Write-Host ""
+
+    # Load deploy configuration (deploy.json is gitignored: it names the SSH host and path)
+    $DeployConfigPath = Join-Path $ScriptDir "deploy.json"
+    $DeployExamplePath = Join-Path $ScriptDir "deploy.example.json"
+
+    if (!(Test-Path $DeployConfigPath)) {
+        Write-Error "Deploy configuration not found at: $DeployConfigPath"
+        if (Test-Path $DeployExamplePath) {
+            Write-Host "Copy $DeployExamplePath to $DeployConfigPath and fill in your SSH details." -ForegroundColor Yellow
+        }
+        exit 1
+    }
+
+    $DeployConfig = Get-Content $DeployConfigPath -Raw | ConvertFrom-Json
+
+    if ([string]::IsNullOrEmpty($DeployConfig.SshHost) -or [string]::IsNullOrEmpty($DeployConfig.RemotePath)) {
+        Write-Error "deploy.json must contain 'SshHost' and 'RemotePath' fields."
+        exit 1
+    }
+
+    $SshHost = $DeployConfig.SshHost
+    $RemotePath = $DeployConfig.RemotePath
+
+    # The installer first and the appcast last, so the appcast never offers a file that isn't there yet
+    $FilesToUpload = @(
+        $Installer.FullName,
+        (Join-Path $OutputDir "appcast.xml.signature"),
+        (Join-Path $OutputDir "appcast.xml")
+    )
+
+    Write-Host "Uploading to ${SshHost}:${RemotePath}" -ForegroundColor Yellow
+    foreach ($File in $FilesToUpload) {
+        Write-Host "  $(Split-Path -Leaf $File)" -ForegroundColor White
+    }
+
+    Write-Host ""
+
+    & scp -o BatchMode=yes @FilesToUpload "${SshHost}:${RemotePath}"
+
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "SCP upload failed with exit code $LASTEXITCODE"
+        exit $LASTEXITCODE
+    }
+
+    Write-Host ""
+    Write-Host "Deploy completed successfully!" -ForegroundColor Green
+} elseif ($Appcast) {
+    Write-Host ""
+    Write-Host "Next steps:" -ForegroundColor Cyan
+    Write-Host "  Upload $($Installer.Name), appcast.xml.signature and appcast.xml to: $BaseUrl/" -ForegroundColor White
+    Write-Host "  Or re-run with -Deploy to upload automatically." -ForegroundColor White
+}
+
 if ($OpenOutput) {
-    Start-Process -FilePath "explorer.exe" -ArgumentList "/select,`"$($Installer.FullName)`""
+    $SelectFile = if ($Appcast) { Join-Path $OutputDir "appcast.xml" } else { $Installer.FullName }
+    Start-Process -FilePath "explorer.exe" -ArgumentList "/select,`"$SelectFile`""
 }

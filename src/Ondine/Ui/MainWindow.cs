@@ -36,6 +36,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     private readonly AddFlow _adds;
     private readonly SettingsApplier? _applier;
     private readonly Func<IReadOnlyList<AdapterInfo>> _adapters;
+    private readonly IUpdateService? _updates;
     private readonly Panel _panel;
     private readonly StaticText _listLabel;
     private readonly Dictionary<ListFilter, MenuItem> _filterItems = [];
@@ -50,6 +51,8 @@ internal sealed class MainWindow: Frame, IDisposable {
     private bool _showingDetails;
     private bool _showingSettings;
     private bool _exiting;
+    private bool _showingUpdate;
+    private int _modalDepth;
 
     /// <param name="torrents">The torrent service.</param>
     /// <param name="killSwitch">The kill switch's state, for the status bar.</param>
@@ -63,9 +66,10 @@ internal sealed class MainWindow: Frame, IDisposable {
     /// Puts what the Settings dialog changes in force; null leaves its OK and Apply doing nothing.
     /// </param>
     /// <param name="adapters">The network adapters, for the VPN protection page of Settings; null lists none.</param>
+    /// <param name="updates">Checks for updates and installs them; null leaves Check for updates doing nothing.</param>
     public MainWindow(ITorrentService torrents, IKillSwitchState killSwitch, IMeteredState metered,
         SettingsService settings, AddFlow? adds = null, SettingsApplier? applier = null,
-        Func<IReadOnlyList<AdapterInfo>>? adapters = null) : base(null, App.Name) {
+        Func<IReadOnlyList<AdapterInfo>>? adapters = null, IUpdateService? updates = null) : base(null, App.Name) {
         _torrents = torrents ?? throw new ArgumentNullException(nameof(torrents));
         _killSwitch = killSwitch ?? throw new ArgumentNullException(nameof(killSwitch));
         _metered = metered ?? throw new ArgumentNullException(nameof(metered));
@@ -73,6 +77,7 @@ internal sealed class MainWindow: Frame, IDisposable {
         _adds = adds ?? new AddFlow(torrents);
         _applier = applier;
         _adapters = adapters ?? (static () => []);
+        _updates = updates;
         var view = settings.Current.View;
 
         // A panel gives the frame its standard background and keyboard navigation.
@@ -146,6 +151,15 @@ internal sealed class MainWindow: Frame, IDisposable {
         _killSwitch.StateChanged += OnNetworkChanged;
         _metered.Changed += OnNetworkChanged;
 
+        // An update the quiet check found while the window was hidden in the tray waits for it to come back.
+        Activated += (_, e) => {
+            if (e.Active) {
+                OfferPendingUpdate();
+            }
+
+            e.Skip();
+        };
+
         TorrentList.RefreshNow();
         TorrentList.Sort(view.SortBy, view.SortDirection);
         if (TorrentList.FocusedTorrent is null && TorrentList.Model.Rows.Count > 0) {
@@ -193,6 +207,9 @@ internal sealed class MainWindow: Frame, IDisposable {
 
     /// <summary>Shows a modal dialog and returns the id of the button that closed it; tests replace it.</summary>
     internal Func<Dialog, int> ShowModalDialog { get; set; } = static dialog => dialog.ShowModal();
+
+    /// <summary>The update the quiet check found while the window was hidden or busy, shown when it's free.</summary>
+    internal UpdateInfo? PendingUpdate { get; private set; }
 
     /// <summary>
     /// Pops up a menu at a point in the list's client area, until the user closes it; tests replace it, since it
@@ -303,7 +320,7 @@ internal sealed class MainWindow: Frame, IDisposable {
 
         RemoveChoice choice;
         using (var dialog = RemoveConfirmation.Create(this, chosen)) {
-            choice = RemoveConfirmation.ChoiceFor(ShowModalDialog(dialog));
+            choice = RemoveConfirmation.ChoiceFor(ShowModal(dialog));
         }
 
         if (choice == RemoveChoice.Cancel) {
@@ -387,7 +404,7 @@ internal sealed class MainWindow: Frame, IDisposable {
             }
 
             using var dialog = new DetailsDialog(this, _torrents, details, peers);
-            ShowModalDialog(dialog);
+            ShowModal(dialog);
         } finally {
             _showingDetails = false;
         }
@@ -515,7 +532,7 @@ internal sealed class MainWindow: Frame, IDisposable {
             wildcard: TorrentFileWildcard,
             style: FileDialogStyle.Open | FileDialogStyle.FileMustExist | FileDialogStyle.Multiple
         )) {
-            if (ShowModalDialog(dialog) != StandardId.Ok) {
+            if (ShowModal(dialog) != StandardId.Ok) {
                 return;
             }
 
@@ -588,7 +605,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     /// <summary>Opens the Columns dialog; OK saves the columns and rebuilds the list's.</summary>
     internal void ChooseColumns() {
         using var dialog = new ColumnsDialog(this, TorrentList.VisibleColumns);
-        if (ShowModalDialog(dialog) == StandardId.Ok) {
+        if (ShowModal(dialog) == StandardId.Ok) {
             ApplyColumns(dialog.VisibleColumns);
         }
     }
@@ -642,7 +659,7 @@ internal sealed class MainWindow: Frame, IDisposable {
                 dialog.Apply = _applier.ApplyAsync;
             }
 
-            ShowModalDialog(dialog);
+            ShowModal(dialog);
             languageChanged = dialog.LanguageChanged;
         } finally {
             _showingSettings = false;
@@ -666,13 +683,121 @@ internal sealed class MainWindow: Frame, IDisposable {
 
         bool setUp;
         using (var prompt = FirstRunPrompt.Create(this)) {
-            setUp = FirstRunPrompt.WantsSetup(ShowModalDialog(prompt));
+            setUp = FirstRunPrompt.WantsSetup(ShowModal(prompt));
         }
 
         var current = _settings.Current;
         _settings.Update(current with { Vpn = current.Vpn with { FirstRunPromptShown = true } });
         if (setUp) {
             ShowSettings(SettingsPage.Vpn);
+        }
+    }
+
+    /// <summary>
+    /// Checks for an update and offers it. Help, then Check for updates (<paramref name="userAsked"/>) always shows a
+    /// result: the Update available dialog, or "up to date" and a failure through the service's reporter. The quiet
+    /// check on startup shows only an update, and keeps it for later while the window is hidden or a dialog is open.
+    /// </summary>
+    internal async Task CheckForUpdatesAsync(bool userAsked) {
+        if (_updates is null || !IsAlive) {
+            return;
+        }
+
+        var update = await _updates.CheckAsync(userAsked).ConfigureAwait(true);
+        if (update is null || !IsAlive) {
+            return;
+        }
+
+        if (userAsked) {
+            ShowUpdate(update);
+        } else {
+            OfferUpdate(update);
+        }
+    }
+
+    /// <summary>
+    /// What the quiet check found: shown now if the window is shown and free, else kept until it is (the window comes
+    /// back from the tray, or the dialog open now closes).
+    /// </summary>
+    internal void OfferUpdate(UpdateInfo update) {
+        ArgumentNullException.ThrowIfNull(update);
+        PendingUpdate = update;
+        OfferPendingUpdate();
+    }
+
+    /// <summary>The Update available dialog for <paramref name="update"/>; when it starts the installer, exits.</summary>
+    internal void ShowUpdate(UpdateInfo update) {
+        ArgumentNullException.ThrowIfNull(update);
+        if (!IsAlive || _updates is null || _showingUpdate) {
+            return;
+        }
+
+        PendingUpdate = null;
+        _showingUpdate = true;
+        bool started;
+        try {
+            using var dialog = new UpdateDialog(this, _updates, update, AboutInfo.VersionOf(typeof(MainWindow).Assembly));
+            ShowModal(dialog);
+            started = dialog.InstallerStarted;
+        } finally {
+            _showingUpdate = false;
+        }
+
+        // The installer waits for Ondine to close: the normal way out, which saves the torrents first.
+        if (started && IsAlive) {
+            Exit();
+        }
+    }
+
+    /// <summary>Help, then Check for updates found no newer version: says so in a box, then through the live region.</summary>
+    internal void ShowUpToDate() {
+        if (!IsAlive) {
+            return;
+        }
+
+        var message = _("Ondine is up to date.");
+        using (var box = new MessageDialog(this, message, App.Name,
+            MessageDialogStyle.Ok | MessageDialogStyle.IconInformation | MessageDialogStyle.Center)) {
+            ShowModal(box);
+        }
+
+        Announcer.Announce(message, AnnouncementPriority.Medium);
+    }
+
+    /// <summary>Help, then Check for updates couldn't check: says so in an error box.</summary>
+    internal void ShowUpdateCheckFailed() {
+        if (IsAlive) {
+            ShowError(_("Ondine couldn't check for updates. Check your internet connection and try again later."));
+        }
+    }
+
+    /// <summary>Shows the update the quiet check kept, once the window is shown, in front of nothing else of Ondine's.</summary>
+    private void OfferPendingUpdate() {
+        if (PendingUpdate is not { } update || !IsAlive || _modalDepth > 0 || _showingUpdate || !IsShown
+            || IsIconized) {
+            return;
+        }
+
+        PostIfAlive(() => {
+            if (ReferenceEquals(PendingUpdate, update) && _modalDepth == 0 && IsShown && !IsIconized) {
+                ShowUpdate(update);
+            }
+        });
+    }
+
+    /// <summary>
+    /// Shows <paramref name="dialog"/> through <see cref="ShowModalDialog"/>, counting the dialogs open, so a quiet
+    /// update check doesn't open its dialog on top of another.
+    /// </summary>
+    private int ShowModal(Dialog dialog) {
+        _modalDepth++;
+        try {
+            return ShowModalDialog(dialog);
+        } finally {
+            _modalDepth--;
+            if (_modalDepth == 0) {
+                OfferPendingUpdate();
+            }
         }
     }
 
@@ -746,7 +871,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     private void ShowError(string message) {
         using var box = new MessageDialog(this, message, App.Name,
             MessageDialogStyle.Ok | MessageDialogStyle.IconError | MessageDialogStyle.Center);
-        ShowModalDialog(box);
+        ShowModal(box);
     }
 
     /// <summary>Shows only the torrents <paramref name="filter"/> lets through and saves it, without a word.</summary>
@@ -763,7 +888,7 @@ internal sealed class MainWindow: Frame, IDisposable {
 
     private AddChoice? AskAbout(AddPrompt prompt) {
         using var dialog = new AddTorrentDialog(this, prompt);
-        return ShowModalDialog(dialog) == StandardId.Ok ? dialog.Choice : null;
+        return ShowModal(dialog) == StandardId.Ok ? dialog.Choice : null;
     }
 
     /// <summary>
@@ -917,9 +1042,10 @@ internal sealed class MainWindow: Frame, IDisposable {
 
         var help = new Menu();
         var helpItems = Level("Help");
-        // The manual arrives with Task 21, updates with Task 20.
+        // The manual arrives with Task 21.
         AddItem(helpItems, help, _("User &manual\tF1"), action: null, enabled: false);
-        AddItem(helpItems, help, _("Check for &updates..."), action: null, enabled: false);
+        AddItem(helpItems, help, _("Check for &updates..."),
+            async () => await CheckForUpdatesAsync(userAsked: true).ConfigureAwait(true));
         help.AppendSeparator();
         AddItem(helpItems, help, _("&About Ondine\tShift+F1"), ShowAbout);
         bar.Append(help, _("&Help"));

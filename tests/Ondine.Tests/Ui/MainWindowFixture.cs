@@ -22,6 +22,9 @@ internal sealed class MainWindowFixture: IDisposable {
 
     public FakeAutostart Autostart { get; } = new();
 
+    /// <summary>The update checks; it finds nothing until told to.</summary>
+    public FakeUpdateService Updates { get; } = new();
+
     /// <summary>The network adapters the VPN protection page of Settings lists.</summary>
     public List<AdapterInfo> Adapters { get; } = [];
 
@@ -32,7 +35,7 @@ internal sealed class MainWindowFixture: IDisposable {
     /// Settings put in force by <paramref name="applier"/>.
     /// </summary>
     public MainWindow Create(AddFlow? adds = null, SettingsApplier? applier = null) =>
-        new(Service, KillSwitch, Metered, _settings.Service, adds, applier, () => [.. Adapters]);
+        new(Service, KillSwitch, Metered, _settings.Service, adds, applier, () => [.. Adapters], Updates);
 
     /// <summary>
     /// A host that makes its windows over the fakes, all adding through <paramref name="adds"/>, with an applier of

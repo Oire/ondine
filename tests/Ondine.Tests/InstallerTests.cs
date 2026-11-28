@@ -224,6 +224,41 @@ public partial class InstallerTests {
             "Ondine uses neither WinForms nor WPF, so it needs neither the Desktop Runtime nor WebView2");
     }
 
+    [Fact]
+    public void BuildScript_MakesTheAppcastAndDeploys_ForTheAppcastAddressTheAppReads() {
+        var script = File.ReadAllText(BuildScriptPath());
+
+        script.Should().Contain("[switch]$Appcast").And.Contain("[switch]$Deploy");
+        script.Should().Contain("netsparkle-generate-appcast @AppcastArgs");
+        script.Should().Contain("\"--os\", \"windows\"").And.Contain("\"--file-version\", $Version");
+        new Uri(App.AppcastUrl).GetLeftPart(UriPartial.Authority).Should().Be(BaseUrl(script),
+            "the appcast lists installers at the base address, beside itself");
+        Path.GetFileName(new Uri(App.AppcastUrl).AbsolutePath).Should().Be("appcast.xml");
+    }
+
+    [Fact]
+    public void BuildScript_RefusesAnAppcastSignedWithAKeyTheAppDoesntHave() {
+        File.ReadAllText(BuildScriptPath()).Should().Contain("Utils\\Constants\\App.cs").And
+            .Contain("is not App.UpdatePublicKey");
+    }
+
+    [Fact]
+    public void DeployExample_NamesTheHostAndThePath_AndTheRealOnesAreIgnored() {
+        var example = File.ReadAllText(Path.Combine(InstallerFolder(), "deploy.example.json"));
+        var ignored = File.ReadAllLines(Path.Combine(InstallerFolder(), "..", ".gitignore"))
+            .Select(static line => line.Trim()).ToList();
+
+        example.Should().Contain("\"SshHost\"").And.Contain("\"RemotePath\"");
+        ignored.Should().Contain(["keys/", "installer/deploy.json", "installer/signing.json", "installer/Output/"],
+            "the signing key, the deploy host and the release output are never committed");
+    }
+
+    private static string BaseUrl(string script) =>
+        BaseUrlLine().Match(script) is { Success: true } match ? match.Groups[1].Value : String.Empty;
+
+    [GeneratedRegex(@"\[string\]\$BaseUrl = ""([^""]+)""")]
+    private static partial Regex BaseUrlLine();
+
     private static string InstallerFolder([CallerFilePath] string testFile = "") {
         var root = Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(testFile)))!;
         return Path.Combine(root, "installer");

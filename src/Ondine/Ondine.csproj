@@ -77,6 +77,9 @@
     <!-- Both pins are exact on purpose: moving either is a deliberate change. MonoTorrent's
          alpha targets net8.0, and the source to read is its tag release-v3.9.0-alpha-0000. -->
     <PackageReference Include="MonoTorrent" Version="3.9.0-alpha.unstable.rev0000" />
+    <!-- NetSparkle's core only: Ondine shows its own wxKit dialogs, so no UI package. Single-file
+         publish bundles it, and Chaos.NaCl with it, into ondine.exe. -->
+    <PackageReference Include="NetSparkleUpdater.SparkleUpdater" Version="3.1.0" />
     <PackageReference Include="Serilog" Version="4.4.0" />
     <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />

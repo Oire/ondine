@@ -33,6 +33,18 @@ internal static class App {
     /// <summary>The NetSparkle appcast the update checks read.</summary>
     public const string AppcastUrl = "https://ondine.oire.dev/appcast.xml";
 
+    /// <summary>
+    /// The Ed25519 public key the appcast and the downloaded installers are verified with: the contents of
+    /// <c>keys/NetSparkle_Ed25519.pub</c>, base64 of 32 bytes. The private key beside it is never committed.
+    /// </summary>
+    /// <remarks>
+    /// This is the <b>development</b> key, made with <c>netsparkle-generate-appcast --generate-keys --key-path keys</c>
+    /// to try the release script and the update checks out. The real signing key is made once when releases are
+    /// set up, backed up outside the repository and the machine, and its public key replaces this one before the
+    /// first release: an installed copy only accepts updates signed with the key it was built with.
+    /// </remarks>
+    public const string UpdatePublicKey = "z7ItqWQmjPRtQV8nUNNL+u7eegU/cM4rYUmQzh37x/Q=";
+
     /// <summary>The name of the settings file in the data folder.</summary>
     public const string SettingsFileName = "settings.json";
 

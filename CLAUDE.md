@@ -205,6 +205,26 @@ run `dotnet format Ondine.slnx` before pushing.
   `DiskWriter`'s race when it makes a sparse file, and does the preallocation itself, because `DiskWriter`
   makes every data file sparse; check a new version for both.
 - Native AOT is off (`PublishAot` false): it's unverified for MonoTorrent.
+- `NetSparkleUpdater.SparkleUpdater` is pinned to `3.1.0`, its core only: no UI package.
+
+## Updates
+
+- `Services/UpdateService` checks `App.AppcastUrl` with NetSparkle in `SecurityMode.Strict`: the appcast and every
+  installer must carry an Ed25519 signature made with the key whose public half is `App.UpdatePublicKey`. Its own
+  configuration is in memory (`DefaultConfiguration`), so nothing goes to the registry. `Ui/UpdateDialog` shows
+  what it finds; once the installer's script has started (it waits for Ondine's process to end), the main window
+  exits through `Exit()`, which saves `torrents.json`. Never kill the process.
+- The key pair lives in `keys/` (gitignored): **never commit `keys/NetSparkle_Ed25519.priv`**. The key in
+  `App.UpdatePublicKey` now is a development key; the real one is made once at release setup, backed up off the
+  machine, and replaces it before the first release. Make a pair with
+  `dotnet tool install --global NetSparkleUpdater.Tools.AppCastGenerator` and
+  `netsparkle-generate-appcast --generate-keys --key-path keys`.
+- `installer/Build-Installer.ps1 -Appcast` writes `appcast.xml` and its signature to `installer/Output/`, with the
+  release notes from `changelogs/<version>.md`; it refuses a key that isn't `App.UpdatePublicKey`. `-Deploy`
+  uploads the installer and the appcast over SCP to the host in `installer/deploy.json` (gitignored; copy
+  `deploy.example.json`).
+- Tests never reach the real host: `UpdateServiceTests` sign a local appcast and a fake installer with a key pair
+  made for the test, and swap the installer's script for a command that does nothing.
 
 ## Structure
 

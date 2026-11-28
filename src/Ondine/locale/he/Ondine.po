@@ -42,8 +42,7 @@ msgstr "‎{0} GB"
 msgid "{0} TB"
 msgstr "‎{0} TB"
 
-#: Engine/StatusMapper.cs:54
-#: Ui/Notifier.cs:78
+#: Engine/StatusMapper.cs:54 Ui/Notifier.cs:78
 msgid "Unknown error"
 msgstr "שגיאה לא ידועה"
 
@@ -69,8 +68,7 @@ msgstr "לא ניתן לכתוב את הקבצים: {0}"
 msgid "This isn't a valid magnet link."
 msgstr "זה אינו קישור מגנט תקין."
 
-#: Engine/TorrentService.cs:826
-#: Engine/TorrentService.cs:845
+#: Engine/TorrentService.cs:826 Engine/TorrentService.cs:845
 #, csharp-format
 msgid "Can't add {0}: {1}"
 msgstr "לא ניתן להוסיף את {0}: {1}"
@@ -189,8 +187,7 @@ msgstr "אין מספיק מקום בדיסק עבור {0}: נדרשים {1}, פ
 msgid "This torrent couldn't be added."
 msgstr "לא ניתן היה להוסיף את הטורנט הזה."
 
-#: Ui/AddMessages.cs:70
-#: Ui/TorrentActions.cs:146
+#: Ui/AddMessages.cs:70 Ui/TorrentActions.cs:146
 msgid "a torrent"
 msgstr "טורנט ללא שם"
 
@@ -198,8 +195,7 @@ msgstr "טורנט ללא שם"
 msgid "&Save in:"
 msgstr "&שמור ב:"
 
-#: Ui/AddTorrentDialog.cs:33
-#: Ui/SettingsPages/GeneralPage.cs:50
+#: Ui/AddTorrentDialog.cs:33 Ui/SettingsPages/GeneralPage.cs:50
 msgid "&Browse..."
 msgstr "&עיון..."
 
@@ -211,15 +207,11 @@ msgstr "&קבצים להורדה:"
 msgid "Files to download"
 msgstr "קבצים להורדה"
 
-#: Ui/AddTorrentDialog.cs:54
-#: Ui/AddTorrentDialog.cs:190
-#: Ui/DetailsDialog.cs:76
+#: Ui/AddTorrentDialog.cs:54 Ui/AddTorrentDialog.cs:190 Ui/DetailsDialog.cs:76
 msgid "File"
 msgstr "קובץ"
 
-#: Ui/AddTorrentDialog.cs:55
-#: Ui/AddTorrentDialog.cs:191
-#: Ui/Columns.cs:32
+#: Ui/AddTorrentDialog.cs:55 Ui/AddTorrentDialog.cs:191 Ui/Columns.cs:32
 #: Ui/DetailsDialog.cs:76
 msgid "Size"
 msgstr "גודל"
@@ -254,19 +246,15 @@ msgstr "שם"
 msgid "Status"
 msgstr "מצב"
 
-#: Ui/Columns.cs:31
-#: Ui/DetailsDialog.cs:76
-#: Ui/DetailsDialog.cs:100
+#: Ui/Columns.cs:31 Ui/DetailsDialog.cs:76 Ui/DetailsDialog.cs:100
 msgid "Progress"
 msgstr "התקדמות"
 
-#: Ui/Columns.cs:33
-#: Ui/DetailsDialog.cs:100
+#: Ui/Columns.cs:33 Ui/DetailsDialog.cs:100
 msgid "Download speed"
 msgstr "מהירות הורדה"
 
-#: Ui/Columns.cs:34
-#: Ui/DetailsDialog.cs:100
+#: Ui/Columns.cs:34 Ui/DetailsDialog.cs:100
 msgid "Upload speed"
 msgstr "מהירות העלאה"
 
@@ -274,9 +262,7 @@ msgstr "מהירות העלאה"
 msgid "Seeds"
 msgstr "זורעים"
 
-#: Ui/Columns.cs:36
-#: Ui/DetailsDialog.cs:98
-#: Ui/DetailsDialog.cs:108
+#: Ui/Columns.cs:36 Ui/DetailsDialog.cs:98 Ui/DetailsDialog.cs:108
 msgid "Peers"
 msgstr "עמיתים"
 
@@ -328,16 +314,12 @@ msgstr "זמן &נותר"
 msgid "Rat&io"
 msgstr "&יחס"
 
-#: Ui/Columns.cs:63
-#: Ui/DetailsDialog.cs:175
+#: Ui/Columns.cs:63 Ui/DetailsDialog.cs:175
 msgid "Name not known yet"
 msgstr "השם עדיין לא ידוע"
 
-#: Ui/Columns.cs:68
-#: Ui/Columns.cs:91
-#: Ui/DetailsDialog.cs:59
-#: Ui/DetailsDialog.cs:237
-#: Ui/Formatting.cs:50
+#: Ui/Columns.cs:68 Ui/Columns.cs:91 Ui/DetailsDialog.cs:59
+#: Ui/DetailsDialog.cs:237 Ui/Formatting.cs:50
 msgid "Unknown"
 msgstr "לא ידוע"
 
@@ -347,8 +329,7 @@ msgstr "לא ידוע"
 msgid "{0} of {1}"
 msgstr "{0} מתוך {1}"
 
-#: Ui/ColumnsDialog.cs:18
-#: Ui/ColumnsDialog.cs:30
+#: Ui/ColumnsDialog.cs:18 Ui/ColumnsDialog.cs:30
 msgid "Columns"
 msgstr "עמודות"
 
@@ -421,8 +402,7 @@ msgstr "&הערה:"
 msgid "&Trackers:"
 msgstr "&עוקבנים:"
 
-#: Ui/DetailsDialog.cs:67
-#: Ui/SettingsDialog.cs:39
+#: Ui/DetailsDialog.cs:67 Ui/SettingsDialog.cs:39
 msgid "General"
 msgstr "כללי"
 
@@ -430,8 +410,7 @@ msgstr "כללי"
 msgid "&Files:"
 msgstr "&קבצים:"
 
-#: Ui/DetailsDialog.cs:75
-#: Ui/DetailsDialog.cs:92
+#: Ui/DetailsDialog.cs:75 Ui/DetailsDialog.cs:92
 msgid "Files"
 msgstr "קבצים"
 
@@ -455,8 +434,7 @@ msgstr "כיוון"
 msgid "Seed"
 msgstr "זורע"
 
-#: Ui/DetailsDialog.cs:103
-#: Ui/SettingsPages/VpnPage.cs:44
+#: Ui/DetailsDialog.cs:103 Ui/SettingsPages/VpnPage.cs:44
 msgid "&Refresh"
 msgstr "&רענן"
 
@@ -518,18 +496,15 @@ msgstr "בבדיקה"
 msgid "Queued"
 msgstr "בתור"
 
-#: Ui/Formatting.cs:86
-#: Ui/Formatting.cs:106
+#: Ui/Formatting.cs:86 Ui/Formatting.cs:106
 msgid "Downloading"
 msgstr "בהורדה"
 
-#: Ui/Formatting.cs:87
-#: Ui/Formatting.cs:107
+#: Ui/Formatting.cs:87 Ui/Formatting.cs:107
 msgid "Seeding"
 msgstr "בזריעה"
 
-#: Ui/Formatting.cs:88
-#: Ui/Formatting.cs:108
+#: Ui/Formatting.cs:88 Ui/Formatting.cs:108
 msgid "Paused"
 msgstr "מושהה"
 
@@ -586,8 +561,7 @@ msgstr "{0}: {1} ({2})"
 
 #. TRANSLATORS: A tracker's address, then its status.
 #. TRANSLATORS: The tray icon's tooltip: the app's name, then what it's doing.
-#: Ui/Formatting.cs:136
-#: Ui/TrayTooltip.cs:31
+#: Ui/Formatting.cs:136 Ui/TrayTooltip.cs:31
 #, csharp-format
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -647,160 +621,167 @@ msgstr[1] "{0} שניות"
 msgid "{0} is taken by another program."
 msgstr "{0} תפוס על ידי תוכנה אחרת."
 
-#: Ui/MainWindow.cs:478
+#: Ui/MainWindow.cs:495
 msgid "Torrent files"
 msgstr "קובצי טורנט"
 
-#: Ui/MainWindow.cs:502
+#: Ui/MainWindow.cs:519
 msgid "The clipboard has no magnet link or torrent file."
 msgstr "בלוח אין קישור מגנט או קובץ טורנט."
 
-#: Ui/MainWindow.cs:514
+#: Ui/MainWindow.cs:531
 msgid "Open torrent files"
 msgstr "פתיחת קובצי טורנט"
 
-#: Ui/MainWindow.cs:558
+#: Ui/MainWindow.cs:575
 #, csharp-format
 msgid "Showing {0}, {1} torrent"
 msgid_plural "Showing {0}, {1} torrents"
 msgstr[0] "תצוגה: {0}, {1} טורנט"
 msgstr[1] "תצוגה: {0}, {1} טורנטים"
 
-#: Ui/MainWindow.cs:570
+#: Ui/MainWindow.cs:587
 msgid "Sorted in the order added"
 msgstr "ממוין לפי סדר ההוספה"
 
-#: Ui/MainWindow.cs:571
+#: Ui/MainWindow.cs:588
 msgid "Sorted in the order added, newest first"
 msgstr "ממוין לפי סדר ההוספה, החדשים קודם"
 
-#: Ui/MainWindow.cs:572
+#: Ui/MainWindow.cs:589
 #, csharp-format
 msgid "Sorted by {0}, ascending"
 msgstr "ממוין לפי \"{0}\", בסדר עולה"
 
-#: Ui/MainWindow.cs:573
+#: Ui/MainWindow.cs:590
 #, csharp-format
 msgid "Sorted by {0}, descending"
 msgstr "ממוין לפי \"{0}\", בסדר יורד"
 
-#: Ui/MainWindow.cs:799
+#: Ui/MainWindow.cs:758
+msgid "Ondine is up to date."
+msgstr "Ondine מעודכן."
+
+#: Ui/MainWindow.cs:770
+msgid "Ondine couldn't check for updates. Check your internet connection and try again later."
+msgstr "Ondine לא הצליח לבדוק אם יש עדכונים. בדוק את החיבור לאינטרנט ונסה שוב מאוחר יותר."
+
+#: Ui/MainWindow.cs:924
 msgid "Torrents"
 msgstr "טורנטים"
 
-#: Ui/MainWindow.cs:800
+#: Ui/MainWindow.cs:925
 #, csharp-format
 msgid "Torrents: {0}"
 msgstr "טורנטים: {0}"
 
 #. TRANSLATORS: In menus, keep the tab and the shortcut after it, which the menu shows and the keyboard
 #. uses. The mnemonics (the letters after &) on each menu must differ from each other.
-#: Ui/MainWindow.cs:905
+#: Ui/MainWindow.cs:1030
 msgid "&Open torrent file...\tCtrl+O"
 msgstr "&פתח קובץ טורנט...\tCtrl+O"
 
-#: Ui/MainWindow.cs:907
+#: Ui/MainWindow.cs:1032
 msgid "&Settings...\tCtrl+,"
 msgstr "ה&גדרות...\tCtrl+,"
 
-#: Ui/MainWindow.cs:909
+#: Ui/MainWindow.cs:1034
 msgid "E&xit\tCtrl+Q"
 msgstr "י&ציאה\tCtrl+Q"
 
-#: Ui/MainWindow.cs:910
+#: Ui/MainWindow.cs:1035
 msgid "&File"
 msgstr "&קובץ"
 
-#: Ui/MainWindow.cs:914
+#: Ui/MainWindow.cs:1039
 msgid "&Torrent"
 msgstr "&טורנט"
 
-#: Ui/MainWindow.cs:916
-#: Ui/MainWindow.cs:984
+#: Ui/MainWindow.cs:1041 Ui/MainWindow.cs:1110
 msgid "&View"
 msgstr "&תצוגה"
 
-#: Ui/MainWindow.cs:921
+#: Ui/MainWindow.cs:1046
 msgid "User &manual\tF1"
 msgstr "&מדריך למשתמש\tF1"
 
-#: Ui/MainWindow.cs:922
+#: Ui/MainWindow.cs:1047
 msgid "Check for &updates..."
 msgstr "בדוק &עדכונים..."
 
-#: Ui/MainWindow.cs:924
+#: Ui/MainWindow.cs:1050
 msgid "&About Ondine\tShift+F1"
 msgstr "&אודות Ondine\tShift+F1"
 
-#: Ui/MainWindow.cs:925
+#: Ui/MainWindow.cs:1051
 msgid "&Help"
 msgstr "ע&זרה"
 
-#: Ui/MainWindow.cs:939
+#: Ui/MainWindow.cs:1065
 msgid "&All"
 msgstr "&הכל"
 
-#: Ui/MainWindow.cs:940
+#: Ui/MainWindow.cs:1066
 msgid "&Downloading"
 msgstr "בה&ורדה"
 
-#: Ui/MainWindow.cs:941
+#: Ui/MainWindow.cs:1067
 msgid "&Seeding"
 msgstr "בז&ריעה"
 
-#: Ui/MainWindow.cs:942
+#: Ui/MainWindow.cs:1068
 msgid "&Paused"
 msgstr "&מושהה"
 
-#: Ui/MainWindow.cs:943
+#: Ui/MainWindow.cs:1069
 msgid "With &errors"
 msgstr "עם &שגיאות"
 
-#: Ui/MainWindow.cs:949
+#: Ui/MainWindow.cs:1075
 msgid "&Show"
 msgstr "ה&צג"
 
-#: Ui/MainWindow.cs:954
+#: Ui/MainWindow.cs:1080
 msgid "Added &order"
 msgstr "&סדר הוספה"
 
-#: Ui/MainWindow.cs:962
+#: Ui/MainWindow.cs:1088
 msgid "&Ascending"
 msgstr "עו&לה"
 
-#: Ui/MainWindow.cs:964
+#: Ui/MainWindow.cs:1090
 msgid "Des&cending"
 msgstr "יו&רד"
 
-#: Ui/MainWindow.cs:966
+#: Ui/MainWindow.cs:1092
 msgid "Sort &by"
 msgstr "&מיין לפי"
 
-#: Ui/MainWindow.cs:969
+#: Ui/MainWindow.cs:1095
 msgid "&Columns..."
 msgstr "&עמודות..."
 
-#: Ui/MainWindow.cs:1005
+#: Ui/MainWindow.cs:1131
 msgid "&Pause or resume\tCtrl+P"
 msgstr "ה&שהה או המשך\tCtrl+P"
 
-#: Ui/MainWindow.cs:1006
+#: Ui/MainWindow.cs:1132
 msgid "&Remove...\tDelete"
 msgstr "ה&סר...\tDelete"
 
-#: Ui/MainWindow.cs:1007
+#: Ui/MainWindow.cs:1133
 msgid "&Details..."
 msgstr "&פרטים..."
 
-#: Ui/MainWindow.cs:1008
+#: Ui/MainWindow.cs:1134
 msgid "Open download &folder\tCtrl+E"
 msgstr "פתח את &תיקיית ההורדה\tCtrl+E"
 
-#: Ui/MainWindow.cs:1010
+#: Ui/MainWindow.cs:1136
 msgid "P&ause all"
 msgstr "השהה את ה&כל"
 
-#: Ui/MainWindow.cs:1011
+#: Ui/MainWindow.cs:1137
 msgid "Resu&me all"
 msgstr "המשך את &הכל"
 
@@ -908,8 +889,7 @@ msgid_plural "and {0} more"
 msgstr[0] "ועוד {0}"
 msgstr[1] "ועוד {0}"
 
-#: Ui/SettingsDialog.cs:30
-#: Ui/SettingsDialog.cs:187
+#: Ui/SettingsDialog.cs:30 Ui/SettingsDialog.cs:187
 msgid "Settings"
 msgstr "הגדרות"
 
@@ -1182,20 +1162,15 @@ msgstr "מצב &נוכחי:"
 msgid "Proxy-based tools, such as Xray, sing-box, v2rayN, Hiddify or Outline, appear here only in their TUN mode, which makes them a network adapter. Turn it on in the tool first."
 msgstr "כלים מבוססי פרוקסי, כמו Xray, sing-box, v2rayN, Hiddify או Outline, מופיעים כאן רק במצב TUN, שהופך אותם למתאם רשת. הפעל קודם את המצב הזה בכלי עצמו."
 
-#: Ui/SettingsPages/VpnPage.cs:88
-#: Ui/StatusBarText.cs:59
-#: Ui/TrayTooltip.cs:24
+#: Ui/SettingsPages/VpnPage.cs:88 Ui/StatusBarText.cs:59 Ui/TrayTooltip.cs:24
 msgid "Protected by the VPN"
 msgstr "מוגן על ידי ה-VPN"
 
-#: Ui/SettingsPages/VpnPage.cs:90
-#: Ui/StatusBarText.cs:61
-#: Ui/TrayTooltip.cs:25
+#: Ui/SettingsPages/VpnPage.cs:90 Ui/StatusBarText.cs:61 Ui/TrayTooltip.cs:25
 msgid "Blocked, the VPN is off"
 msgstr "חסום, ה-VPN כבוי"
 
-#: Ui/SettingsPages/VpnPage.cs:91
-#: Ui/StatusBarText.cs:62
+#: Ui/SettingsPages/VpnPage.cs:91 Ui/StatusBarText.cs:62
 #, csharp-format
 msgid "Blocked: {0}"
 msgstr "חסום: {0}"
@@ -1416,3 +1391,50 @@ msgstr[1] "{0} בהורדה"
 #, csharp-format
 msgid "{0}: {1}, {2}"
 msgstr "{0}: {1}, {2}"
+
+#: Ui/UpdateDialog.cs:32
+msgid "Update available"
+msgstr "עדכון זמין"
+
+#: Ui/UpdateDialog.cs:41
+#, csharp-format
+msgid "Ondine {0} is available. You have version {1}."
+msgstr "Ondine {0} זמין. הגרסה שלך היא {1}."
+
+#: Ui/UpdateDialog.cs:44
+#, csharp-format
+msgid "Download size: {0}"
+msgstr "גודל ההורדה: {0}"
+
+#: Ui/UpdateDialog.cs:47
+msgid "&Release notes:"
+msgstr "הערות &גרסה:"
+
+#: Ui/UpdateDialog.cs:50
+msgid "There are no release notes for this version."
+msgstr "אין הערות גרסה לגרסה זו."
+
+#: Ui/UpdateDialog.cs:55
+msgid "Download progress:"
+msgstr "התקדמות ההורדה:"
+
+#: Ui/UpdateDialog.cs:59
+msgid "&Install now"
+msgstr "&התקן עכשיו"
+
+#: Ui/UpdateDialog.cs:60
+msgid "&Later"
+msgstr "&מאוחר יותר"
+
+#: Ui/UpdateDialog.cs:148
+msgid "Downloading the update"
+msgstr "מוריד את העדכון"
+
+#: Ui/UpdateDialog.cs:176
+msgid "The update couldn't be downloaded or wasn't signed by Oire, so nothing was installed. Try again later."
+msgstr "לא ניתן היה להוריד את העדכון, או שהוא לא נחתם על ידי Oire, ולכן דבר לא הותקן. נסה שוב מאוחר יותר."
+
+#: Ui/UpdateDialog.cs:195
+#, csharp-format
+msgid "{0} downloaded"
+msgstr "הורדו {0}"

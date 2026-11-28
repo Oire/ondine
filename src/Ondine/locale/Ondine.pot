@@ -645,160 +645,168 @@ msgstr[1] ""
 msgid "{0} is taken by another program."
 msgstr ""
 
-#: Ui/MainWindow.cs:478
+#: Ui/MainWindow.cs:495
 msgid "Torrent files"
 msgstr ""
 
-#: Ui/MainWindow.cs:502
+#: Ui/MainWindow.cs:519
 msgid "The clipboard has no magnet link or torrent file."
 msgstr ""
 
-#: Ui/MainWindow.cs:514
+#: Ui/MainWindow.cs:531
 msgid "Open torrent files"
 msgstr ""
 
-#: Ui/MainWindow.cs:558
+#: Ui/MainWindow.cs:575
 #, csharp-format
 msgid "Showing {0}, {1} torrent"
 msgid_plural "Showing {0}, {1} torrents"
 msgstr[0] ""
 msgstr[1] ""
 
-#: Ui/MainWindow.cs:570
+#: Ui/MainWindow.cs:587
 msgid "Sorted in the order added"
 msgstr ""
 
-#: Ui/MainWindow.cs:571
+#: Ui/MainWindow.cs:588
 msgid "Sorted in the order added, newest first"
 msgstr ""
 
-#: Ui/MainWindow.cs:572
+#: Ui/MainWindow.cs:589
 #, csharp-format
 msgid "Sorted by {0}, ascending"
 msgstr ""
 
-#: Ui/MainWindow.cs:573
+#: Ui/MainWindow.cs:590
 #, csharp-format
 msgid "Sorted by {0}, descending"
 msgstr ""
 
-#: Ui/MainWindow.cs:799
+#: Ui/MainWindow.cs:758
+msgid "Ondine is up to date."
+msgstr ""
+
+#: Ui/MainWindow.cs:770
+msgid "Ondine couldn't check for updates. Check your internet connection and try again later."
+msgstr ""
+
+#: Ui/MainWindow.cs:924
 msgid "Torrents"
 msgstr ""
 
-#: Ui/MainWindow.cs:800
+#: Ui/MainWindow.cs:925
 #, csharp-format
 msgid "Torrents: {0}"
 msgstr ""
 
 #. TRANSLATORS: In menus, keep the tab and the shortcut after it, which the menu shows and the keyboard
 #. uses. The mnemonics (the letters after &) on each menu must differ from each other.
-#: Ui/MainWindow.cs:905
+#: Ui/MainWindow.cs:1030
 msgid "&Open torrent file...\tCtrl+O"
 msgstr ""
 
-#: Ui/MainWindow.cs:907
+#: Ui/MainWindow.cs:1032
 msgid "&Settings...\tCtrl+,"
 msgstr ""
 
-#: Ui/MainWindow.cs:909
+#: Ui/MainWindow.cs:1034
 msgid "E&xit\tCtrl+Q"
 msgstr ""
 
-#: Ui/MainWindow.cs:910
+#: Ui/MainWindow.cs:1035
 msgid "&File"
 msgstr ""
 
-#: Ui/MainWindow.cs:914
+#: Ui/MainWindow.cs:1039
 msgid "&Torrent"
 msgstr ""
 
-#: Ui/MainWindow.cs:916
-#: Ui/MainWindow.cs:984
+#: Ui/MainWindow.cs:1041
+#: Ui/MainWindow.cs:1110
 msgid "&View"
 msgstr ""
 
-#: Ui/MainWindow.cs:921
+#: Ui/MainWindow.cs:1046
 msgid "User &manual\tF1"
 msgstr ""
 
-#: Ui/MainWindow.cs:922
+#: Ui/MainWindow.cs:1047
 msgid "Check for &updates..."
 msgstr ""
 
-#: Ui/MainWindow.cs:924
+#: Ui/MainWindow.cs:1050
 msgid "&About Ondine\tShift+F1"
 msgstr ""
 
-#: Ui/MainWindow.cs:925
+#: Ui/MainWindow.cs:1051
 msgid "&Help"
 msgstr ""
 
-#: Ui/MainWindow.cs:939
+#: Ui/MainWindow.cs:1065
 msgid "&All"
 msgstr ""
 
-#: Ui/MainWindow.cs:940
+#: Ui/MainWindow.cs:1066
 msgid "&Downloading"
 msgstr ""
 
-#: Ui/MainWindow.cs:941
+#: Ui/MainWindow.cs:1067
 msgid "&Seeding"
 msgstr ""
 
-#: Ui/MainWindow.cs:942
+#: Ui/MainWindow.cs:1068
 msgid "&Paused"
 msgstr ""
 
-#: Ui/MainWindow.cs:943
+#: Ui/MainWindow.cs:1069
 msgid "With &errors"
 msgstr ""
 
-#: Ui/MainWindow.cs:949
+#: Ui/MainWindow.cs:1075
 msgid "&Show"
 msgstr ""
 
-#: Ui/MainWindow.cs:954
+#: Ui/MainWindow.cs:1080
 msgid "Added &order"
 msgstr ""
 
-#: Ui/MainWindow.cs:962
+#: Ui/MainWindow.cs:1088
 msgid "&Ascending"
 msgstr ""
 
-#: Ui/MainWindow.cs:964
+#: Ui/MainWindow.cs:1090
 msgid "Des&cending"
 msgstr ""
 
-#: Ui/MainWindow.cs:966
+#: Ui/MainWindow.cs:1092
 msgid "Sort &by"
 msgstr ""
 
-#: Ui/MainWindow.cs:969
+#: Ui/MainWindow.cs:1095
 msgid "&Columns..."
 msgstr ""
 
-#: Ui/MainWindow.cs:1005
+#: Ui/MainWindow.cs:1131
 msgid "&Pause or resume\tCtrl+P"
 msgstr ""
 
-#: Ui/MainWindow.cs:1006
+#: Ui/MainWindow.cs:1132
 msgid "&Remove...\tDelete"
 msgstr ""
 
-#: Ui/MainWindow.cs:1007
+#: Ui/MainWindow.cs:1133
 msgid "&Details..."
 msgstr ""
 
-#: Ui/MainWindow.cs:1008
+#: Ui/MainWindow.cs:1134
 msgid "Open download &folder\tCtrl+E"
 msgstr ""
 
-#: Ui/MainWindow.cs:1010
+#: Ui/MainWindow.cs:1136
 msgid "P&ause all"
 msgstr ""
 
-#: Ui/MainWindow.cs:1011
+#: Ui/MainWindow.cs:1137
 msgid "Resu&me all"
 msgstr ""
 
@@ -1413,4 +1421,51 @@ msgstr[1] ""
 #: Ui/TrayTooltip.cs:33
 #, csharp-format
 msgid "{0}: {1}, {2}"
+msgstr ""
+
+#: Ui/UpdateDialog.cs:32
+msgid "Update available"
+msgstr ""
+
+#: Ui/UpdateDialog.cs:41
+#, csharp-format
+msgid "Ondine {0} is available. You have version {1}."
+msgstr ""
+
+#: Ui/UpdateDialog.cs:44
+#, csharp-format
+msgid "Download size: {0}"
+msgstr ""
+
+#: Ui/UpdateDialog.cs:47
+msgid "&Release notes:"
+msgstr ""
+
+#: Ui/UpdateDialog.cs:50
+msgid "There are no release notes for this version."
+msgstr ""
+
+#: Ui/UpdateDialog.cs:55
+msgid "Download progress:"
+msgstr ""
+
+#: Ui/UpdateDialog.cs:59
+msgid "&Install now"
+msgstr ""
+
+#: Ui/UpdateDialog.cs:60
+msgid "&Later"
+msgstr ""
+
+#: Ui/UpdateDialog.cs:148
+msgid "Downloading the update"
+msgstr ""
+
+#: Ui/UpdateDialog.cs:176
+msgid "The update couldn't be downloaded or wasn't signed by Oire, so nothing was installed. Try again later."
+msgstr ""
+
+#: Ui/UpdateDialog.cs:195
+#, csharp-format
+msgid "{0} downloaded"
 msgstr ""

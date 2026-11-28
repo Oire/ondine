@@ -23,6 +23,9 @@ internal static class Program {
     /// <summary>How many files of each log are kept.</summary>
     internal const int RetainedLogFileCount = 10;
 
+    /// <summary>How long after the start the quiet update check waits, so it doesn't slow the start down.</summary>
+    internal static readonly TimeSpan UpdateCheckDelay = TimeSpan.FromSeconds(10);
+
     /// <summary>
     /// The main entry point for the application.
     /// </summary>
@@ -125,9 +128,11 @@ internal static class Program {
 
             // The applier rebuilds the window for a language change, and every window opens Settings through it.
             SettingsApplier? applier = null;
+            UpdateService? updates = null;
             var host = new MainWindowHost(() => new MainWindow(torrents, killSwitch, metered, settingsService, adds,
-                applier, network.GetAdapters));
+                applier, network.GetAdapters, updates));
             applier = new SettingsApplier(settingsService, torrents, killSwitch, metered, autostart, host);
+            updates = new UpdateService(new UpdateReporter(host), AboutInfo.VersionOf(typeof(Program).Assembly));
             int exitCode;
 
             try {
@@ -155,8 +160,13 @@ internal static class Program {
                     // Copies started before this point have waited; their arguments arrive now.
                     instance.Listen();
                     _ = AddInitialRequestsWhenStartedAsync(startup, host);
+                    if (settingsService.Current.General.CheckForUpdatesOnStartup) {
+                        _ = CheckForUpdatesLaterAsync(host);
+                    }
                 });
             } finally {
+                updates.Dispose();
+
                 // Saves the list with this session's totals, so ratio and seeding time survive the restart.
                 ShutDownTorrentsAsync(torrents, metered, killSwitch, startup).GetAwaiter().GetResult();
             }
@@ -253,6 +263,17 @@ internal static class Program {
         await startup.ConfigureAwait(true);
         if (host.Current is { } window) {
             await window.AddInitialRequestsAsync().ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>
+    /// The quiet update check, <see cref="UpdateCheckDelay"/> after the start: it shows only an update, when the
+    /// window is shown and free. Started on the GUI thread, so it goes on there; after the event loop, nothing runs.
+    /// </summary>
+    private static async Task CheckForUpdatesLaterAsync(MainWindowHost host) {
+        await Task.Delay(UpdateCheckDelay).ConfigureAwait(true);
+        if (host.Current is { } window) {
+            await window.CheckForUpdatesAsync(userAsked: false).ConfigureAwait(true);
         }
     }
 

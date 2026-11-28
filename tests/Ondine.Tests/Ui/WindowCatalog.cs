@@ -51,6 +51,8 @@ internal sealed class WindowCatalog: IDisposable {
             static catalog => catalog.Settings(SettingsPage.Notifications)),
         new("ColumnsDialog", typeof(ColumnsDialog),
             static catalog => new ColumnsDialog(catalog.Parent, [ColumnId.Name, ColumnId.Status, ColumnId.Progress])),
+        new("UpdateDialog", typeof(UpdateDialog), static catalog => catalog.Update(downloading: false)),
+        new("UpdateDialog-Downloading", typeof(UpdateDialog), static catalog => catalog.Update(downloading: true)),
     ];
 
     /// <summary>Every entry's name, for a theory over the windows.</summary>
@@ -219,6 +221,17 @@ internal sealed class WindowCatalog: IDisposable {
         ];
         var dialog = new DetailsDialog(Parent, Fixture.Service, details, peers);
         dialog.Pages.SetSelection(page);
+        return dialog;
+    }
+
+    /// <summary>Update available, as it opens, or while the installer downloads, 40 % of it there.</summary>
+    private UpdateDialog Update(bool downloading) {
+        var dialog = new UpdateDialog(Parent, Fixture.Updates, FakeUpdateService.Sample, "1.0.0.33");
+        if (downloading) {
+            dialog.ShowDownloading();
+            dialog.ShowProgress(0.4);
+        }
+
         return dialog;
     }
 
