@@ -32,7 +32,7 @@ internal sealed class GeneralPage: Panel {
         StartWithWindows = PageLayout.CheckBox(this, _("&Start Ondine when I sign in to Windows"),
             settings.StartWithWindows);
         PageLayout.Add(column, StartWithWindows);
-        CloseToTray = PageLayout.CheckBox(this, _("&Close to the notification area"), settings.CloseToTray);
+        CloseToTray = PageLayout.CheckBox(this, _("&Close to the system tray"), settings.CloseToTray);
         PageLayout.Add(column, CloseToTray);
         AskBeforeAdding = PageLayout.CheckBox(this, _("Ask &where to save and which files to download"),
             settings.AskBeforeAdding);

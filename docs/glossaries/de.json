@@ -111,10 +111,10 @@
       "notes": "„Standard-Downloadordner“"
     },
     {
-      "term": "notification area",
+      "term": "system tray",
       "translation": "Infobereich",
       "context": "Where Ondine's icon is when it's closed to the tray",
-      "notes": "As German Windows says"
+      "notes": "Windows says „Infobereich“; the interface and the manual use it"
     },
     {
       "term": "Fetching details",

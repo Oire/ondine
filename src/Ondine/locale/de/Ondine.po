@@ -1031,7 +1031,7 @@ msgid "&Start Ondine when I sign in to Windows"
 msgstr "Ondine beim &Anmelden an Windows starten"
 
 #: Ui/SettingsPages/GeneralPage.cs:35
-msgid "&Close to the notification area"
+msgid "&Close to the system tray"
 msgstr "Beim Schließen in den &Infobereich minimieren"
 
 #: Ui/SettingsPages/GeneralPage.cs:37

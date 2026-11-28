@@ -111,10 +111,10 @@
       "notes": "« Dossier de téléchargement par défaut »"
     },
     {
-      "term": "notification area",
-      "translation": "zone de notification",
+      "term": "system tray",
+      "translation": "barre d'état système",
       "context": "Where Ondine's icon is when it's closed to the tray",
-      "notes": "As French Windows says"
+      "notes": "As Windows 11 says; the interface and the manual use it"
     },
     {
       "term": "Fetching details",

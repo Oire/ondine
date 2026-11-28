@@ -1031,8 +1031,8 @@ msgid "&Start Ondine when I sign in to Windows"
 msgstr "&Démarrer Ondine à l'ouverture de session Windows"
 
 #: Ui/SettingsPages/GeneralPage.cs:35
-msgid "&Close to the notification area"
-msgstr "&Réduire dans la zone de notification à la fermeture"
+msgid "&Close to the system tray"
+msgstr "&Réduire dans la barre d'état système à la fermeture"
 
 #: Ui/SettingsPages/GeneralPage.cs:37
 msgid "Ask &where to save and which files to download"

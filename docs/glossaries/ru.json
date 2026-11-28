@@ -111,10 +111,10 @@
       "notes": "«Папка для загрузок по умолчанию»"
     },
     {
-      "term": "notification area",
-      "translation": "область уведомлений",
+      "term": "system tray",
+      "translation": "системная панель",
       "context": "Where Ondine's icon is when it's closed to the tray",
-      "notes": "As Russian Windows says"
+      "notes": "Not «область уведомлений»; the interface and the manual use it"
     },
     {
       "term": "Fetching details",

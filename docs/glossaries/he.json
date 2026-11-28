@@ -109,10 +109,10 @@
       "notes": "תיקיית ברירת המחדל להורדות"
     },
     {
-      "term": "notification area",
-      "translation": "אזור ההודעות",
+      "term": "system tray",
+      "translation": "מגש המערכת",
       "context": "Where Ondine's icon is when it's closed to the tray",
-      "notes": "As Hebrew Windows says"
+      "notes": "The interface and the manual use it"
     },
     {
       "term": "Fetching details",

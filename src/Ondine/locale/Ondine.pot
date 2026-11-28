@@ -1057,7 +1057,7 @@ msgid "&Start Ondine when I sign in to Windows"
 msgstr ""
 
 #: Ui/SettingsPages/GeneralPage.cs:35
-msgid "&Close to the notification area"
+msgid "&Close to the system tray"
 msgstr ""
 
 #: Ui/SettingsPages/GeneralPage.cs:37

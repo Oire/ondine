@@ -1045,8 +1045,8 @@ msgid "&Start Ondine when I sign in to Windows"
 msgstr "&Запускать Ondine при входе в Windows"
 
 #: Ui/SettingsPages/GeneralPage.cs:35
-msgid "&Close to the notification area"
-msgstr "&Сворачивать в область уведомлений при закрытии"
+msgid "&Close to the system tray"
+msgstr "&Сворачивать в системную панель при закрытии"
 
 #: Ui/SettingsPages/GeneralPage.cs:37
 msgid "Ask &where to save and which files to download"

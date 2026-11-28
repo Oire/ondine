@@ -111,10 +111,10 @@
       "notes": "Always «папка», never «тека»; «Типова папка для завантажень»"
     },
     {
-      "term": "notification area",
-      "translation": "область сповіщень",
+      "term": "system tray",
+      "translation": "системна панель",
       "context": "Where Ondine's icon is when it's closed to the tray",
-      "notes": "As Ukrainian Windows says"
+      "notes": "As Ukrainian JAWS says, not «область сповіщень» or «системний трей»; the interface and the manual use it"
     },
     {
       "term": "Fetching details",

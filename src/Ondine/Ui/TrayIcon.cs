@@ -6,7 +6,7 @@ using static WxKit.Gettext;
 namespace Oire.Ondine.Ui;
 
 /// <summary>
-/// Ondine's icon in the notification area: a menu (Show, Pause all, Resume all, Exit), a tooltip that says what
+/// Ondine's icon in the system tray: a menu (Show, Pause all, Resume all, Exit), a tooltip that says what
 /// Ondine is doing, and a double-click that shows the window. It owns close to tray: with it on, closing the main
 /// window hides it here instead of exiting. File, then Exit, and the menu's Exit always exit.
 /// </summary>
