@@ -49,7 +49,7 @@ plan and shares no code.
 - [x] Help → User manual (F1) opens the HTML manual in the interface language, and Help → About is Shift+F1
 - [x] Ondine checks for updates on startup and from Help, shows an accessible "Update available" dialog, and installs a signed update
 - [x] The Inno Setup installer registers `.torrent` files and `magnet:` links and creates the Start-menu shortcut toasts need
-- [ ] all validation commands pass
+- [x] all validation commands pass
   - Open until the final review's fixes are validated; the Task 22 run passed all four (1481 tests).
 
 ## Validation commands
