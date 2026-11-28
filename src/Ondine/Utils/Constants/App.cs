@@ -38,10 +38,10 @@ internal static class App {
     /// <c>keys/NetSparkle_Ed25519.pub</c>, base64 of 32 bytes. The private key beside it is never committed.
     /// </summary>
     /// <remarks>
-    /// This is the <b>development</b> key, made with <c>netsparkle-generate-appcast --generate-keys --key-path keys</c>
-    /// to try the release script and the update checks out. The real signing key is made once when releases are
-    /// set up, backed up outside the repository and the machine, and its public key replaces this one before the
-    /// first release: an installed copy only accepts updates signed with the key it was built with.
+    /// This is the release signing key, made once with
+    /// <c>netsparkle-generate-appcast --generate-keys --key-path keys</c>. Its private half is backed up outside the
+    /// repository and the machine, and it never changes: an installed copy only accepts updates signed with the key it
+    /// was built with, so losing it or replacing it strands every installed copy.
     /// </remarks>
     public const string UpdatePublicKey = "z7ItqWQmjPRtQV8nUNNL+u7eegU/cM4rYUmQzh37x/Q=";
 

@@ -251,10 +251,11 @@ run `dotnet format Ondine.slnx` before pushing.
   what it finds; once the installer's script has started (it waits for Ondine's process to end), the main window
   exits through `Exit()`, which saves `torrents.json`. Never kill the process.
 - The key pair lives in `keys/` (gitignored): **never commit `keys/NetSparkle_Ed25519.priv`**. The key in
-  `App.UpdatePublicKey` now is a development key; the real one is made once at release setup, backed up off the
-  machine, and replaces it before the first release. Make a pair with
-  `dotnet tool install --global NetSparkleUpdater.Tools.AppCastGenerator` and
-  `netsparkle-generate-appcast --generate-keys --key-path keys`.
+  `App.UpdatePublicKey` is the release key, and it never changes: installed copies accept only updates signed
+  with it. The private key is backed up off the machine; losing it strands every installed copy. The pair was
+  made with `dotnet tool install --global NetSparkleUpdater.Tools.AppCastGenerator` and
+  `netsparkle-generate-appcast --generate-keys --key-path keys`; on another machine, restore it into `keys/`
+  from the backup instead of making a new one.
 - `installer/Build-Installer.ps1 -Appcast` writes `appcast.xml` and its signature to `installer/Output/`, with the
   release notes from `changelogs/<version>.md`; it refuses a key that isn't `App.UpdatePublicKey`. `-Deploy`
   uploads the installer and the appcast over SCP to the host in `installer/deploy.json` (gitignored; copy
@@ -269,11 +270,9 @@ By hand on the maintainer's machine; CI never builds a release. The installer ne
 `installer/signing.json` (gitignored; copy `signing.example.json`), and `-Deploy` needs `installer/deploy.json`
 (gitignored; copy `deploy.example.json`).
 
-**Once, before the first release:** make the production update key pair (move the development pair out of
-`keys/` first, then `netsparkle-generate-appcast --generate-keys --key-path keys`), back the private key up off
-the machine (losing it strands every installed copy), put the public key in `App.UpdatePublicKey` in place of
-the development key and its comment, and commit. The first cycle needs no opening tag: `next-version` in
-`GitVersion.yml` stands in for `v1.0.0`.
+**Before the first release:** make sure the update key's private half, `keys/NetSparkle_Ed25519.priv`, is backed
+up off the machine (losing it strands every installed copy). The first cycle needs no opening tag:
+`next-version` in `GitVersion.yml` stands in for `v1.0.0`.
 
 1. On `master`, with every change for the release merged: `dotnet build -t:WxKitUpdateCatalogs` from
    `src/Ondine`, translate anything new in all five catalogs (no fuzzy entries), and check that the six manuals

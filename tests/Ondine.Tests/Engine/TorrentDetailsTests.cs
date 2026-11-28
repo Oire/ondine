@@ -156,8 +156,8 @@ public sealed class TorrentDetailsTests: IAsyncLifetime {
                 Timeout);
             await leecher.AddTorrentFileAsync(torrent.TorrentPath, _host.Downloads);
 
-            var fromSeeder = await WaitForPeerAsync(seeder, torrent.Id, timeout.Token);
-            var fromLeecher = await WaitForPeerAsync(leecher, torrent.Id, timeout.Token);
+            var fromSeeder = await WaitForPeerAsync(seeder, torrent.Id, static _ => true, timeout.Token);
+            var fromLeecher = await WaitForPeerAsync(leecher, torrent.Id, static peer => peer.IsSeed, timeout.Token);
 
             fromSeeder.Address.Should().StartWith("127.0.0.1:");
             fromLeecher.Address.Should().StartWith("127.0.0.1:");
@@ -258,10 +258,11 @@ public sealed class TorrentDetailsTests: IAsyncLifetime {
     public void APeersProgress_IsItsShareOfThePieces(double percent, double expected) =>
         DetailsMapper.PeerProgress(percent).Should().Be(expected);
 
+    // A peer is listed as soon as it connects, before its bitfield arrives, so the caller says what it waits for.
     private static async Task<PeerDetails> WaitForPeerAsync(TorrentService service, string id,
-        CancellationToken cancellation) {
+        Func<PeerDetails, bool> ready, CancellationToken cancellation) {
         while (true) {
-            if (await service.GetPeersAsync(id) is [var peer, ..]) {
+            if (await service.GetPeersAsync(id) is [var peer, ..] && ready(peer)) {
                 return peer;
             }
 
