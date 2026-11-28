@@ -82,6 +82,24 @@ public sealed class MnemonicTests {
     });
 
     [Theory]
+    [MemberData(nameof(Languages))]
+    public Task TheMainWindowsControls_TakeNoLetterOfTheMenuBar(string language) =>
+        WindowCatalog.Run("MainWindow", language, show: false, (entry, built) => {
+            var window = (MainWindow)built;
+            var menuBar = window.MenuLevels.Single(static level => level.Name == "Menu bar").Labels
+                .Select(ColumnsDialogTests.Mnemonic).ToHashSet();
+            var captions = WindowTree.Visible(window).Where(WindowTree.HasCaption)
+                .Select(static control => control.Label).ToList();
+
+            // A control holding a menu title's letter would take Alt and that letter from the menu bar.
+            captions.Should().Contain([window.ShowLabel, window.AddButton.Label]);
+            ColumnsDialogTests.Mnemonic(window.ShowLabel).Should().NotBeNull();
+            ColumnsDialogTests.Mnemonic(window.AddButton.Label).Should().NotBeNull();
+            captions.Where(caption => ColumnsDialogTests.Mnemonic(caption) is { } letter && menuBar.Contains(letter))
+                .Should().BeEmpty($"the main window's controls leave the menu bar's letters alone in {language}");
+        });
+
+    [Theory]
     [MemberData(nameof(WindowsInEveryLanguage))]
     public Task EveryWindow_GivesEachCaptionItsOwnMnemonic_AndEveryButtonAndCheckBoxOne(
         string language, string window) =>

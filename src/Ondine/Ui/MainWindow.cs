@@ -28,6 +28,9 @@ internal sealed class MainWindow: Frame, IDisposable {
     /// <summary>Where View sits on the menu bar: after File and Torrent.</summary>
     private const int ViewMenuPosition = 2;
 
+    /// <summary>The Show box's filters, in its order and View, Show's.</summary>
+    private static readonly ListFilter[] Filters = Enum.GetValues<ListFilter>();
+
     private static readonly ILogger Logger = Log.ForContext<MainWindow>();
 
     private readonly ITorrentService _torrents;
@@ -39,6 +42,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     private readonly Func<IReadOnlyList<AdapterInfo>> _adapters;
     private readonly IUpdateService? _updates;
     private readonly Panel _panel;
+    private readonly StaticText _showLabel;
     private readonly StaticText _listLabel;
     private readonly Dictionary<ListFilter, MenuItem> _filterItems = [];
     private readonly Dictionary<ColumnId, MenuItem> _sortItems = [];
@@ -84,8 +88,17 @@ internal sealed class MainWindow: Frame, IDisposable {
         // A panel gives the frame its standard background and keyboard navigation.
         _panel = new Panel(this);
 
-        // Made before the label, so the label stays the one just before the list.
+        // Made before the labels, so each label stays the one just before its control.
         Announcer = new Announcer(new LiveRegion(_panel));
+
+        // The Show box and the Add button come before the list, in the tab order too.
+        _showLabel = new StaticText(_panel, _("&Show:"));
+        FilterChoice = new Choice(_panel, Filters.Select(Formatting.FilterName));
+        FilterChoice.Selection = Array.IndexOf(Filters, view.Filter);
+        FilterChoice.SelectionChanged += (_, _) => ChooseFilterAt(FilterChoice.Selection);
+        AddButton = new Button(_panel, _("&Add torrent file..."));
+        AddButton.Click += async (_, _) => await OpenTorrentFilesAsync().ConfigureAwait(true);
+
         _listLabel = new StaticText(_panel, ListName(view.Filter));
         TorrentList = new TorrentListView(
             _panel,
@@ -95,7 +108,13 @@ internal sealed class MainWindow: Frame, IDisposable {
         );
 
         var gap = FromDip(8);
+        var bar = new BoxSizer(Orientation.Horizontal);
+        bar.Add(_showLabel, SizerFlags.Default.CenterVertical().Border(Direction.Right, gap));
+        bar.Add(FilterChoice, SizerFlags.Default.CenterVertical().Border(Direction.Right, gap * 2));
+        bar.Add(AddButton, SizerFlags.Default.CenterVertical());
+
         var sizer = new BoxSizer(Orientation.Vertical);
+        sizer.Add(bar, SizerFlags.Default.Border(Direction.Left | Direction.Right | Direction.Top, gap));
         sizer.Add(_listLabel, SizerFlags.Default.Border(Direction.Left | Direction.Right | Direction.Top, gap));
         sizer.Add(TorrentList, new SizerFlags(1).Expand().Border(Direction.All, gap));
         _panel.Sizer = sizer;
@@ -180,6 +199,15 @@ internal sealed class MainWindow: Frame, IDisposable {
 
     /// <summary>What the window tells screen readers about the user's own actions.</summary>
     internal Announcer Announcer { get; }
+
+    /// <summary>The Show box before the list: the same filters as View, then Show, kept in step with it.</summary>
+    internal Choice FilterChoice { get; }
+
+    /// <summary>The Add torrent file button, which does what File, then Open torrent file does.</summary>
+    internal Button AddButton { get; }
+
+    /// <summary>The label before the Show box, which names it.</summary>
+    internal string ShowLabel => _showLabel.Label;
 
     /// <summary>The label before the list, which names it too.</summary>
     internal string ListLabel => _listLabel.Label;
@@ -584,6 +612,16 @@ internal sealed class MainWindow: Frame, IDisposable {
         );
     }
 
+    /// <summary>
+    /// The Show box changed: shows the filter at <paramref name="index"/> in it, as View, then Show does. An index
+    /// outside the box (no choice) changes nothing.
+    /// </summary>
+    internal void ChooseFilterAt(int index) {
+        if (index >= 0 && index < Filters.Length && Filters[index] != TorrentList.Model.Filter) {
+            SetFilter(Filters[index]);
+        }
+    }
+
     /// <summary>Sorts the list, saves the choice and announces it: "Sorted by Size, descending".</summary>
     internal void SetSort(ColumnId? column, SortDirection direction) {
         TorrentList.Sort(column, direction);
@@ -903,6 +941,11 @@ internal sealed class MainWindow: Frame, IDisposable {
     private void ShowFilter(ListFilter filter) {
         TorrentList.SetFilter(filter);
         _filterItems[filter].Checked = true;
+        var index = Array.IndexOf(Filters, filter);
+        if (FilterChoice.Selection != index) {
+            FilterChoice.Selection = index;
+        }
+
         SaveView(view => view with { Filter = filter });
         UpdateListName();
         UpdateStatusBar();

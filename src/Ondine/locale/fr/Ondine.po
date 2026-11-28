@@ -621,175 +621,183 @@ msgstr[1] "{0} secondes"
 msgid "{0} is taken by another program."
 msgstr "{0} est déjà utilisé par une autre application."
 
-#: Ui/MainWindow.cs:502
+#: Ui/MainWindow.cs:95
+msgid "&Show:"
+msgstr "Affi&cher :"
+
+#: Ui/MainWindow.cs:99
+msgid "&Add torrent file..."
+msgstr "A&jouter un fichier torrent..."
+
+#: Ui/MainWindow.cs:530
 msgid "Torrent files"
 msgstr "Fichiers torrent"
 
-#: Ui/MainWindow.cs:526
+#: Ui/MainWindow.cs:554
 msgid "The clipboard has no magnet link or torrent file."
 msgstr "Le presse-papiers ne contient ni lien magnet ni fichier torrent."
 
-#: Ui/MainWindow.cs:538
+#: Ui/MainWindow.cs:566
 msgid "Open torrent files"
 msgstr "Ouvrir des fichiers torrent"
 
-#: Ui/MainWindow.cs:582
+#: Ui/MainWindow.cs:610
 #, csharp-format
 msgid "Showing {0}, {1} torrent"
 msgid_plural "Showing {0}, {1} torrents"
 msgstr[0] "Affichage : {0}, {1} torrent"
 msgstr[1] "Affichage : {0}, {1} torrents"
 
-#: Ui/MainWindow.cs:594
+#: Ui/MainWindow.cs:632
 msgid "Sorted in the order added"
 msgstr "Trié dans l'ordre d'ajout"
 
-#: Ui/MainWindow.cs:595
+#: Ui/MainWindow.cs:633
 msgid "Sorted in the order added, newest first"
 msgstr "Trié dans l'ordre d'ajout, les plus récents d'abord"
 
-#: Ui/MainWindow.cs:596
+#: Ui/MainWindow.cs:634
 #, csharp-format
 msgid "Sorted by {0}, ascending"
 msgstr "Trié par « {0} », ordre croissant"
 
-#: Ui/MainWindow.cs:597
+#: Ui/MainWindow.cs:635
 #, csharp-format
 msgid "Sorted by {0}, descending"
 msgstr "Trié par « {0} », ordre décroissant"
 
-#: Ui/MainWindow.cs:770
+#: Ui/MainWindow.cs:808
 msgid "Can't find the user manual. Reinstall Ondine to get it back."
 msgstr "Impossible de trouver le manuel d'utilisation. Réinstallez Ondine pour le récupérer."
 
-#: Ui/MainWindow.cs:773
+#: Ui/MainWindow.cs:811
 msgid "Can't open the user manual."
 msgstr "Impossible d'ouvrir le manuel d'utilisation."
 
-#: Ui/MainWindow.cs:783
+#: Ui/MainWindow.cs:821
 msgid "Ondine is up to date."
 msgstr "Ondine est à jour."
 
-#: Ui/MainWindow.cs:795
+#: Ui/MainWindow.cs:833
 msgid "Ondine couldn't check for updates. Check your internet connection and try again later."
 msgstr "Ondine n'a pas pu rechercher de mises à jour. Vérifiez votre connexion Internet et réessayez plus tard."
 
-#: Ui/MainWindow.cs:949
+#: Ui/MainWindow.cs:992
 msgid "Torrents"
 msgstr "Torrents"
 
-#: Ui/MainWindow.cs:950
+#: Ui/MainWindow.cs:993
 #, csharp-format
 msgid "Torrents: {0}"
 msgstr "Torrents : {0}"
 
 #. TRANSLATORS: In menus, keep the tab and the shortcut after it, which the menu shows and the keyboard
 #. uses. The mnemonics (the letters after &) on each menu must differ from each other.
-#: Ui/MainWindow.cs:1055
+#: Ui/MainWindow.cs:1098
 msgid "&Open torrent file...\tCtrl+O"
 msgstr "&Ouvrir un fichier torrent...\tCtrl+O"
 
-#: Ui/MainWindow.cs:1057
+#: Ui/MainWindow.cs:1100
 msgid "&Settings...\tCtrl+,"
 msgstr "&Paramètres...\tCtrl+,"
 
-#: Ui/MainWindow.cs:1059
+#: Ui/MainWindow.cs:1102
 msgid "E&xit\tCtrl+Q"
 msgstr "&Quitter\tCtrl+Q"
 
-#: Ui/MainWindow.cs:1060
+#: Ui/MainWindow.cs:1103
 msgid "&File"
 msgstr "&Fichier"
 
-#: Ui/MainWindow.cs:1064
+#: Ui/MainWindow.cs:1107
 msgid "&Torrent"
 msgstr "&Torrent"
 
-#: Ui/MainWindow.cs:1066 Ui/MainWindow.cs:1134
+#: Ui/MainWindow.cs:1109 Ui/MainWindow.cs:1177
 msgid "&View"
 msgstr "&Affichage"
 
-#: Ui/MainWindow.cs:1070
+#: Ui/MainWindow.cs:1113
 msgid "User &manual\tF1"
 msgstr "&Manuel d'utilisation\tF1"
 
-#: Ui/MainWindow.cs:1071
+#: Ui/MainWindow.cs:1114
 msgid "Check for &updates..."
 msgstr "Rechercher des mises à &jour..."
 
-#: Ui/MainWindow.cs:1074
+#: Ui/MainWindow.cs:1117
 msgid "&About Ondine\tShift+F1"
 msgstr "À &propos d'Ondine\tShift+F1"
 
-#: Ui/MainWindow.cs:1075
+#: Ui/MainWindow.cs:1118
 msgid "&Help"
 msgstr "Aid&e"
 
-#: Ui/MainWindow.cs:1089
+#: Ui/MainWindow.cs:1132
 msgid "&All"
 msgstr "&Tous"
 
-#: Ui/MainWindow.cs:1090
+#: Ui/MainWindow.cs:1133
 msgid "&Downloading"
 msgstr "&En téléchargement"
 
-#: Ui/MainWindow.cs:1091
+#: Ui/MainWindow.cs:1134
 msgid "&Seeding"
 msgstr "En &partage"
 
-#: Ui/MainWindow.cs:1092
+#: Ui/MainWindow.cs:1135
 msgid "&Paused"
 msgstr "En pa&use"
 
-#: Ui/MainWindow.cs:1093
+#: Ui/MainWindow.cs:1136
 msgid "With &errors"
 msgstr "Avec e&rreurs"
 
-#: Ui/MainWindow.cs:1099
+#: Ui/MainWindow.cs:1142
 msgid "&Show"
 msgstr "&Afficher"
 
-#: Ui/MainWindow.cs:1104
+#: Ui/MainWindow.cs:1147
 msgid "Added &order"
 msgstr "&Ordre d'ajout"
 
-#: Ui/MainWindow.cs:1112
+#: Ui/MainWindow.cs:1155
 msgid "&Ascending"
 msgstr "&Croissant"
 
-#: Ui/MainWindow.cs:1114
+#: Ui/MainWindow.cs:1157
 msgid "Des&cending"
 msgstr "&Décroissant"
 
-#: Ui/MainWindow.cs:1116
+#: Ui/MainWindow.cs:1159
 msgid "Sort &by"
 msgstr "&Trier par"
 
-#: Ui/MainWindow.cs:1119
+#: Ui/MainWindow.cs:1162
 msgid "&Columns..."
 msgstr "&Colonnes..."
 
-#: Ui/MainWindow.cs:1155
+#: Ui/MainWindow.cs:1198
 msgid "&Pause or resume\tCtrl+P"
 msgstr "Mettre en &pause ou reprendre\tCtrl+P"
 
-#: Ui/MainWindow.cs:1156
+#: Ui/MainWindow.cs:1199
 msgid "&Remove...\tDelete"
 msgstr "&Supprimer...\tDelete"
 
-#: Ui/MainWindow.cs:1157
+#: Ui/MainWindow.cs:1200
 msgid "&Details..."
 msgstr "&Détails..."
 
-#: Ui/MainWindow.cs:1158
+#: Ui/MainWindow.cs:1201
 msgid "Open download &folder\tCtrl+E"
 msgstr "Ouvrir le d&ossier de téléchargement\tCtrl+E"
 
-#: Ui/MainWindow.cs:1160
+#: Ui/MainWindow.cs:1203
 msgid "P&ause all"
 msgstr "&Tout mettre en pause"
 
-#: Ui/MainWindow.cs:1161
+#: Ui/MainWindow.cs:1204
 msgid "Resu&me all"
 msgstr "Tout &reprendre"
 

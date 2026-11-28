@@ -621,175 +621,183 @@ msgstr[1] "{0} שניות"
 msgid "{0} is taken by another program."
 msgstr "{0} תפוס על ידי תוכנה אחרת."
 
-#: Ui/MainWindow.cs:502
+#: Ui/MainWindow.cs:95
+msgid "&Show:"
+msgstr "&הצג:"
+
+#: Ui/MainWindow.cs:99
+msgid "&Add torrent file..."
+msgstr "הו&סף קובץ טורנט..."
+
+#: Ui/MainWindow.cs:530
 msgid "Torrent files"
 msgstr "קובצי טורנט"
 
-#: Ui/MainWindow.cs:526
+#: Ui/MainWindow.cs:554
 msgid "The clipboard has no magnet link or torrent file."
 msgstr "בלוח אין קישור מגנט או קובץ טורנט."
 
-#: Ui/MainWindow.cs:538
+#: Ui/MainWindow.cs:566
 msgid "Open torrent files"
 msgstr "פתיחת קובצי טורנט"
 
-#: Ui/MainWindow.cs:582
+#: Ui/MainWindow.cs:610
 #, csharp-format
 msgid "Showing {0}, {1} torrent"
 msgid_plural "Showing {0}, {1} torrents"
 msgstr[0] "תצוגה: {0}, {1} טורנט"
 msgstr[1] "תצוגה: {0}, {1} טורנטים"
 
-#: Ui/MainWindow.cs:594
+#: Ui/MainWindow.cs:632
 msgid "Sorted in the order added"
 msgstr "ממוין לפי סדר ההוספה"
 
-#: Ui/MainWindow.cs:595
+#: Ui/MainWindow.cs:633
 msgid "Sorted in the order added, newest first"
 msgstr "ממוין לפי סדר ההוספה, החדשים קודם"
 
-#: Ui/MainWindow.cs:596
+#: Ui/MainWindow.cs:634
 #, csharp-format
 msgid "Sorted by {0}, ascending"
 msgstr "ממוין לפי \"{0}\", בסדר עולה"
 
-#: Ui/MainWindow.cs:597
+#: Ui/MainWindow.cs:635
 #, csharp-format
 msgid "Sorted by {0}, descending"
 msgstr "ממוין לפי \"{0}\", בסדר יורד"
 
-#: Ui/MainWindow.cs:770
+#: Ui/MainWindow.cs:808
 msgid "Can't find the user manual. Reinstall Ondine to get it back."
 msgstr "לא ניתן למצוא את המדריך למשתמש. התקן מחדש את Ondine כדי לשחזר אותו."
 
-#: Ui/MainWindow.cs:773
+#: Ui/MainWindow.cs:811
 msgid "Can't open the user manual."
 msgstr "לא ניתן לפתוח את המדריך למשתמש."
 
-#: Ui/MainWindow.cs:783
+#: Ui/MainWindow.cs:821
 msgid "Ondine is up to date."
 msgstr "Ondine מעודכן."
 
-#: Ui/MainWindow.cs:795
+#: Ui/MainWindow.cs:833
 msgid "Ondine couldn't check for updates. Check your internet connection and try again later."
 msgstr "Ondine לא הצליח לבדוק אם יש עדכונים. בדוק את החיבור לאינטרנט ונסה שוב מאוחר יותר."
 
-#: Ui/MainWindow.cs:949
+#: Ui/MainWindow.cs:992
 msgid "Torrents"
 msgstr "טורנטים"
 
-#: Ui/MainWindow.cs:950
+#: Ui/MainWindow.cs:993
 #, csharp-format
 msgid "Torrents: {0}"
 msgstr "טורנטים: {0}"
 
 #. TRANSLATORS: In menus, keep the tab and the shortcut after it, which the menu shows and the keyboard
 #. uses. The mnemonics (the letters after &) on each menu must differ from each other.
-#: Ui/MainWindow.cs:1055
+#: Ui/MainWindow.cs:1098
 msgid "&Open torrent file...\tCtrl+O"
 msgstr "&פתח קובץ טורנט...\tCtrl+O"
 
-#: Ui/MainWindow.cs:1057
+#: Ui/MainWindow.cs:1100
 msgid "&Settings...\tCtrl+,"
 msgstr "ה&גדרות...\tCtrl+,"
 
-#: Ui/MainWindow.cs:1059
+#: Ui/MainWindow.cs:1102
 msgid "E&xit\tCtrl+Q"
 msgstr "י&ציאה\tCtrl+Q"
 
-#: Ui/MainWindow.cs:1060
+#: Ui/MainWindow.cs:1103
 msgid "&File"
 msgstr "&קובץ"
 
-#: Ui/MainWindow.cs:1064
+#: Ui/MainWindow.cs:1107
 msgid "&Torrent"
 msgstr "&טורנט"
 
-#: Ui/MainWindow.cs:1066 Ui/MainWindow.cs:1134
+#: Ui/MainWindow.cs:1109 Ui/MainWindow.cs:1177
 msgid "&View"
 msgstr "&תצוגה"
 
-#: Ui/MainWindow.cs:1070
+#: Ui/MainWindow.cs:1113
 msgid "User &manual\tF1"
 msgstr "&מדריך למשתמש\tF1"
 
-#: Ui/MainWindow.cs:1071
+#: Ui/MainWindow.cs:1114
 msgid "Check for &updates..."
 msgstr "בדוק &עדכונים..."
 
-#: Ui/MainWindow.cs:1074
+#: Ui/MainWindow.cs:1117
 msgid "&About Ondine\tShift+F1"
 msgstr "&אודות Ondine\tShift+F1"
 
-#: Ui/MainWindow.cs:1075
+#: Ui/MainWindow.cs:1118
 msgid "&Help"
 msgstr "ע&זרה"
 
-#: Ui/MainWindow.cs:1089
+#: Ui/MainWindow.cs:1132
 msgid "&All"
 msgstr "&הכל"
 
-#: Ui/MainWindow.cs:1090
+#: Ui/MainWindow.cs:1133
 msgid "&Downloading"
 msgstr "בה&ורדה"
 
-#: Ui/MainWindow.cs:1091
+#: Ui/MainWindow.cs:1134
 msgid "&Seeding"
 msgstr "בז&ריעה"
 
-#: Ui/MainWindow.cs:1092
+#: Ui/MainWindow.cs:1135
 msgid "&Paused"
 msgstr "&מושהה"
 
-#: Ui/MainWindow.cs:1093
+#: Ui/MainWindow.cs:1136
 msgid "With &errors"
 msgstr "עם &שגיאות"
 
-#: Ui/MainWindow.cs:1099
+#: Ui/MainWindow.cs:1142
 msgid "&Show"
 msgstr "ה&צג"
 
-#: Ui/MainWindow.cs:1104
+#: Ui/MainWindow.cs:1147
 msgid "Added &order"
 msgstr "&סדר הוספה"
 
-#: Ui/MainWindow.cs:1112
+#: Ui/MainWindow.cs:1155
 msgid "&Ascending"
 msgstr "עו&לה"
 
-#: Ui/MainWindow.cs:1114
+#: Ui/MainWindow.cs:1157
 msgid "Des&cending"
 msgstr "יו&רד"
 
-#: Ui/MainWindow.cs:1116
+#: Ui/MainWindow.cs:1159
 msgid "Sort &by"
 msgstr "&מיין לפי"
 
-#: Ui/MainWindow.cs:1119
+#: Ui/MainWindow.cs:1162
 msgid "&Columns..."
 msgstr "&עמודות..."
 
-#: Ui/MainWindow.cs:1155
+#: Ui/MainWindow.cs:1198
 msgid "&Pause or resume\tCtrl+P"
 msgstr "ה&שהה או המשך\tCtrl+P"
 
-#: Ui/MainWindow.cs:1156
+#: Ui/MainWindow.cs:1199
 msgid "&Remove...\tDelete"
 msgstr "ה&סר...\tDelete"
 
-#: Ui/MainWindow.cs:1157
+#: Ui/MainWindow.cs:1200
 msgid "&Details..."
 msgstr "&פרטים..."
 
-#: Ui/MainWindow.cs:1158
+#: Ui/MainWindow.cs:1201
 msgid "Open download &folder\tCtrl+E"
 msgstr "פתח את &תיקיית ההורדה\tCtrl+E"
 
-#: Ui/MainWindow.cs:1160
+#: Ui/MainWindow.cs:1203
 msgid "P&ause all"
 msgstr "השהה את ה&כל"
 
-#: Ui/MainWindow.cs:1161
+#: Ui/MainWindow.cs:1204
 msgid "Resu&me all"
 msgstr "המשך את &הכל"
 

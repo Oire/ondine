@@ -17,6 +17,13 @@ internal static class WindowMessages {
     private const uint WmLButtonDblClk = 0x0203;
     private const nint MkLButton = 0x0001;
     private const ushort BnClicked = 0;
+    private const ushort CbnSelEndOk = 9;
+
+    /// <summary>The virtual-key code of Tab.</summary>
+    public const int Tab = 0x09;
+
+    /// <summary>The virtual-key code of the Down arrow.</summary>
+    public const int Down = 0x28;
 
     /// <summary>The virtual-key code of Enter.</summary>
     public const int Enter = 0x0D;
@@ -47,6 +54,14 @@ internal static class WindowMessages {
     /// </summary>
     public static void ClickButton(nint parent, int id, nint button) =>
         SendMessage(parent, WmCommand, (nint)(((uint)BnClicked << 16) | (ushort)id), button);
+
+    /// <summary>
+    /// What a choice sends its parent when the user picks another item in it: its id and CBN_SELENDOK, with the
+    /// choice's own window, which is what wxWidgets acts on. Set the choice's selection first; wxWidgets reads it
+    /// from the control.
+    /// </summary>
+    public static void ChangeChoice(nint parent, int id, nint choice) =>
+        SendMessage(parent, WmCommand, (nint)(((uint)CbnSelEndOk << 16) | (ushort)id), choice);
 
     /// <summary>
     /// What Windows sends the focused window for a key press with no modifier, down then up; the window's own
