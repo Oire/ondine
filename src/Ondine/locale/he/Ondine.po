@@ -434,7 +434,7 @@ msgstr "כיוון"
 msgid "Seed"
 msgstr "זורע"
 
-#: Ui/DetailsDialog.cs:103 Ui/SettingsPages/VpnPage.cs:44
+#: Ui/DetailsDialog.cs:103 Ui/SettingsPages/VpnPage.cs:48
 msgid "&Refresh"
 msgstr "&רענן"
 
@@ -1154,58 +1154,62 @@ msgstr "לא ניתן היה לשנות את ההשהיה בחיבור מדוד:
 msgid "VPN protection couldn't be changed: {0}"
 msgstr "לא ניתן היה לשנות את הגנת ה-VPN: {0}"
 
-#: Ui/SettingsPages/VpnPage.cs:35
+#: Ui/SettingsPages/VpnPage.cs:39
 msgid "&Use VPN protection (the kill switch)"
 msgstr "&השתמש בהגנת VPN (מתג ניתוק)"
 
-#: Ui/SettingsPages/VpnPage.cs:37
+#: Ui/SettingsPages/VpnPage.cs:41
 msgid "With VPN protection on, torrents connect only through the adapter chosen here, and stop the moment its address goes or changes."
 msgstr "כשהגנת VPN פעילה, הטורנטים מתחברים רק דרך המתאם שנבחר כאן, ונעצרים ברגע שהכתובת שלו נעלמת או משתנה."
 
-#: Ui/SettingsPages/VpnPage.cs:42
+#: Ui/SettingsPages/VpnPage.cs:46
 msgid "VPN &network adapter:"
 msgstr "&מתאם רשת VPN:"
 
-#: Ui/SettingsPages/VpnPage.cs:52
+#: Ui/SettingsPages/VpnPage.cs:56
+msgid "Show a&ll adapters"
+msgstr "ה&צג את כל המתאמים"
+
+#: Ui/SettingsPages/VpnPage.cs:63
 msgid "Automatically r&esume torrents when the VPN is back"
 msgstr "המשך את הטורנטים &אוטומטית כשה-VPN חוזר"
 
-#: Ui/SettingsPages/VpnPage.cs:57
+#: Ui/SettingsPages/VpnPage.cs:68
 msgid "Current &state:"
 msgstr "מצב &נוכחי:"
 
-#: Ui/SettingsPages/VpnPage.cs:63
+#: Ui/SettingsPages/VpnPage.cs:74
 msgid "Proxy-based tools, such as Xray, sing-box, v2rayN, Hiddify or Outline, appear here only in their TUN mode, which makes them a network adapter. Turn it on in the tool first."
 msgstr "כלים מבוססי פרוקסי, כמו Xray, sing-box, v2rayN, Hiddify או Outline, מופיעים כאן רק במצב TUN, שהופך אותם למתאם רשת. הפעל קודם את המצב הזה בכלי עצמו."
 
-#: Ui/SettingsPages/VpnPage.cs:88 Ui/StatusBarText.cs:59 Ui/TrayTooltip.cs:24
+#: Ui/SettingsPages/VpnPage.cs:102 Ui/StatusBarText.cs:59 Ui/TrayTooltip.cs:24
 msgid "Protected by the VPN"
 msgstr "מוגן על ידי ה-VPN"
 
-#: Ui/SettingsPages/VpnPage.cs:90 Ui/StatusBarText.cs:61 Ui/TrayTooltip.cs:25
+#: Ui/SettingsPages/VpnPage.cs:104 Ui/StatusBarText.cs:61 Ui/TrayTooltip.cs:25
 msgid "Blocked, the VPN is off"
 msgstr "חסום, ה-VPN כבוי"
 
-#: Ui/SettingsPages/VpnPage.cs:91 Ui/StatusBarText.cs:62
+#: Ui/SettingsPages/VpnPage.cs:105 Ui/StatusBarText.cs:62
 #, csharp-format
 msgid "Blocked: {0}"
 msgstr "חסום: {0}"
 
-#: Ui/SettingsPages/VpnPage.cs:92
+#: Ui/SettingsPages/VpnPage.cs:106
 msgid "Off"
 msgstr "כבוי"
 
 #. TRANSLATORS: A network adapter in Settings: its name, then the driver's description of it.
-#: Ui/SettingsPages/VpnPage.cs:105
+#: Ui/SettingsPages/VpnPage.cs:119
 #, csharp-format
 msgid "{0} ({1})"
 msgstr "{0} ({1})"
 
-#: Ui/SettingsPages/VpnPage.cs:110
+#: Ui/SettingsPages/VpnPage.cs:124
 msgid "Choose the VPN's network adapter, or turn VPN protection off."
 msgstr "בחר את מתאם הרשת של ה-VPN, או כבה את הגנת ה-VPN."
 
-#: Ui/SettingsPages/VpnPage.cs:131
+#: Ui/SettingsPages/VpnPage.cs:145
 #, csharp-format
 msgid "Refreshed, {0} adapter"
 msgid_plural "Refreshed, {0} adapters"
@@ -1213,7 +1217,7 @@ msgstr[0] "רוענן, {0} מתאם"
 msgstr[1] "רוענן, {0} מתאמים"
 
 #. TRANSLATORS: The adapter chosen in Settings, which isn't there now.
-#: Ui/SettingsPages/VpnPage.cs:156
+#: Ui/SettingsPages/VpnPage.cs:172
 #, csharp-format
 msgid "{0} (not connected)"
 msgstr "{0} (לא מחובר)"

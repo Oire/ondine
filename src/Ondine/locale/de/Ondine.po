@@ -434,7 +434,7 @@ msgstr "Richtung"
 msgid "Seed"
 msgstr "Seed"
 
-#: Ui/DetailsDialog.cs:103 Ui/SettingsPages/VpnPage.cs:44
+#: Ui/DetailsDialog.cs:103 Ui/SettingsPages/VpnPage.cs:48
 msgid "&Refresh"
 msgstr "&Aktualisieren"
 
@@ -1154,58 +1154,62 @@ msgstr "Das Pausieren bei getakteten Verbindungen konnte nicht geändert werden:
 msgid "VPN protection couldn't be changed: {0}"
 msgstr "Der VPN-Schutz konnte nicht geändert werden: {0}"
 
-#: Ui/SettingsPages/VpnPage.cs:35
+#: Ui/SettingsPages/VpnPage.cs:39
 msgid "&Use VPN protection (the kill switch)"
 msgstr "VPN-Schutz &verwenden (Kill Switch)"
 
-#: Ui/SettingsPages/VpnPage.cs:37
+#: Ui/SettingsPages/VpnPage.cs:41
 msgid "With VPN protection on, torrents connect only through the adapter chosen here, and stop the moment its address goes or changes."
 msgstr "Mit aktiviertem VPN-Schutz verbinden sich Torrents nur über den hier gewählten Adapter und stoppen, sobald seine Adresse wegfällt oder sich ändert."
 
-#: Ui/SettingsPages/VpnPage.cs:42
+#: Ui/SettingsPages/VpnPage.cs:46
 msgid "VPN &network adapter:"
 msgstr "VPN-&Netzwerkadapter:"
 
-#: Ui/SettingsPages/VpnPage.cs:52
+#: Ui/SettingsPages/VpnPage.cs:56
+msgid "Show a&ll adapters"
+msgstr "A&lle Adapter anzeigen"
+
+#: Ui/SettingsPages/VpnPage.cs:63
 msgid "Automatically r&esume torrents when the VPN is back"
 msgstr "Torrents automatisch &fortsetzen, wenn das VPN wieder da ist"
 
-#: Ui/SettingsPages/VpnPage.cs:57
+#: Ui/SettingsPages/VpnPage.cs:68
 msgid "Current &state:"
 msgstr "Aktueller &Zustand:"
 
-#: Ui/SettingsPages/VpnPage.cs:63
+#: Ui/SettingsPages/VpnPage.cs:74
 msgid "Proxy-based tools, such as Xray, sing-box, v2rayN, Hiddify or Outline, appear here only in their TUN mode, which makes them a network adapter. Turn it on in the tool first."
 msgstr "Proxy-basierte Werkzeuge wie Xray, sing-box, v2rayN, Hiddify oder Outline erscheinen hier nur im TUN-Modus, der sie zu einem Netzwerkadapter macht. Schalten Sie ihn zuerst im Werkzeug ein."
 
-#: Ui/SettingsPages/VpnPage.cs:88 Ui/StatusBarText.cs:59 Ui/TrayTooltip.cs:24
+#: Ui/SettingsPages/VpnPage.cs:102 Ui/StatusBarText.cs:59 Ui/TrayTooltip.cs:24
 msgid "Protected by the VPN"
 msgstr "Durch das VPN geschützt"
 
-#: Ui/SettingsPages/VpnPage.cs:90 Ui/StatusBarText.cs:61 Ui/TrayTooltip.cs:25
+#: Ui/SettingsPages/VpnPage.cs:104 Ui/StatusBarText.cs:61 Ui/TrayTooltip.cs:25
 msgid "Blocked, the VPN is off"
 msgstr "Blockiert, das VPN ist aus"
 
-#: Ui/SettingsPages/VpnPage.cs:91 Ui/StatusBarText.cs:62
+#: Ui/SettingsPages/VpnPage.cs:105 Ui/StatusBarText.cs:62
 #, csharp-format
 msgid "Blocked: {0}"
 msgstr "Blockiert: {0}"
 
-#: Ui/SettingsPages/VpnPage.cs:92
+#: Ui/SettingsPages/VpnPage.cs:106
 msgid "Off"
 msgstr "Aus"
 
 #. TRANSLATORS: A network adapter in Settings: its name, then the driver's description of it.
-#: Ui/SettingsPages/VpnPage.cs:105
+#: Ui/SettingsPages/VpnPage.cs:119
 #, csharp-format
 msgid "{0} ({1})"
 msgstr "{0} ({1})"
 
-#: Ui/SettingsPages/VpnPage.cs:110
+#: Ui/SettingsPages/VpnPage.cs:124
 msgid "Choose the VPN's network adapter, or turn VPN protection off."
 msgstr "Wählen Sie den Netzwerkadapter des VPN, oder schalten Sie den VPN-Schutz aus."
 
-#: Ui/SettingsPages/VpnPage.cs:131
+#: Ui/SettingsPages/VpnPage.cs:145
 #, csharp-format
 msgid "Refreshed, {0} adapter"
 msgid_plural "Refreshed, {0} adapters"
@@ -1213,7 +1217,7 @@ msgstr[0] "Aktualisiert, {0} Adapter"
 msgstr[1] "Aktualisiert, {0} Adapter"
 
 #. TRANSLATORS: The adapter chosen in Settings, which isn't there now.
-#: Ui/SettingsPages/VpnPage.cs:156
+#: Ui/SettingsPages/VpnPage.cs:172
 #, csharp-format
 msgid "{0} (not connected)"
 msgstr "{0} (nicht verbunden)"

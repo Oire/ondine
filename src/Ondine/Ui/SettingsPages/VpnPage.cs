@@ -11,6 +11,10 @@ namespace Oire.Ondine.Ui.SettingsPages;
 /// resume, and the kill switch's state. Refresh reads the adapters and the state again; nothing changes under the
 /// user by itself.
 /// </summary>
+/// <remarks>
+/// The adapter list shows likely VPNs first and leaves out system noise (<see cref="AdapterClassifier"/>), unless
+/// Show all adapters is checked. That check box only changes what's listed, so it isn't saved.
+/// </remarks>
 internal sealed class VpnPage: Panel {
     private static readonly ILogger Logger = Log.ForContext<VpnPage>();
 
@@ -49,6 +53,13 @@ internal sealed class VpnPage: Panel {
         form.Add(adapterRow, SizerFlags.Default.Expand());
         PageLayout.Add(column, this, form);
 
+        ShowAll = PageLayout.CheckBox(this, _("Show a&ll adapters"), isChecked: false);
+        ShowAll.CheckedChanged += (_, _) => {
+            var chosen = ChosenAdapter;
+            ShowAdapters(chosen?.Name, chosen?.Id);
+        };
+        PageLayout.Add(column, ShowAll);
+
         AutoResume = PageLayout.CheckBox(this, _("Automatically r&esume torrents when the VPN is back"),
             settings.AutoResume);
         PageLayout.Add(column, AutoResume);
@@ -74,6 +85,9 @@ internal sealed class VpnPage: Panel {
     internal Choice Adapter { get; }
 
     internal Button RefreshButton { get; }
+
+    /// <summary>Show all adapters: every adapter but the loopback one, not only the likely VPNs and connected ones.</summary>
+    internal CheckBox ShowAll { get; }
 
     internal CheckBox AutoResume { get; }
 
@@ -134,22 +148,24 @@ internal sealed class VpnPage: Panel {
     }
 
     /// <summary>
-    /// Lists every adapter but the loopback one, and chooses the one named <paramref name="name"/> (or else with
-    /// <paramref name="id"/>). One chosen before that isn't there now is listed first, as not connected, so it
-    /// stays chosen.
+    /// Lists the adapters as <see cref="AdapterClassifier.Arrange"/> orders them (every one but the loopback adapter
+    /// with Show all adapters checked), and chooses the one named <paramref name="name"/> (or else with
+    /// <paramref name="id"/>), which is listed whatever the rules say. One chosen before that isn't there now is
+    /// listed first, as not connected, so it stays chosen.
     /// </summary>
     private void ShowAdapters(string? name, string? id) {
-        IReadOnlyList<AdapterInfo> adapters;
+        IReadOnlyList<AdapterInfo> all;
         try {
-            adapters = [.. _adapters().Where(static adapter => !adapter.IsLoopback)];
+            all = [.. _adapters().Where(static adapter => !adapter.IsLoopback)];
         } catch (Exception ex) when (ex is not OutOfMemoryException) {
             Logger.Error(ex, "Settings: the network adapters couldn't be read");
-            adapters = [];
+            all = [];
         }
 
         _choices.Clear();
         List<string> labels = [];
-        var found = AdapterMatcher.Find(adapters, name, id);
+        var found = AdapterMatcher.Find(all, name, id);
+        var adapters = AdapterClassifier.Arrange(all, ShowAll.IsChecked, found);
         if (found is null && !String.IsNullOrEmpty(name)) {
             _choices.Add((name, id ?? String.Empty));
             // TRANSLATORS: The adapter chosen in Settings, which isn't there now.

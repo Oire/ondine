@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -7,8 +8,8 @@ using Serilog;
 namespace Oire.Ondine.KillSwitch;
 
 /// <summary>
-/// The adapters Windows has, read through <see cref="NetworkInterface.GetAllNetworkInterfaces"/>, and a
-/// <see cref="Changed"/> event from <see cref="NetworkChange"/>.
+/// The adapters Windows has, read through <see cref="NetworkInterface.GetAllNetworkInterfaces"/> without the filter
+/// drivers' entries (<see cref="InterfaceTable"/>), and a <see cref="Changed"/> event from <see cref="NetworkChange"/>.
 /// </summary>
 internal sealed class WindowsNetworkSource: INetworkSource, IDisposable {
     private static readonly ILogger Logger = Log.ForContext<WindowsNetworkSource>();
@@ -32,8 +33,13 @@ internal sealed class WindowsNetworkSource: INetworkSource, IDisposable {
         }
 
         var adapters = new List<AdapterInfo>(interfaces.Length);
+        var filters = FilterIds();
 
         foreach (var networkInterface in interfaces) {
+            if (IsFilter(networkInterface.Id, filters)) {
+                continue;
+            }
+
             try {
                 adapters.Add(Describe(networkInterface));
             } catch (NetworkInformationException ex) {
@@ -47,6 +53,22 @@ internal sealed class WindowsNetworkSource: INetworkSource, IDisposable {
     public void Dispose() {
         NetworkChange.NetworkAddressChanged -= OnNetworkChanged;
         NetworkChange.NetworkAvailabilityChanged -= OnNetworkChanged;
+    }
+
+    /// <summary>Whether the interface with <paramref name="id"/> ("{GUID}") is a filter driver's entry.</summary>
+    internal static bool IsFilter(string id, IReadOnlySet<Guid> filters) =>
+        Guid.TryParse(id, out var guid) && filters.Contains(guid);
+
+    /// <summary>
+    /// The filter drivers' entries; none when Windows can't say, so every interface .NET lists stays, as before.
+    /// </summary>
+    private static IReadOnlySet<Guid> FilterIds() {
+        try {
+            return InterfaceTable.FilterIds();
+        } catch (Win32Exception ex) {
+            Logger.Warning(ex, "Windows' interface table couldn't be read; filter drivers stay in the adapter list");
+            return new HashSet<Guid>();
+        }
     }
 
     /// <summary>The addresses the kill switch may bind to, from all of one adapter's unicast addresses.</summary>

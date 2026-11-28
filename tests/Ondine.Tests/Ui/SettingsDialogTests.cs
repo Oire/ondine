@@ -73,7 +73,7 @@ public sealed class SettingsDialogTests: IDisposable {
             }
         }
 
-        inputs.Should().Be(31, "every field, check box and button on the four pages was checked");
+        inputs.Should().Be(32, "every field, check box and button on the four pages was checked");
         AccessibilityInfo.Of(dialog.General.HotkeyField).Name.Should().Be("Show or hide Ondine from anywhere:");
         AccessibilityInfo.Of(dialog.Connection.Port).Name.Should().Be("Incoming port (0 picks one at random):");
         AccessibilityInfo.Of(dialog.Vpn.Adapter).Role.Should().Be(AccessibleRole.ComboBox);
@@ -306,6 +306,117 @@ public sealed class SettingsDialogTests: IDisposable {
         dialog.Vpn.Adapter.StringSelection.Should().Be("Ethernet (Ethernet adapter)");
         dialog.Vpn.State.Value.Should().Be("Blocked: WireGuard is not connected");
         dialog.Announcer.LastMessage.Should().Be("Refreshed, 3 adapters");
+    });
+
+    /// <summary>Adapters as a laptop has them: filter drivers, WAN miniports, a VPN, Wi-Fi and a cable unplugged.</summary>
+    private void UseLaptopAdapters() {
+        _adapters.Clear();
+        _adapters.AddRange([
+            new() { Name = "Ethernet", Id = "{eth}", Description = "Intel(R) Ethernet Connection",
+                Kind = System.Net.NetworkInformation.NetworkInterfaceType.Ethernet },
+            new() { Name = "Wi-Fi", Id = "{wifi}", Description = "Intel(R) Wi-Fi 6E AX211 160MHz", IsUp = true,
+                Kind = System.Net.NetworkInformation.NetworkInterfaceType.Wireless80211 },
+            new() { Name = "Wi-Fi-QoS Packet Scheduler-0000", Id = "{qos}",
+                Description = "Intel(R) Wi-Fi 6E AX211 160MHz-QoS Packet Scheduler-0000" },
+            new() { Name = "Local Area Connection* 2", Id = "{ikev2}", Description = "WAN Miniport (IKEv2)",
+                Kind = System.Net.NetworkInformation.NetworkInterfaceType.Tunnel },
+            new() { Name = "BlancVPN", Id = "{blanc}", Description = "BlancVPN WireGuard", IsUp = true },
+            new() { Name = "Loopback Pseudo-Interface 1", Id = "{lo}", IsUp = true,
+                Kind = System.Net.NetworkInformation.NetworkInterfaceType.Loopback },
+        ]);
+    }
+
+    private static void ClickShowAll(SettingsDialog dialog) =>
+        WindowMessages.ClickButton(dialog.Vpn.NativeHandle, dialog.Vpn.ShowAll.Id, dialog.Vpn.ShowAll.NativeHandle);
+
+    [Fact]
+    public Task ShowAllAdapters_IsACheckBox_OffAtFirst() => WithDialog(dialog => {
+        var info = AccessibilityInfo.Of(dialog.Vpn.ShowAll);
+
+        info.Role.Should().Be(AccessibleRole.CheckButton, info.ToString());
+        info.Name.Should().Be("Show all adapters", info.ToString());
+        dialog.Vpn.ShowAll.Label.Should().Be("Show a&ll adapters");
+        dialog.Vpn.ShowAll.IsChecked.Should().BeFalse();
+    });
+
+    [Fact]
+    public Task TheAdapters_ListTheVpnFirst_ThenTheConnectedOnes_AndHideTheNoise() {
+        UseLaptopAdapters();
+
+        return WithDialog(dialog => {
+            dialog.Vpn.Adapter.Strings.Should().Equal(
+                "BlancVPN (BlancVPN WireGuard)", "Wi-Fi (Intel(R) Wi-Fi 6E AX211 160MHz)");
+            dialog.Vpn.Adapter.Selection.Should().Be(-1, "no adapter was chosen yet");
+        });
+    }
+
+    [Fact]
+    public Task ShowAllAdapters_ListsEveryOneButLoopback_KeepingTheChoice_AndBackAgain() {
+        UseLaptopAdapters();
+
+        return WithDialog(dialog => {
+            dialog.Vpn.Adapter.Selection = 1;
+
+            ClickShowAll(dialog);
+
+            dialog.Vpn.ShowAll.IsChecked.Should().BeTrue();
+            dialog.Vpn.Adapter.Strings.Should().Equal(
+                "BlancVPN (BlancVPN WireGuard)",
+                "Wi-Fi (Intel(R) Wi-Fi 6E AX211 160MHz)",
+                "Ethernet (Intel(R) Ethernet Connection)",
+                "Wi-Fi-QoS Packet Scheduler-0000 (Intel(R) Wi-Fi 6E AX211 160MHz-QoS Packet Scheduler-0000)",
+                "Local Area Connection* 2 (WAN Miniport (IKEv2))");
+            dialog.Vpn.ChosenAdapter.Should().Be(("Wi-Fi", "{wifi}"));
+
+            dialog.Vpn.Refresh();
+            dialog.Announcer.LastMessage.Should().Be("Refreshed, 5 adapters");
+
+            ClickShowAll(dialog);
+
+            dialog.Vpn.Adapter.Strings.Should().HaveCount(2);
+            dialog.Vpn.ChosenAdapter.Should().Be(("Wi-Fi", "{wifi}"));
+            dialog.Vpn.Refresh();
+            dialog.Announcer.LastMessage.Should().Be("Refreshed, 2 adapters");
+        });
+    }
+
+    [Fact]
+    public Task TheChosenAdapter_IsListed_EvenWhenItIsHiddenOrDown() {
+        UseLaptopAdapters();
+        var settings = new AppSettings { Vpn = new VpnSettings { Enabled = true, AdapterName = "Ethernet", AdapterId = "{eth}" } };
+
+        return WithDialog(dialog => {
+            dialog.Vpn.Adapter.Strings.Should().Equal(
+                "BlancVPN (BlancVPN WireGuard)",
+                "Wi-Fi (Intel(R) Wi-Fi 6E AX211 160MHz)",
+                "Ethernet (Intel(R) Ethernet Connection)");
+            dialog.Vpn.Adapter.StringSelection.Should().Be("Ethernet (Intel(R) Ethernet Connection)");
+            dialog.Vpn.WriteTo(settings.Vpn).Should().Be(settings.Vpn);
+        }, settings);
+    }
+
+    [Fact]
+    public Task ShowAllAdapters_IsNotSaved() {
+        UseLaptopAdapters();
+        var settings = new AppSettings { Vpn = new VpnSettings { Enabled = true, AdapterName = "BlancVPN", AdapterId = "{blanc}" } };
+
+        return WithDialog(dialog => {
+            ClickShowAll(dialog);
+
+            dialog.Vpn.WriteTo(settings.Vpn).Should().Be(settings.Vpn);
+        }, settings);
+    }
+
+    [Fact]
+    public Task AdaptersThatCannotBeRead_ListNothing_WithShowAllToo() => Gui.WithFrame(frame => {
+        using var dialog = new SettingsDialog(frame, new AppSettings(), _killSwitch,
+            static () => throw new InvalidOperationException("No adapters"), SettingsPage.Vpn);
+
+        dialog.Vpn.Adapter.Count.Should().Be(0);
+        ClickShowAll(dialog);
+        dialog.Vpn.Adapter.Count.Should().Be(0);
+        dialog.Vpn.Refresh();
+        dialog.Announcer.LastMessage.Should().Be("Refreshed, 0 adapters");
     });
 
     [Fact]

@@ -432,7 +432,7 @@ msgstr ""
 msgid "Seed"
 msgstr ""
 
-#: Ui/DetailsDialog.cs:103 Ui/SettingsPages/VpnPage.cs:44
+#: Ui/DetailsDialog.cs:103 Ui/SettingsPages/VpnPage.cs:48
 msgid "&Refresh"
 msgstr ""
 
@@ -1152,58 +1152,62 @@ msgstr ""
 msgid "VPN protection couldn't be changed: {0}"
 msgstr ""
 
-#: Ui/SettingsPages/VpnPage.cs:35
+#: Ui/SettingsPages/VpnPage.cs:39
 msgid "&Use VPN protection (the kill switch)"
 msgstr ""
 
-#: Ui/SettingsPages/VpnPage.cs:37
+#: Ui/SettingsPages/VpnPage.cs:41
 msgid "With VPN protection on, torrents connect only through the adapter chosen here, and stop the moment its address goes or changes."
 msgstr ""
 
-#: Ui/SettingsPages/VpnPage.cs:42
+#: Ui/SettingsPages/VpnPage.cs:46
 msgid "VPN &network adapter:"
 msgstr ""
 
-#: Ui/SettingsPages/VpnPage.cs:52
-msgid "Automatically r&esume torrents when the VPN is back"
-msgstr ""
-
-#: Ui/SettingsPages/VpnPage.cs:57
-msgid "Current &state:"
+#: Ui/SettingsPages/VpnPage.cs:56
+msgid "Show a&ll adapters"
 msgstr ""
 
 #: Ui/SettingsPages/VpnPage.cs:63
+msgid "Automatically r&esume torrents when the VPN is back"
+msgstr ""
+
+#: Ui/SettingsPages/VpnPage.cs:68
+msgid "Current &state:"
+msgstr ""
+
+#: Ui/SettingsPages/VpnPage.cs:74
 msgid "Proxy-based tools, such as Xray, sing-box, v2rayN, Hiddify or Outline, appear here only in their TUN mode, which makes them a network adapter. Turn it on in the tool first."
 msgstr ""
 
-#: Ui/SettingsPages/VpnPage.cs:88 Ui/StatusBarText.cs:59 Ui/TrayTooltip.cs:24
+#: Ui/SettingsPages/VpnPage.cs:102 Ui/StatusBarText.cs:59 Ui/TrayTooltip.cs:24
 msgid "Protected by the VPN"
 msgstr ""
 
-#: Ui/SettingsPages/VpnPage.cs:90 Ui/StatusBarText.cs:61 Ui/TrayTooltip.cs:25
+#: Ui/SettingsPages/VpnPage.cs:104 Ui/StatusBarText.cs:61 Ui/TrayTooltip.cs:25
 msgid "Blocked, the VPN is off"
 msgstr ""
 
-#: Ui/SettingsPages/VpnPage.cs:91 Ui/StatusBarText.cs:62
+#: Ui/SettingsPages/VpnPage.cs:105 Ui/StatusBarText.cs:62
 #, csharp-format
 msgid "Blocked: {0}"
 msgstr ""
 
-#: Ui/SettingsPages/VpnPage.cs:92
+#: Ui/SettingsPages/VpnPage.cs:106
 msgid "Off"
 msgstr ""
 
 #. TRANSLATORS: A network adapter in Settings: its name, then the driver's description of it.
-#: Ui/SettingsPages/VpnPage.cs:105
+#: Ui/SettingsPages/VpnPage.cs:119
 #, csharp-format
 msgid "{0} ({1})"
 msgstr ""
 
-#: Ui/SettingsPages/VpnPage.cs:110
+#: Ui/SettingsPages/VpnPage.cs:124
 msgid "Choose the VPN's network adapter, or turn VPN protection off."
 msgstr ""
 
-#: Ui/SettingsPages/VpnPage.cs:131
+#: Ui/SettingsPages/VpnPage.cs:145
 #, csharp-format
 msgid "Refreshed, {0} adapter"
 msgid_plural "Refreshed, {0} adapters"
@@ -1211,7 +1215,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. TRANSLATORS: The adapter chosen in Settings, which isn't there now.
-#: Ui/SettingsPages/VpnPage.cs:156
+#: Ui/SettingsPages/VpnPage.cs:172
 #, csharp-format
 msgid "{0} (not connected)"
 msgstr ""

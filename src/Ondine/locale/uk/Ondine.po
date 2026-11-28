@@ -439,7 +439,7 @@ msgstr "Напрямок"
 msgid "Seed"
 msgstr "Сід"
 
-#: Ui/DetailsDialog.cs:103 Ui/SettingsPages/VpnPage.cs:44
+#: Ui/DetailsDialog.cs:103 Ui/SettingsPages/VpnPage.cs:48
 msgid "&Refresh"
 msgstr "&Оновити"
 
@@ -1168,58 +1168,62 @@ msgstr "Не вдалося змінити призупинення при лі�
 msgid "VPN protection couldn't be changed: {0}"
 msgstr "Не вдалося змінити VPN-захист: {0}"
 
-#: Ui/SettingsPages/VpnPage.cs:35
+#: Ui/SettingsPages/VpnPage.cs:39
 msgid "&Use VPN protection (the kill switch)"
 msgstr "&Увімкнути VPN-захист (аварійний вимикач)"
 
-#: Ui/SettingsPages/VpnPage.cs:37
+#: Ui/SettingsPages/VpnPage.cs:41
 msgid "With VPN protection on, torrents connect only through the adapter chosen here, and stop the moment its address goes or changes."
 msgstr "З увімкненим VPN-захистом торенти підключаються лише через вибраний тут адаптер і зупиняються, щойно його адреса зникає або змінюється."
 
-#: Ui/SettingsPages/VpnPage.cs:42
+#: Ui/SettingsPages/VpnPage.cs:46
 msgid "VPN &network adapter:"
 msgstr "&Мережевий адаптер VPN:"
 
-#: Ui/SettingsPages/VpnPage.cs:52
+#: Ui/SettingsPages/VpnPage.cs:56
+msgid "Show a&ll adapters"
+msgstr "По&казати всі адаптери"
+
+#: Ui/SettingsPages/VpnPage.cs:63
 msgid "Automatically r&esume torrents when the VPN is back"
 msgstr "&Автоматично відновлювати торенти, коли VPN повернеться"
 
-#: Ui/SettingsPages/VpnPage.cs:57
+#: Ui/SettingsPages/VpnPage.cs:68
 msgid "Current &state:"
 msgstr "&Поточний стан:"
 
-#: Ui/SettingsPages/VpnPage.cs:63
+#: Ui/SettingsPages/VpnPage.cs:74
 msgid "Proxy-based tools, such as Xray, sing-box, v2rayN, Hiddify or Outline, appear here only in their TUN mode, which makes them a network adapter. Turn it on in the tool first."
 msgstr "Інструменти на основі проксі, як-от Xray, sing-box, v2rayN, Hiddify чи Outline, з'являються тут лише в режимі TUN, у якому вони стають мережевим адаптером. Спершу увімкніть цей режим у самому інструменті."
 
-#: Ui/SettingsPages/VpnPage.cs:88 Ui/StatusBarText.cs:59 Ui/TrayTooltip.cs:24
+#: Ui/SettingsPages/VpnPage.cs:102 Ui/StatusBarText.cs:59 Ui/TrayTooltip.cs:24
 msgid "Protected by the VPN"
 msgstr "Захищено VPN"
 
-#: Ui/SettingsPages/VpnPage.cs:90 Ui/StatusBarText.cs:61 Ui/TrayTooltip.cs:25
+#: Ui/SettingsPages/VpnPage.cs:104 Ui/StatusBarText.cs:61 Ui/TrayTooltip.cs:25
 msgid "Blocked, the VPN is off"
 msgstr "Заблоковано, VPN вимкнено"
 
-#: Ui/SettingsPages/VpnPage.cs:91 Ui/StatusBarText.cs:62
+#: Ui/SettingsPages/VpnPage.cs:105 Ui/StatusBarText.cs:62
 #, csharp-format
 msgid "Blocked: {0}"
 msgstr "Заблоковано: {0}"
 
-#: Ui/SettingsPages/VpnPage.cs:92
+#: Ui/SettingsPages/VpnPage.cs:106
 msgid "Off"
 msgstr "Вимкнено"
 
 #. TRANSLATORS: A network adapter in Settings: its name, then the driver's description of it.
-#: Ui/SettingsPages/VpnPage.cs:105
+#: Ui/SettingsPages/VpnPage.cs:119
 #, csharp-format
 msgid "{0} ({1})"
 msgstr "{0} ({1})"
 
-#: Ui/SettingsPages/VpnPage.cs:110
+#: Ui/SettingsPages/VpnPage.cs:124
 msgid "Choose the VPN's network adapter, or turn VPN protection off."
 msgstr "Виберіть мережевий адаптер VPN або вимкніть VPN-захист."
 
-#: Ui/SettingsPages/VpnPage.cs:131
+#: Ui/SettingsPages/VpnPage.cs:145
 #, csharp-format
 msgid "Refreshed, {0} adapter"
 msgid_plural "Refreshed, {0} adapters"
@@ -1228,7 +1232,7 @@ msgstr[1] "Оновлено, {0} адаптери"
 msgstr[2] "Оновлено, {0} адаптерів"
 
 #. TRANSLATORS: The adapter chosen in Settings, which isn't there now.
-#: Ui/SettingsPages/VpnPage.cs:156
+#: Ui/SettingsPages/VpnPage.cs:172
 #, csharp-format
 msgid "{0} (not connected)"
 msgstr "{0} (немає підключення)"
