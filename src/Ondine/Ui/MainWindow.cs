@@ -58,6 +58,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     private bool _exiting;
     private bool _showingUpdate;
     private int _modalDepth;
+    private bool _unreadableListPending;
 
     /// <param name="torrents">The torrent service.</param>
     /// <param name="killSwitch">The kill switch's state, for the status bar.</param>
@@ -177,6 +178,7 @@ internal sealed class MainWindow: Frame, IDisposable {
         Activated += (_, e) => {
             if (e.Active) {
                 TellPendingUpdate();
+                TellUnreadableList();
             }
 
             e.Skip();
@@ -685,6 +687,22 @@ internal sealed class MainWindow: Frame, IDisposable {
         }
     }
 
+    /// <summary>What the user is told when the torrent list couldn't be read at startup.</summary>
+    internal static string UnreadableListMessage =>
+        _("Ondine couldn't read its torrent list. Torrents you add now won't be kept. Restart Ondine to try again.");
+
+    /// <summary>Whether the user is still to be told that the torrent list couldn't be read.</summary>
+    internal bool UnreadableListPending => _unreadableListPending;
+
+    /// <summary>
+    /// The torrents of the last session couldn't be read: tells the user in an error box, now if the window is shown
+    /// and free, else when they come back to it (from the tray, or once the dialog open now closes).
+    /// </summary>
+    internal void ReportUnreadableList() {
+        _unreadableListPending = true;
+        TellUnreadableList();
+    }
+
     /// <summary>Opens the Columns dialog; OK saves the columns and rebuilds the list's.</summary>
     internal void ChooseColumns() {
         using var dialog = new ColumnsDialog(this, TorrentList.VisibleColumns);
@@ -916,6 +934,23 @@ internal sealed class MainWindow: Frame, IDisposable {
     }
 
     /// <summary>
+    /// Shows the error box of <see cref="ReportUnreadableList"/> once the window is shown and in front of nothing
+    /// else of Ondine's.
+    /// </summary>
+    private void TellUnreadableList() {
+        if (!_unreadableListPending || !IsAlive || _modalDepth > 0 || !IsShown || IsIconized) {
+            return;
+        }
+
+        PostIfAlive(() => {
+            if (_unreadableListPending && _modalDepth == 0 && IsShown && !IsIconized) {
+                _unreadableListPending = false;
+                ShowError(UnreadableListMessage);
+            }
+        });
+    }
+
+    /// <summary>
     /// Shows <paramref name="dialog"/> through <see cref="ShowModalDialog"/>, counting the dialogs open, so a quiet
     /// update check doesn't open its dialog on top of another.
     /// </summary>
@@ -927,6 +962,7 @@ internal sealed class MainWindow: Frame, IDisposable {
             _modalDepth--;
             if (_modalDepth == 0) {
                 TellPendingUpdate();
+                TellUnreadableList();
             }
         }
     }

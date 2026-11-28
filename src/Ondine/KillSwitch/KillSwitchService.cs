@@ -204,8 +204,9 @@ internal sealed class KillSwitchService: IKillSwitchState, IKillSwitchControl, I
         await StopForBlockLockedAsync().ConfigureAwait(false);
 
         // A changed address while protected is a block like any other, and the user hears of it: VPN lost now,
-        // VPN back once the new address is bound.
-        if (State == KillSwitchState.Protected) {
+        // VPN back once the new address is bound. Another adapter chosen in Settings isn't a loss: it stays
+        // Protected through the rebind, so no alarm sounds for the user's own choice.
+        if (State == KillSwitchState.Protected && !_userAskedForBlock) {
             SetState(KillSwitchState.Blocked, _("{0}'s address changed", adapter.Name));
         }
 

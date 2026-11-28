@@ -130,6 +130,30 @@ public sealed class NotifierTests {
     });
 
     [Fact]
+    public Task AnotherAdapterChosenInSettings_FromTheRealKillSwitch_IsNoVpnLoss() => Gui.Run(async () => {
+        var network = new FakeNetworkSource();
+        network.Set(FakeNetworkSource.Adapter("wg0", "10.64.0.2"), FakeNetworkSource.Adapter("wg1", "10.65.0.2"));
+        var engine = new RecordingEngineControl(killSwitchEnabled: true);
+        await using var killSwitch = new KillSwitchService(network, engine,
+            new KillSwitchOptions { Enabled = true, AdapterName = "wg0", AdapterId = "{wg0}" },
+            interval: Timeout.InfiniteTimeSpan);
+        await Task.Run(killSwitch.StartWatchingAsync);
+        killSwitch.State.Should().Be(KillSwitchState.Protected);
+        using var notifier = new Notifier(_torrents, killSwitch, _metered, () => _settings, _sink, _sounds,
+            () => _announcer);
+
+        await Task.Run(() => killSwitch.ConfigureAsync(
+            new KillSwitchOptions { Enabled = true, AdapterName = "wg1", AdapterId = "{wg1}" }));
+        await Drain();
+
+        engine.Calls.Should().Contain("Rebind 10.65.0.2 none");
+        killSwitch.State.Should().Be(KillSwitchState.Protected);
+        _sounds.Played.Should().BeEmpty();
+        _sink.Shown.Should().BeEmpty();
+        _announcer.Announced.Should().BeEmpty();
+    });
+
+    [Fact]
     public Task TheFirstProtection_AfterStartingBlocked_IsntVpnBack() => Gui.Run(async () => {
         // With the kill switch on, it starts blocked until its first check finds the adapter.
         _killSwitch.Change(KillSwitchState.Blocked, "WireGuard is not connected");

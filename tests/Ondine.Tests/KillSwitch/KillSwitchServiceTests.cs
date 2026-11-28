@@ -105,6 +105,23 @@ public sealed class KillSwitchServiceTests: IAsyncLifetime {
         engine.Calls.Should().Equal("Rebind 10.64.0.2 fd00::2", "Start");
     }
 
+    [Fact]
+    public async Task On_AnotherAdapterThatTookTheVpnsName_IsNotUsed() {
+        var engine = new RecordingEngineControl(killSwitchEnabled: true);
+        var killSwitch = Create(engine, On with { AdapterId = "{the uninstalled VPN}" });
+        var dongle = Adapter(VpnName, "192.168.1.20", id: "{a new USB adapter}") with {
+            Kind = System.Net.NetworkInformation.NetworkInterfaceType.Ethernet,
+        };
+        _network.Set(Ethernet, dongle);
+
+        await killSwitch.StartWatchingAsync();
+
+        killSwitch.State.Should().Be(KillSwitchState.Blocked);
+        killSwitch.Reason.Should().Be("wg0 is not connected");
+        engine.Calls.Should().BeEmpty();
+        engine.BindAddress.Mode.Should().Be(BindMode.Blocked);
+    }
+
     [Theory]
     [InlineData(null, null, "", "the adapter is gone")]
     [InlineData("10.64.0.3", "fd00::2", "Rebind 10.64.0.3 fd00::2", "the IPv4 address changed")]
@@ -239,11 +256,14 @@ public sealed class KillSwitchServiceTests: IAsyncLifetime {
     public async Task ChoosingAnotherAdapter_ResumesOnItWhateverAutomaticResumeSays() {
         var (engine, killSwitch) = await ProtectedAsync();
         _network.Set(Ethernet, Vpn, Adapter("wg1", "10.65.0.2"));
+        var states = new List<KillSwitchState>();
+        killSwitch.StateChanged += (_, _) => states.Add(killSwitch.State);
 
         await killSwitch.ConfigureAsync(On with { AdapterName = "wg1" });
 
         engine.Calls.Should().Equal("StopForBlock", "Rebind 10.65.0.2 none", "ResumeAfterBlock");
         killSwitch.State.Should().Be(KillSwitchState.Protected);
+        states.Should().BeEmpty("the user's own choice of adapter is no VPN loss, so it never shows as a block");
     }
 
     [Fact]

@@ -14,7 +14,7 @@ namespace Oire.Ondine.Engine;
 /// <remarks>
 /// The list is written through a temporary file, so a crash while saving leaves the previous one. A damaged
 /// list is kept as <c>torrents.json.bak</c> and replaced by an empty one. A list that exists but can't be
-/// read is never overwritten in that session.
+/// read is never overwritten in that session, and <see cref="Load"/> throws, so the user can be told.
 /// </remarks>
 internal sealed class TorrentStorageService {
     /// <summary>The name of the torrent list in the data folder.</summary>
@@ -25,6 +25,9 @@ internal sealed class TorrentStorageService {
 
     /// <summary>The folder in the data folder that holds MonoTorrent's cache.</summary>
     public const string CacheFolderName = "cache";
+
+    /// <summary>How many times a list another program holds is read before <see cref="Load"/> gives up.</summary>
+    internal const int ReadAttempts = 3;
 
     private const string BackupSuffix = ".bak";
     private const string TorrentExtension = ".torrent";
@@ -47,6 +50,11 @@ internal sealed class TorrentStorageService {
 
     public string DataFolder { get; }
 
+    /// <summary>
+    /// How long to wait before reading the list again when another program (a backup tool, an antivirus) holds it.
+    /// </summary>
+    internal TimeSpan ReadRetryDelay { get; init; } = TimeSpan.FromMilliseconds(500);
+
     /// <summary>The torrent list, <c>torrents.json</c>.</summary>
     public string ListFile => Path.Combine(DataFolder, ListFileName);
 
@@ -57,9 +65,15 @@ internal sealed class TorrentStorageService {
     public string CacheDirectory => Path.Combine(DataFolder, CacheFolderName);
 
     /// <summary>
-    /// The stored torrents in the order they were added. A missing list gives none. Entries that can't be
-    /// used (no Id, no source, a missing <c>.torrent</c> copy, an Id seen before) are skipped and logged.
+    /// The stored torrents in the order they were added. A missing list gives none, as does a damaged one, which is
+    /// set aside. Entries that can't be used (no Id, no source, a missing <c>.torrent</c> copy, an Id seen before)
+    /// are skipped and logged.
     /// </summary>
+    /// <exception cref="IOException">
+    /// The list is there but couldn't be read, even after <see cref="ReadAttempts"/> tries, or a damaged one couldn't
+    /// be set aside. Nothing is saved over it for the rest of the session.
+    /// </exception>
+    /// <exception cref="UnauthorizedAccessException">The list can't be opened; nothing is saved over it.</exception>
     public IReadOnlyList<StoredTorrent> Load() {
         lock (_lock) {
             var list = ReadList();
@@ -170,18 +184,30 @@ internal sealed class TorrentStorageService {
         }
     }
 
-    /// <summary>The list on disk, or null when there's none or it can't be used.</summary>
+    /// <summary>
+    /// The list on disk, or null when there's none or it's damaged. A list another program holds is read again a few
+    /// times, <see cref="ReadRetryDelay"/> apart.
+    /// </summary>
+    /// <exception cref="IOException">The list is there but couldn't be read; saves are blocked.</exception>
+    /// <exception cref="UnauthorizedAccessException">The list can't be opened; saves are blocked.</exception>
     private StoredTorrentList? ReadList() {
         byte[] bytes;
 
-        try {
-            bytes = File.ReadAllBytes(ListFile);
-        } catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) {
-            return null;
-        } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
-            _logger.Error(ex, "Couldn't read the torrent list {Path}; it won't be overwritten", ListFile);
-            _savesBlocked = true;
-            return null;
+        for (var attempt = 1; ; attempt++) {
+            try {
+                bytes = File.ReadAllBytes(ListFile);
+                break;
+            } catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) {
+                return null;
+            } catch (Exception ex) when ((ex is IOException or UnauthorizedAccessException) && attempt < ReadAttempts) {
+                _logger.Warning(ex, "Couldn't read the torrent list {Path} (attempt {Attempt}); trying again",
+                    ListFile, attempt);
+                Thread.Sleep(ReadRetryDelay);
+            } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+                _logger.Error(ex, "Couldn't read the torrent list {Path}; it won't be overwritten", ListFile);
+                _savesBlocked = true;
+                throw;
+            }
         }
 
         try {
@@ -208,6 +234,7 @@ internal sealed class TorrentStorageService {
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
             _logger.Error(ex, "Couldn't set the damaged torrent list {Path} aside; it won't be overwritten", ListFile);
             _savesBlocked = true;
+            throw;
         }
     }
 

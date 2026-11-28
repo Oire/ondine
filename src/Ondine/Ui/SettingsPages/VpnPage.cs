@@ -149,9 +149,9 @@ internal sealed class VpnPage: Panel {
 
     /// <summary>
     /// Lists the adapters as <see cref="AdapterClassifier.Arrange"/> orders them (every one but the loopback adapter
-    /// with Show all adapters checked), and chooses the one named <paramref name="name"/> (or else with
-    /// <paramref name="id"/>), which is listed whatever the rules say. One chosen before that isn't there now is
-    /// listed first, as not connected, so it stays chosen.
+    /// with Show all adapters checked), and chooses the one <see cref="AdapterMatcher"/> finds (by
+    /// <paramref name="id"/>, or <paramref name="name"/>), which is listed whatever the rules say. One chosen before
+    /// that isn't there now is listed first, as not connected, so it stays chosen.
     /// </summary>
     private void ShowAdapters(string? name, string? id) {
         IReadOnlyList<AdapterInfo> all;

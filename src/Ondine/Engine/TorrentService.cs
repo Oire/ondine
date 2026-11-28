@@ -162,7 +162,7 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
     /// <remarks>
     /// One torrent that fails to come back, whatever the reason, is skipped and the others are restored; it's kept
     /// in the list as it was, so the next start tries it again. A list that can't be read at all is never written
-    /// over in this session.
+    /// over in this session, and this throws, so the user can be told.
     /// </remarks>
     public async Task RestoreAsync() {
         List<TorrentInfo> failed = [];
@@ -199,10 +199,10 @@ internal sealed class TorrentService: ITorrentService, IEngineControl, IMeteredC
                     entry.PausedByMetered = true;
                 }
 
-                if (_started) {
-                    // As the first start leaves them: in the block set while blocked, out of it otherwise.
-                    entry.PausedByBlock = IsBlocked && entry.WantsToRun;
-                }
+                // Before the first start, or while blocked, it waits in the block set with the others, as an added
+                // torrent does, so it shows as Blocked by VPN rather than Paused; the first start sorts it out.
+                // After the first start, unblocked, it's out of the block set.
+                entry.PausedByBlock = (!_started || IsBlocked) && entry.WantsToRun;
             }
 
             failed = await ApplyPlanLockedAsync().ConfigureAwait(false);

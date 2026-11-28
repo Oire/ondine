@@ -17,15 +17,21 @@ internal static class StartupSequencer {
     /// <summary>Sets the active-torrent limits, then restores the torrents of the last session.</summary>
     /// <param name="setLimits">Puts the active-torrent limits in force.</param>
     /// <param name="restore">Adds the torrents of the last session, starting none.</param>
-    public static async Task RestoreAsync(Func<Task> setLimits, Func<Task> restore) {
+    /// <returns>
+    /// Whether they came back; false when the list couldn't be read, which the user is told, since then nothing added
+    /// in this session is kept either.
+    /// </returns>
+    public static async Task<bool> RestoreAsync(Func<Task> setLimits, Func<Task> restore) {
         ArgumentNullException.ThrowIfNull(setLimits);
         ArgumentNullException.ThrowIfNull(restore);
 
         try {
             await setLimits().ConfigureAwait(false);
             await restore().ConfigureAwait(false);
+            return true;
         } catch (Exception ex) {
             Logger.Error(ex, "App startup: the torrents of the last session couldn't be restored");
+            return false;
         }
     }
 

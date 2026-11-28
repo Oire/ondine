@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using AwesomeAssertions;
 using MonoTorrent;
@@ -192,6 +193,88 @@ public sealed class TorrentStorageServiceTests: IAsyncLifetime {
             .Should().Be(0);
         sink.Events.Should().Contain(logged => logged.Level == LogEventLevel.Error);
         storage.Save([]).Should().BeTrue("a damaged list was set aside, so saving goes on");
+    }
+
+    [Fact]
+    public void Load_AListAnotherProgramHolds_Throws_AndNothingIsSavedOverIt() {
+        var (logger, sink) = CollectingSink.CreateLogger();
+        var storage = new TorrentStorageService(Path.Combine(_host.Root, "held"), logger) {
+            ReadRetryDelay = TimeSpan.FromMilliseconds(10),
+        };
+        Directory.CreateDirectory(storage.DataFolder);
+        const string kept = "{ \"version\": 1, \"torrents\": [] }";
+        File.WriteAllText(storage.ListFile, kept);
+
+        using (new FileStream(storage.ListFile, FileMode.Open, FileAccess.Read, FileShare.None)) {
+            var loading = storage.Load;
+
+            loading.Should().Throw<IOException>();
+        }
+
+        sink.Events.Count(logged => logged.Level == LogEventLevel.Warning)
+            .Should().Be(TorrentStorageService.ReadAttempts - 1, "it's read again before giving up");
+        sink.Events.Should().Contain(logged => logged.Level == LogEventLevel.Error);
+        storage.Save([]).Should().BeFalse("the torrents in it weren't loaded");
+        File.ReadAllText(storage.ListFile).Should().Be(kept);
+    }
+
+    [Fact]
+    public async Task Load_AListHeldForAMoment_IsReadOnceItsFree() {
+        var storage = _host.CreateStorage();
+        var magnet = TorrentSource.FromMagnet(MagnetLink);
+        storage.Save([new StoredTorrent { Id = "aa11", Source = magnet, SaveFolder = @"C:\D" }]).Should().BeTrue();
+        var slow = new TorrentStorageService(storage.DataFolder, CollectingSink.CreateLogger().Logger) {
+            ReadRetryDelay = TimeSpan.FromMilliseconds(300),
+        };
+        var held = new FileStream(slow.ListFile, FileMode.Open, FileAccess.Read, FileShare.None);
+        var release = Task.Run(async () => {
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+            await held.DisposeAsync();
+        }, TestContext.Current.CancellationToken);
+
+        var loaded = slow.Load();
+        await release;
+
+        loaded.Select(torrent => torrent.Id).Should().Equal("aa11");
+        slow.Save(loaded).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Load_ADamagedListThatCantBeSetAside_Throws_AndNothingIsSavedOverIt() {
+        var storage = new TorrentStorageService(Path.Combine(_host.Root, "stuck"), CollectingSink.CreateLogger().Logger);
+        Directory.CreateDirectory(storage.DataFolder);
+        const string damaged = "{ \"version\": 1, \"torrents\": [ { \"id\": ";
+        File.WriteAllText(storage.ListFile, damaged);
+
+        // A folder where the backup would go.
+        Directory.CreateDirectory(storage.ListFile + ".bak");
+        var loading = storage.Load;
+
+        var thrown = loading.Should().Throw<Exception>().Which;
+        (thrown is IOException or UnauthorizedAccessException).Should().BeTrue(thrown.ToString());
+        storage.Save([]).Should().BeFalse();
+        File.ReadAllText(storage.ListFile).Should().Be(damaged);
+    }
+
+    [Fact]
+    public async Task TheService_AListThatCantBeRead_FailsTheRestore_AndKeepsTheListAsItWas() {
+        var storage = new TorrentStorageService(Path.Combine(_host.Root, "unreadable")) {
+            ReadRetryDelay = TimeSpan.FromMilliseconds(10),
+        };
+        var magnet = TorrentSource.FromMagnet(MagnetLink);
+        storage.Save([new StoredTorrent { Id = "aa11", Source = magnet, SaveFolder = @"C:\D" }]).Should().BeTrue();
+        var before = await File.ReadAllTextAsync(storage.ListFile, TestContext.Current.CancellationToken);
+        var service = _host.CreateService(storage: storage, start: false);
+
+        await using (new FileStream(storage.ListFile, FileMode.Open, FileAccess.Read, FileShare.None)) {
+            var restoring = service.RestoreAsync;
+
+            await restoring.Should().ThrowAsync<IOException>("the startup tells the user");
+        }
+
+        service.GetSnapshot().Should().BeEmpty();
+        storage.Save([]).Should().BeFalse();
+        (await File.ReadAllTextAsync(storage.ListFile, TestContext.Current.CancellationToken)).Should().Be(before);
     }
 
     [Fact]
@@ -428,6 +511,39 @@ public sealed class TorrentStorageServiceTests: IAsyncLifetime {
         service.EntryOf(blocked.Id)!.PausedByBlock.Should().BeFalse("the first start clears the block set");
         service.EntryOf(metered.Id)!.Manager.State.Should().Be(TorrentState.Stopped);
         storage.Load().Single(torrent => torrent.Id == blocked.Id).PausedByBlock.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task TheService_AfterARestartWhileBlocked_TorrentsSavedOutsideTheBlockSetShowBlockedByVpn() {
+        // Saved by a session that ended protected; at startup the VPN isn't connected yet.
+        var storage = _host.CreateStorage();
+        var running = await TestTorrents.CreateAsync(_host.Sources, "Running", ("r.bin", 20_000));
+        var paused = await TestTorrents.CreateAsync(_host.Sources, "Paused", ("p.bin", 20_000));
+        storage.Save([
+            new StoredTorrent {
+                Id = running.Id, Source = storage.StoreTorrentFile(running.Id, running.Metadata),
+                SaveFolder = running.SeedFolder,
+            },
+            new StoredTorrent {
+                Id = paused.Id, Source = storage.StoreTorrentFile(paused.Id, paused.Metadata),
+                SaveFolder = paused.SeedFolder, UserPaused = true,
+            },
+        ]);
+        _host.BindAddress.SetBlocked();
+        var service = _host.CreateService(storage: storage, start: false);
+
+        await service.RestoreAsync();
+
+        service.GetInfo(running.Id)!.Status.Should().Be(TorrentStatus.BlockedByVpn, "the user paused nothing");
+        service.GetInfo(paused.Id)!.Status.Should().Be(TorrentStatus.Paused);
+        service.EntryOf(running.Id)!.Manager.State.Should().Be(TorrentState.Stopped);
+
+        _host.BindAddress.SetBound(IPAddress.Loopback, null);
+        await service.StartAsync();
+
+        await EngineTestHost.WaitForAsync(service, running.Id, info => info.Status == TorrentStatus.Seeding);
+        service.GetInfo(paused.Id)!.Status.Should().Be(TorrentStatus.Paused);
+        storage.Load().Single(torrent => torrent.Id == running.Id).PausedByBlock.Should().BeFalse();
     }
 
     [Fact]

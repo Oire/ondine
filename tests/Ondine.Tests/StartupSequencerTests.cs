@@ -50,9 +50,16 @@ public sealed class StartupSequencerTests {
 
     [Fact]
     public async Task Restore_SetsTheLimitsFirst_AndAFailureIsOnlyLogged() {
-        await StartupSequencer.RestoreAsync(Step("limits"), Step("restore", new IOException("The list is locked.")));
+        var restored = await StartupSequencer.RestoreAsync(
+            Step("limits"), Step("restore", new IOException("The list is locked.")));
 
         _steps.Should().Equal("limits", "restore");
+        restored.Should().BeFalse("the user is told when the list couldn't be read");
+    }
+
+    [Fact]
+    public async Task Restore_SaysWhenItWorked() {
+        (await StartupSequencer.RestoreAsync(Step("limits"), Step("restore"))).Should().BeTrue();
     }
 
     [Fact]

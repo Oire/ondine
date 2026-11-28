@@ -128,30 +128,30 @@ msgstr "{0} — недійсний торент-файл."
 msgid "VPN protection couldn't check the adapter"
 msgstr "VPN-захисту не вдалося перевірити адаптер"
 
-#: KillSwitch/KillSwitchService.cs:209
+#: KillSwitch/KillSwitchService.cs:210
 #, csharp-format
 msgid "{0}'s address changed"
 msgstr "Адреса адаптера «{0}» змінилася"
 
-#: KillSwitch/KillSwitchService.cs:220
+#: KillSwitch/KillSwitchService.cs:221
 #, csharp-format
 msgid "Can't use {0}"
 msgstr "Не вдається використати {0}"
 
-#: KillSwitch/KillSwitchService.cs:251
+#: KillSwitch/KillSwitchService.cs:252
 msgid "VPN protection couldn't be turned off"
 msgstr "Не вдалося вимкнути VPN-захист"
 
-#: KillSwitch/KillSwitchService.cs:318
+#: KillSwitch/KillSwitchService.cs:319
 msgid "No VPN adapter is chosen"
 msgstr "Адаптер VPN не вибрано"
 
-#: KillSwitch/KillSwitchService.cs:319
+#: KillSwitch/KillSwitchService.cs:320
 #, csharp-format
 msgid "{0} is not connected"
 msgstr "{0}: немає підключення"
 
-#: KillSwitch/KillSwitchService.cs:319
+#: KillSwitch/KillSwitchService.cs:320
 msgid "The VPN adapter"
 msgstr "Адаптер VPN"
 
@@ -661,27 +661,27 @@ msgstr[2] "{0} секунд"
 msgid "{0} is taken by another program."
 msgstr "Сполучення {0} зайняте іншою програмою."
 
-#: Ui/MainWindow.cs:95
+#: Ui/MainWindow.cs:96
 msgid "&Show:"
 msgstr "&Показати:"
 
-#: Ui/MainWindow.cs:99
+#: Ui/MainWindow.cs:100
 msgid "&Add torrent file..."
 msgstr "Д&одати торент-файл..."
 
-#: Ui/MainWindow.cs:564
+#: Ui/MainWindow.cs:566
 msgid "Torrent files"
 msgstr "Торент-файли"
 
-#: Ui/MainWindow.cs:592
+#: Ui/MainWindow.cs:594
 msgid "The clipboard has no magnet link or torrent file."
 msgstr "У буфері обміну немає магнет-посилання або торент-файлу."
 
-#: Ui/MainWindow.cs:604
+#: Ui/MainWindow.cs:606
 msgid "Open torrent files"
 msgstr "Відкрити торент-файли"
 
-#: Ui/MainWindow.cs:648
+#: Ui/MainWindow.cs:650
 #, csharp-format
 msgid "Showing {0}, {1} torrent"
 msgid_plural "Showing {0}, {1} torrents"
@@ -689,167 +689,171 @@ msgstr[0] "Фільтр «{0}»: {1} торент"
 msgstr[1] "Фільтр «{0}»: {1} торенти"
 msgstr[2] "Фільтр «{0}»: {1} торентів"
 
-#: Ui/MainWindow.cs:670
+#: Ui/MainWindow.cs:672
 msgid "Sorted in the order added"
 msgstr "Сортування в порядку додавання"
 
-#: Ui/MainWindow.cs:671
+#: Ui/MainWindow.cs:673
 msgid "Sorted in the order added, newest first"
 msgstr "Сортування в порядку додавання, спочатку нові"
 
-#: Ui/MainWindow.cs:672
+#: Ui/MainWindow.cs:674
 #, csharp-format
 msgid "Sorted by {0}, ascending"
 msgstr "Сортування за стовпцем «{0}», за зростанням"
 
-#: Ui/MainWindow.cs:673
+#: Ui/MainWindow.cs:675
 #, csharp-format
 msgid "Sorted by {0}, descending"
 msgstr "Сортування за стовпцем «{0}», за спаданням"
 
-#: Ui/MainWindow.cs:863
+#: Ui/MainWindow.cs:692
+msgid "Ondine couldn't read its torrent list. Torrents you add now won't be kept. Restart Ondine to try again."
+msgstr "Ondine не вдалося прочитати свій список торентів. Торенти, які ви додасте зараз, не збережуться. Перезапустіть Ondine, щоб спробувати знову."
+
+#: Ui/MainWindow.cs:881
 msgid "Can't find the user manual. Reinstall Ondine to get it back."
 msgstr "Не вдається знайти посібник користувача. Перевстановіть Ondine, щоб його повернути."
 
-#: Ui/MainWindow.cs:866
+#: Ui/MainWindow.cs:884
 msgid "Can't open the user manual."
 msgstr "Не вдається відкрити посібник користувача."
 
-#: Ui/MainWindow.cs:876
+#: Ui/MainWindow.cs:894
 msgid "Ondine is up to date."
 msgstr "У вас остання версія Ondine."
 
-#: Ui/MainWindow.cs:892
+#: Ui/MainWindow.cs:910
 msgid "Ondine can't check for updates while VPN protection is blocking. Try again once the VPN is back."
 msgstr "Ondine не може перевірити оновлення, поки VPN-захист блокує підключення. Спробуйте знову, коли VPN відновиться."
 
-#: Ui/MainWindow.cs:893
+#: Ui/MainWindow.cs:911
 msgid "Ondine couldn't check for updates. Check your internet connection and try again later."
 msgstr "Ondine не вдалося перевірити оновлення. Перевірте підключення до інтернету та спробуйте пізніше."
 
-#: Ui/MainWindow.cs:911
+#: Ui/MainWindow.cs:929
 #, csharp-format
 msgid "Ondine {0} is available. To install it, choose Help, then Check for updates."
 msgstr "Доступна версія Ondine {0}. Щоб установити її, виберіть «Довідка», потім «Перевірити оновлення»."
 
 #. TRANSLATORS: The torrent list's label. Its mnemonic must differ from the menu bar's and the Show box's.
-#: Ui/MainWindow.cs:1060
+#: Ui/MainWindow.cs:1096
 msgid "T&orrents"
 msgstr "То&ренти"
 
 #. TRANSLATORS: The torrent list's label with the Show filter; the same mnemonic as "T&orrents".
-#: Ui/MainWindow.cs:1062
+#: Ui/MainWindow.cs:1098
 #, csharp-format
 msgid "T&orrents: {0}"
 msgstr "То&ренти: {0}"
 
 #. TRANSLATORS: In menus, keep the tab and the shortcut after it, which the menu shows and the keyboard
 #. uses. The mnemonics (the letters after &) on each menu must differ from each other.
-#: Ui/MainWindow.cs:1158
+#: Ui/MainWindow.cs:1194
 msgid "&Open torrent file...\tCtrl+O"
 msgstr "&Відкрити торент-файл...\tCtrl+O"
 
-#: Ui/MainWindow.cs:1160
+#: Ui/MainWindow.cs:1196
 msgid "&Settings...\tCtrl+,"
 msgstr "&Налаштування...\tCtrl+,"
 
-#: Ui/MainWindow.cs:1162
+#: Ui/MainWindow.cs:1198
 msgid "E&xit\tCtrl+Q"
 msgstr "В&ихід\tCtrl+Q"
 
-#: Ui/MainWindow.cs:1163
+#: Ui/MainWindow.cs:1199
 msgid "&File"
 msgstr "&Файл"
 
-#: Ui/MainWindow.cs:1167
+#: Ui/MainWindow.cs:1203
 msgid "&Torrent"
 msgstr "&Торент"
 
-#: Ui/MainWindow.cs:1169 Ui/MainWindow.cs:1237
+#: Ui/MainWindow.cs:1205 Ui/MainWindow.cs:1273
 msgid "&View"
 msgstr "&Вигляд"
 
-#: Ui/MainWindow.cs:1173
+#: Ui/MainWindow.cs:1209
 msgid "User &manual\tF1"
 msgstr "По&сібник користувача\tF1"
 
-#: Ui/MainWindow.cs:1174
+#: Ui/MainWindow.cs:1210
 msgid "Check for &updates..."
 msgstr "Перевірити &оновлення..."
 
-#: Ui/MainWindow.cs:1177
+#: Ui/MainWindow.cs:1213
 msgid "&About Ondine\tShift+F1"
 msgstr "&Про Ondine\tShift+F1"
 
-#: Ui/MainWindow.cs:1178
+#: Ui/MainWindow.cs:1214
 msgid "&Help"
 msgstr "&Довідка"
 
-#: Ui/MainWindow.cs:1192
+#: Ui/MainWindow.cs:1228
 msgid "&All"
 msgstr "&Усі"
 
-#: Ui/MainWindow.cs:1193
+#: Ui/MainWindow.cs:1229
 msgid "&Downloading"
 msgstr "&Завантаження"
 
-#: Ui/MainWindow.cs:1194
+#: Ui/MainWindow.cs:1230
 msgid "&Seeding"
 msgstr "&Роздача"
 
-#: Ui/MainWindow.cs:1195
+#: Ui/MainWindow.cs:1231
 msgid "&Paused"
 msgstr "&Пауза"
 
-#: Ui/MainWindow.cs:1196
+#: Ui/MainWindow.cs:1232
 msgid "With &errors"
 msgstr "З п&омилками"
 
-#: Ui/MainWindow.cs:1202
+#: Ui/MainWindow.cs:1238
 msgid "&Show"
 msgstr "&Показати"
 
-#: Ui/MainWindow.cs:1207
+#: Ui/MainWindow.cs:1243
 msgid "Added &order"
 msgstr "Порядок &додавання"
 
-#: Ui/MainWindow.cs:1215
+#: Ui/MainWindow.cs:1251
 msgid "&Ascending"
 msgstr "За зрос&танням"
 
-#: Ui/MainWindow.cs:1217
+#: Ui/MainWindow.cs:1253
 msgid "Des&cending"
 msgstr "За сп&аданням"
 
-#: Ui/MainWindow.cs:1219
+#: Ui/MainWindow.cs:1255
 msgid "Sort &by"
 msgstr "&Сортування"
 
-#: Ui/MainWindow.cs:1222
+#: Ui/MainWindow.cs:1258
 msgid "&Columns..."
 msgstr "С&товпці..."
 
-#: Ui/MainWindow.cs:1258
+#: Ui/MainWindow.cs:1294
 msgid "&Pause or resume\tCtrl+P"
 msgstr "&Призупинити або відновити\tCtrl+P"
 
-#: Ui/MainWindow.cs:1259
+#: Ui/MainWindow.cs:1295
 msgid "&Remove...\tDelete"
 msgstr "&Видалити...\tDelete"
 
-#: Ui/MainWindow.cs:1260
+#: Ui/MainWindow.cs:1296
 msgid "&Details..."
 msgstr "Від&омості..."
 
-#: Ui/MainWindow.cs:1261
+#: Ui/MainWindow.cs:1297
 msgid "Open download &folder\tCtrl+E"
 msgstr "Відкрити папку &завантаження\tCtrl+E"
 
-#: Ui/MainWindow.cs:1263
+#: Ui/MainWindow.cs:1299
 msgid "P&ause all"
 msgstr "Призупинити в&сі"
 
-#: Ui/MainWindow.cs:1264
+#: Ui/MainWindow.cs:1300
 msgid "Resu&me all"
 msgstr "Відновити вс&і"
 

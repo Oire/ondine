@@ -244,11 +244,15 @@ internal static class Program {
 
     /// <summary>
     /// Once the torrents of the last session are back, sorts the list by the saved column: it took them in the
-    /// order they came. Started on the GUI thread, so it goes on there; after the event loop, nothing runs.
+    /// order they came. When the list couldn't be read, the window tells the user. Started on the GUI thread, so it
+    /// goes on there; after the event loop, nothing runs.
     /// </summary>
-    private static async Task SortWhenRestoredAsync(Task restore, MainWindowHost host) {
-        await restore.ConfigureAwait(true);
+    private static async Task SortWhenRestoredAsync(Task<bool> restore, MainWindowHost host) {
+        var restored = await restore.ConfigureAwait(true);
         host.Current?.SortAsSaved();
+        if (!restored) {
+            host.Current?.ReportUnreadableList();
+        }
     }
 
     /// <summary>
