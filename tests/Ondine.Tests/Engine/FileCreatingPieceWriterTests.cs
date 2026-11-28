@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using MonoTorrent;
 using MonoTorrent.PieceWriter;
 using Oire.Ondine.Engine;
 
@@ -77,6 +78,21 @@ public sealed class FileCreatingPieceWriterTests: IDisposable {
 
         FileAllocation.IsSparse(file.FullPath).Should().BeTrue();
         FileAllocation.AllocatedSize(file.FullPath).Should().BeLessThan(Large);
+    }
+
+    [Fact]
+    public async Task WithPreallocation_ASkippedFileIsStillSparse() {
+        // A piece that ends in a skipped file writes its last bytes there; the space check never counted it.
+        using var writer = new FileCreatingPieceWriter(new DiskWriter(), () => true);
+        var file = new FakeTorrentFile(Path.Combine(_folder, "skipped.bin"), Large, Priority.DoNotDownload);
+        var block = Block(7);
+
+        await WriteAndCloseAsync(writer, file, 0, block);
+
+        FileAllocation.IsSparse(file.FullPath).Should().BeTrue();
+        FileAllocation.AllocatedSize(file.FullPath).Should().BeLessThan(Large);
+        var written = await File.ReadAllBytesAsync(file.FullPath, TestContext.Current.CancellationToken);
+        written.AsSpan(0, BlockSize).ToArray().Should().Equal(block);
     }
 
     [Fact]

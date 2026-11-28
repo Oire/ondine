@@ -2,8 +2,12 @@ using MonoTorrent;
 
 namespace Oire.Ondine.Tests.Engine;
 
-/// <summary>A file of a torrent, with only what MonoTorrent's disk writer reads from it: its path and length.</summary>
-internal sealed class FakeTorrentFile(string fullPath, long length): ITorrentManagerFile {
+/// <summary>
+/// A file of a torrent, with only what MonoTorrent's disk writer and Ondine's file creation read from it: its
+/// path, length and priority.
+/// </summary>
+internal sealed class FakeTorrentFile(string fullPath, long length, Priority priority = Priority.Normal)
+    : ITorrentManagerFile {
     public string FullPath { get; } = fullPath;
 
     public long Length { get; } = length;
@@ -14,7 +18,7 @@ internal sealed class FakeTorrentFile(string fullPath, long length): ITorrentMan
 
     public string DownloadIncompleteFullPath => FullPath;
 
-    public Priority Priority => Priority.Normal;
+    public Priority Priority { get; } = priority;
 
     public ReadOnlyBitField BitField => throw new NotSupportedException();
 

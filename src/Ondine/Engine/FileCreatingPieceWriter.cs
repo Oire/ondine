@@ -31,6 +31,12 @@ namespace Oire.Ondine.Engine;
 /// <see cref="DiskWriter.CreateAsync"/>, sparse and marked as zeros. A file that's already there is left alone.
 /// </para>
 /// <para>
+/// A skipped file (<see cref="Priority.DoNotDownload"/>) is always made sparse. MonoTorrent writes a block to
+/// every file it spans, whatever their priority, so a piece that ends in a skipped neighbour writes a few bytes
+/// into it; the space check leaves skipped files out, so reserving all of one would fill the disk it promised
+/// had room.
+/// </para>
+/// <para>
 /// Windows writes the zeros of a preallocated file lazily: a write that lands past what was written so far first
 /// fills the gap, so the first write far into a big file takes longer.
 /// </para>
@@ -94,9 +100,12 @@ internal sealed class FileCreatingPieceWriter(IPieceWriter inner, Func<bool> pre
         }
     }
 
-    /// <summary>Creates <paramref name="file"/> when it's missing, preallocated or sparse as asked now.</summary>
+    /// <summary>
+    /// Creates <paramref name="file"/> when it's missing, preallocated or sparse as asked now; a skipped file is
+    /// always sparse.
+    /// </summary>
     private async Task MakeAsync(ITorrentManagerFile file) {
-        if (_preallocate()) {
+        if (_preallocate() && file.Priority != Priority.DoNotDownload) {
             await Task.Run(() => Preallocate(file));
         } else {
             await CreateSparseQuietlyAsync(file);

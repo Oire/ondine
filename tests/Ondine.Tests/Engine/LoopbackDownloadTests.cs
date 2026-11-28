@@ -95,6 +95,54 @@ public sealed class LoopbackDownloadTests: IAsyncLifetime {
         }
     }
 
+    [Fact]
+    public async Task ASkippedFileNextToAWantedOne_IsNotReserved() {
+        // The wanted file ends inside the first piece, so that piece's last bytes go into the skipped file: the
+        // space check left the skipped file out, so it mustn't be given its full size on disk.
+        using var timeout = new CancellationTokenSource(Timeout);
+        var trackerPort = FreeUdpPort();
+        using var tracker = new TrackerServer { AllowUnregisteredTorrents = true };
+        var listener = TrackerListenerFactory.CreateUdp(IPAddress.Loopback, trackerPort);
+        tracker.RegisterListener(listener);
+        listener.Start();
+
+        try {
+            const int skippedSize = 8 * 1024 * 1024;
+            var torrent = await TestTorrents.CreateWithTrackerAsync(
+                _host.Sources,
+                "Partial",
+                new Uri($"udp://127.0.0.1:{trackerPort}/announce"),
+                ("a-wanted.bin", 10_000),
+                ("b-skipped.bin", skippedSize)
+            );
+            var seeder = _host.CreateService();
+            var leecher = _host.CreateService();
+            var files = (await leecher.ReadTorrentFileAsync(torrent.TorrentPath)).Files;
+            files.Select(file => file.Path).Should().Equal("a-wanted.bin", "b-skipped.bin");
+
+            (await seeder.AddTorrentFileAsync(torrent.TorrentPath, _host.Sources)).Outcome.Should().Be(AddOutcome.Added);
+            await EngineTestHost.WaitForAsync(seeder, torrent.Id, info => info.Status == TorrentStatus.Seeding, Timeout);
+            var skipped = new HashSet<int> { files[1].Index };
+            (await leecher.AddTorrentFileAsync(torrent.TorrentPath, _host.Downloads, skipped)).Outcome
+                .Should().Be(AddOutcome.Added);
+
+            await EngineTestHost.WaitForAsync(leecher, torrent.Id, info => info.Progress == 1, Timeout);
+            await _host.ShutDownAsync(leecher);
+
+            var leeched = Path.Combine(_host.Downloads, "Partial");
+            var wanted = Path.Combine(leeched, "a-wanted.bin");
+            var original = await File.ReadAllBytesAsync(Path.Combine(torrent.DataFolder, "a-wanted.bin"), timeout.Token);
+            (await File.ReadAllBytesAsync(wanted, timeout.Token)).Should().Equal(original);
+            FileAllocation.IsSparse(wanted).Should().BeFalse("the wanted file was preallocated");
+            var neighbour = Path.Combine(leeched, "b-skipped.bin");
+            File.Exists(neighbour).Should().BeTrue("the first piece ends in it");
+            FileAllocation.AllocatedSize(neighbour).Should().BeLessThan(skippedSize);
+            _host.Failed.Should().BeEmpty();
+        } finally {
+            listener.Stop();
+        }
+    }
+
     private static int FreeUdpPort() {
         using var socket = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
         return ((IPEndPoint)socket.Client.LocalEndPoint!).Port;
