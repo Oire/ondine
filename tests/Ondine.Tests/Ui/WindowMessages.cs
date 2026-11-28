@@ -86,6 +86,21 @@ internal static class WindowMessages {
         SendMessage(window, WmLButtonDblClk, MkLButton, position);
     }
 
+    /// <summary>
+    /// The modifiers held on the real keyboard right now: Ctrl, Alt, Shift, Windows. wxWidgets reads them from the
+    /// keyboard's state, not from the message, so they reach every key a test sends.
+    /// </summary>
+    public static IReadOnlyList<string> HeldModifiers() {
+        (int Key, string Name)[] modifiers = [(0x11, "Ctrl"), (0x12, "Alt"), (0x10, "Shift"), (0x5B, "Windows"),
+            (0x5C, "Windows")];
+        return [.. modifiers.Where(static modifier => (GetAsyncKeyState(modifier.Key) & 0x8000) != 0)
+            .Select(static modifier => modifier.Name).Distinct()];
+    }
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern short GetAsyncKeyState(int virtualKey);
+
     [DllImport("user32.dll", EntryPoint = "PostMessageW", ExactSpelling = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]

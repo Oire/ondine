@@ -59,16 +59,17 @@ public sealed class MainWindowDetailsTests: IDisposable {
         });
     }
 
-    [Fact]
-    public Task Enter_OnARow_OpensItsDetails() {
+    [Theory]
+    [InlineData((int)KeyCode.Return)]
+    [InlineData((int)KeyCode.NumpadEnter)]
+    public Task Enter_OnARow_OpensItsDetails(int key) {
         _fixture.Service.Snapshot = Torrents.Many("a", "b", "c");
 
         return WithWindow(window => {
             window.TorrentList.FocusTorrent("c");
             var shown = CaptureDetails(window);
 
-            // The list's own Enter, which wxWidgets turns into ItemActivated.
-            WindowMessages.PressKey(window.TorrentList.NativeHandle, WindowMessages.Enter);
+            window.TorrentList.HandleKey((KeyCode)key, KeyModifiers.None).Should().BeTrue("the list takes Enter");
 
             shown.Select(static dialog => dialog.Title).Should().Equal("c");
         });
@@ -87,10 +88,62 @@ public sealed class MainWindowDetailsTests: IDisposable {
             var shown = CaptureDetails(window);
 
             // wxWidgets turns Enter into ItemActivated only while a row is selected.
-            WindowMessages.PressKey(list.NativeHandle, WindowMessages.Enter);
+            list.HandleKey(KeyCode.Return, KeyModifiers.None).Should().BeTrue();
 
             shown.Select(static dialog => dialog.Title).Should().Equal("b");
         });
+    }
+
+    [Theory]
+    [InlineData((int)KeyCode.Return, KeyModifiers.Control)]
+    [InlineData((int)KeyCode.Return, KeyModifiers.Alt)]
+    [InlineData((int)KeyCode.Return, KeyModifiers.Shift)]
+    [InlineData((int)KeyCode.Return, KeyModifiers.Win)]
+    [InlineData((int)KeyCode.NumpadEnter, KeyModifiers.Control | KeyModifiers.Alt)]
+    [InlineData((int)KeyCode.Space, KeyModifiers.None)]
+    [InlineData((int)KeyCode.Down, KeyModifiers.None)]
+    public Task EnterWithAModifier_OrAnotherKey_GoesOnToTheList(int key, KeyModifiers modifiers) {
+        _fixture.Service.Snapshot = Torrents.Many("a", "b", "c");
+
+        return WithWindow(window => {
+            window.TorrentList.FocusTorrent("b");
+            var shown = CaptureDetails(window);
+
+            window.TorrentList.HandleKey((KeyCode)key, modifiers).Should().BeFalse("wxWidgets handles it, or leaves it");
+
+            shown.Should().BeEmpty("only Enter alone opens Details, so Alt+Enter stays free");
+        });
+    }
+
+    /// <summary>
+    /// Enter as the list receives it from Windows, through wxWidgets' own key handling. wxWidgets reads the modifiers
+    /// from the keyboard's state, so a modifier held on the real keyboard (a screen reader's Ctrl, say) reaches the
+    /// sent key too; the test then skips itself instead of failing.
+    /// </summary>
+    [Fact]
+    public async Task Enter_AsTheListReceivesIt_OpensItsDetails() {
+        SkipWhileAModifierIsHeld();
+        _fixture.Service.Snapshot = Torrents.Many("a", "b", "c");
+
+        try {
+            await WithWindow(window => {
+                window.TorrentList.FocusTorrent("c");
+                var shown = CaptureDetails(window);
+
+                WindowMessages.PressKey(window.TorrentList.NativeHandle, WindowMessages.Enter);
+
+                shown.Select(static dialog => dialog.Title).Should().Equal("c");
+            });
+        } catch (Exception) when (WindowMessages.HeldModifiers().Count > 0) {
+            SkipWhileAModifierIsHeld();
+            throw;
+        }
+    }
+
+    private static void SkipWhileAModifierIsHeld() {
+        var held = WindowMessages.HeldModifiers();
+        Assert.SkipWhen(held.Count > 0,
+            $"{String.Join(" and ", held)} held on the keyboard, which wxWidgets adds to the sent Enter");
     }
 
     [Fact]

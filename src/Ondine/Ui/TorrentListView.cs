@@ -173,12 +173,29 @@ internal sealed class TorrentListView: ListView, IDisposable {
     /// </summary>
     private void OnKeyDown(object? sender, KeyEvent e) {
         _spaceDown = e.KeyCode == KeyCode.Space;
-        if (e.KeyCode is KeyCode.Return or KeyCode.NumpadEnter && e.Modifiers == KeyModifiers.None) {
-            RowOpened?.Invoke(this, EventArgs.Empty);
-            return;
+        if (!HandleKey(e.KeyCode, e.Modifiers)) {
+            e.Skip();
+        }
+    }
+
+    /// <summary>
+    /// A key pressed in the list, with the modifiers held: Enter alone, or the keypad's Enter, raises
+    /// <see cref="RowOpened"/> and is taken. Enter with Ctrl, Alt, Shift or Windows goes on to wxWidgets, which
+    /// does nothing with it in a list (it leaves Enter and Space with a modifier to their predefined meanings), so
+    /// Alt+Enter stays free; so does every other key.
+    /// </summary>
+    /// <remarks>
+    /// wxWidgets reads the modifiers from the keyboard's state, so a key message sent in a test arrives with
+    /// whatever modifier is physically held; tests call this instead.
+    /// </remarks>
+    /// <returns>True when the list took the key, false when it goes on to wxWidgets.</returns>
+    internal bool HandleKey(KeyCode key, KeyModifiers modifiers) {
+        if (key is not (KeyCode.Return or KeyCode.NumpadEnter) || modifiers != KeyModifiers.None) {
+            return false;
         }
 
-        e.Skip();
+        RowOpened?.Invoke(this, EventArgs.Empty);
+        return true;
     }
 
     private void RememberSelection() => Model.Remember((int)FocusedItem, SelectedIndexes());
