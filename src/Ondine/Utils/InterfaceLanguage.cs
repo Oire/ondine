@@ -21,6 +21,12 @@ internal static class InterfaceLanguage {
     private const int LocaleNameMaxLength = 85;
 
     /// <summary>
+    /// The two-letter code of the language the interface is in, as <see cref="Apply"/> last returned it, never
+    /// "System": the language of the user manual Help opens. English until a language is applied.
+    /// </summary>
+    public static string Current { get; internal set; } = LanguageList.English;
+
+    /// <summary>
     /// Uses <paramref name="language"/>, a <see cref="Services.Configuration.GeneralSettings.Language"/>
     /// value: a supported code such as <c>fr</c>, or "System" for the language Windows prefers among those
     /// Ondine ships. A value Ondine doesn't ship counts as "System".
@@ -54,6 +60,7 @@ internal static class InterfaceLanguage {
             ?? LanguageList.Resolve(translations.GetHeaderValue("Language", App.Name))
             ?? LanguageList.English;
 
+        Current = applied;
         Application.LayoutDirection = LanguageInfo.Find(applied)?.LayoutDirection ?? LayoutDirection.LeftToRight;
         ApplyCulture(requested);
 

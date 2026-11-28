@@ -9,6 +9,8 @@ AppDescription=An accessible BitTorrent client with a VPN kill switch
 TorrentFileType=Torrent file
 ; The link type's name in Default apps, for magnet: links (Setup puts "URL:" before it)
 MagnetLinkType=Magnet link
+; The Start menu shortcut to the user manual in Setup's language (the manual's title)
+ManualShortcut=Ondine User Manual
 
 ; Uninstall messages
 RemoveUserData=Do you want to remove Ondine's settings, torrent list and logs as well? The files you downloaded are not affected.

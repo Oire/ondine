@@ -36,6 +36,7 @@ public class CatalogLoadingTests {
         var applied = InterfaceLanguage.Apply(language);
 
         applied.Should().Be(language);
+        InterfaceLanguage.Current.Should().Be(language, "Help, then User manual opens that language's manual");
         Translations.Current.Should().NotBeNull();
         Translations.Current!.IsLoaded(App.Name).Should().BeTrue();
         Translations.Current.GetBestTranslation(App.Name).Should().Be(language);
@@ -124,7 +125,9 @@ public class CatalogLoadingTests {
     public Task Apply_English_LeavesTheStringsAsTheyAre() => Gui.Run(() => {
         using var scope = new InterfaceLanguageScope();
 
+        InterfaceLanguage.Apply("fr");
         InterfaceLanguage.Apply("en").Should().Be(LanguageList.English);
+        InterfaceLanguage.Current.Should().Be(LanguageList.English);
 
         Gettext._("Unknown error").Should().Be("Unknown error");
     });
@@ -139,6 +142,7 @@ public class CatalogLoadingTests {
         var applied = InterfaceLanguage.Apply(setting);
 
         LanguageList.SupportedCodes.Should().Contain(applied);
+        InterfaceLanguage.Current.Should().Be(applied, "the manual's language is the one applied, never \"System\"");
         CultureInfo.CurrentCulture.Should().Be(InterfaceLanguage.SystemCulture());
         CultureInfo.CurrentUICulture.Should().Be(InterfaceLanguage.SystemUICulture());
         Application.LayoutDirection.Should().Be(

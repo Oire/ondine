@@ -65,10 +65,11 @@ $PublishOutputPath = Join-Path $BuildOutputPath "publish"
 
 # What ships (ondine.iss lists the same set in [Files]; InstallerTests checks). The single-file
 # publish leaves everything but the exe beside it: wxkitnative.dll (wxKit's native library, which
-# a single-file bundle cannot hold), sounds\ (one WAV per background event), and LICENSE.txt (the
-# repository's LICENSE, renamed by the .csproj so Notepad and Explorer know it as text) and
+# a single-file bundle cannot hold), sounds\ (one WAV per background event), help\ (the user
+# manual, help\<code>\manual.html, which Help > User manual opens in the browser), and LICENSE.txt
+# (the repository's LICENSE, renamed by the .csproj so Notepad and Explorer know it as text) and
 # THIRD-PARTY-NOTICES.txt.
-$ShippedItems = @("ondine.exe", "wxkitnative.dll", "sounds", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt")
+$ShippedItems = @("ondine.exe", "wxkitnative.dll", "sounds", "help", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt")
 
 # What the publish folder also holds and does not ship. Anything else stops the build: a new file
 # there (another native library after a wxKit update, say) has to be shipped or listed here.
@@ -292,6 +293,16 @@ foreach ($Item in $ShippedItems) {
 if (@(Get-ChildItem -Path (Join-Path $PublishOutputPath "sounds") -Filter "*.wav" -File).Count -eq 0) {
     Write-Error "No sounds found in $(Join-Path $PublishOutputPath 'sounds')."
     exit 1
+}
+
+# One manual per language the source has, so Help > User manual and the Start-menu shortcut (which
+# opens help\<Setup's language>\manual.html) find theirs.
+foreach ($Language in @(Get-ChildItem -Path (Join-Path $ProjectDir "help") -Directory)) {
+    $ManualPath = Join-Path $PublishOutputPath "help\$($Language.Name)\manual.html"
+    if (!(Test-Path $ManualPath)) {
+        Write-Error "The user manual is missing from the publish output: $ManualPath"
+        exit 1
+    }
 }
 
 $UnknownItems = @(Get-ChildItem -Path $PublishOutputPath |

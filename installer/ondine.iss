@@ -115,18 +115,24 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 ; The same set as $ShippedItems in Build-Installer.ps1 (InstallerTests checks). The single-file
 ; publish leaves these beside the exe: wxKit's native library, which a single-file bundle cannot
-; hold, the sounds of the background events, and Ondine's license and the third-party notices.
+; hold, the sounds of the background events, the user manual (help\<code>\manual.html, which
+; Help > User manual opens in the browser), and Ondine's license and the third-party notices.
 Source: "{#SourcePath}\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourcePath}\wxkitnative.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourcePath}\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourcePath}\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourcePath}\sounds\*"; DestDir: "{app}\sounds"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourcePath}\help\*"; DestDir: "{app}\help"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 ; The shortcut Windows needs for Ondine's notifications: App.ToastShortcutPath (Oire\Ondine.lnk
 ; in a Programs folder of the Start menu) carrying App.AppUserModelId. Without it wxWidgets makes
 ; one itself, and rewrites one with another AppUserModelID (InstallerTests checks both match).
 Name: "{autoprograms}\Oire\Ondine"; Filename: "{app}\{#MyAppExeName}"; Comment: "{cm:AppDescription}"; AppUserModelID: "Oire.Ondine"
+; The manual in the language Setup ran in, beside Ondine's shortcut: the [Languages] names are the
+; help\<code> folders (InstallerTests checks each has its manual). It carries no AppUserModelID, so
+; it never takes the place of the shortcut above.
+Name: "{autoprograms}\Oire\{cm:ManualShortcut}"; Filename: "{app}\help\{language}\manual.html"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Comment: "{cm:AppDescription}"; Tasks: desktopicon
 
 [Registry]

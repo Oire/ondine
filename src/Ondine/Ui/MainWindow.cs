@@ -4,6 +4,7 @@ using Oire.Ondine.KillSwitch;
 using Oire.Ondine.Services;
 using Oire.Ondine.Services.Configuration;
 using Oire.Ondine.Ui.SettingsPages;
+using Oire.Ondine.Utils;
 using Serilog;
 using WxKit;
 using static WxKit.Gettext;
@@ -219,6 +220,12 @@ internal sealed class MainWindow: Frame, IDisposable {
 
     /// <summary>Opens a folder in Explorer, false when Windows couldn't; tests replace it.</summary>
     internal Func<string, bool> OpenFolder { get; set; } = Desktop.Open;
+
+    /// <summary>Opens the user manual in the default browser, false when Windows couldn't; tests replace it.</summary>
+    internal Func<string, bool> OpenManual { get; set; } = Desktop.Open;
+
+    /// <summary>The folder whose <c>help\</c> holds the user manual: ondine.exe's; tests replace it.</summary>
+    internal string AppFolder { get; set; } = AppContext.BaseDirectory;
 
     /// <summary>The torrents the Torrent menu acts on: the selected ones, else the focused one, else none.</summary>
     internal IReadOnlyList<TorrentInfo> ChosenTorrents {
@@ -749,6 +756,24 @@ internal sealed class MainWindow: Frame, IDisposable {
         }
     }
 
+    /// <summary>
+    /// Help, then User manual (F1): the manual in the interface language, else the English one, in the default
+    /// browser. A manual that isn't there, or one Windows can't open, is shown as an error.
+    /// </summary>
+    internal void ShowUserManual() {
+        var language = InterfaceLanguage.Current;
+        var manual = ManualLocator.Find(AppFolder, language);
+
+        if (manual is null) {
+            Logger.Warning("No user manual for {Language} under {Folder}", language,
+                Path.Combine(AppFolder, ManualLocator.HelpFolderName));
+            ShowError(_("Can't find the user manual. Reinstall Ondine to get it back."));
+        } else if (!OpenManual(manual)) {
+            Logger.Warning("Windows couldn't open the user manual {Manual}", manual);
+            ShowError(_("Can't open the user manual."));
+        }
+    }
+
     /// <summary>Help, then Check for updates found no newer version: says so in a box, then through the live region.</summary>
     internal void ShowUpToDate() {
         if (!IsAlive) {
@@ -1042,8 +1067,7 @@ internal sealed class MainWindow: Frame, IDisposable {
 
         var help = new Menu();
         var helpItems = Level("Help");
-        // The manual arrives with Task 21.
-        AddItem(helpItems, help, _("User &manual\tF1"), action: null, enabled: false);
+        AddItem(helpItems, help, _("User &manual\tF1"), ShowUserManual);
         AddItem(helpItems, help, _("Check for &updates..."),
             async () => await CheckForUpdatesAsync(userAsked: true).ConfigureAwait(true));
         help.AppendSeparator();
@@ -1143,16 +1167,10 @@ internal sealed class MainWindow: Frame, IDisposable {
         return items;
     }
 
-    private static MenuItem AddItem(List<MenuItem> level, Menu menu, string label, Action? action, bool enabled = true,
+    private static MenuItem AddItem(List<MenuItem> level, Menu menu, string label, Action action,
         MenuItemKind kind = MenuItemKind.Normal) {
         var item = menu.Append(StandardId.Any, label, kind: kind);
-        if (action is not null) {
-            item.Click += (_, _) => action();
-        }
-
-        if (!enabled) {
-            item.Enabled = false;
-        }
+        item.Click += (_, _) => action();
 
         level.Add(item);
         return item;

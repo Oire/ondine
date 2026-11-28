@@ -9,6 +9,8 @@ AppDescription=Ein barrierefreier BitTorrent-Client mit VPN-Kill-Switch
 TorrentFileType=Torrent-Datei
 ; The link type's name in Default apps, for magnet: links (Setup puts "URL:" before it)
 MagnetLinkType=Magnet-Link
+; The Start menu shortcut to the user manual in Setup's language (the manual's title)
+ManualShortcut=Ondine-Benutzerhandbuch
 
 ; Uninstall messages
 RemoveUserData=Möchten Sie auch die Einstellungen, die Torrent-Liste und die Protokolle von Ondine entfernen? Ihre heruntergeladenen Dateien bleiben unberührt.

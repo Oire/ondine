@@ -27,6 +27,9 @@ internal static class WindowMessages {
     /// <summary>The virtual-key code of Escape.</summary>
     public const int Escape = 0x1B;
 
+    /// <summary>The virtual-key code of F1.</summary>
+    public const int F1 = 0x70;
+
     /// <summary>
     /// What Windows sends a frame when the user chooses the menu item with <paramref name="id"/>: the id in the low
     /// word (wxWidgets' own ids are negative, so only its 16 bits), and 0, a menu, in the high word.

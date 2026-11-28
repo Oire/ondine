@@ -86,7 +86,14 @@ public partial class InstallerTests {
     [Fact]
     public void Files_ShipTheExeWxKitsNativeLibraryTheSoundsAndTheLicenses() {
         ShippedItems().Should().Contain(
-            [$"{AssemblyName()}.exe", "wxkitnative.dll", "sounds", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt"]);
+            [$"{AssemblyName()}.exe", "wxkitnative.dll", "sounds", "help", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt"]);
+    }
+
+    [Fact]
+    public void Files_ShipTheWholeHelpFolder() {
+        SectionLines(File.ReadLines(ScriptPath()), "Files").Should().Contain(
+            @"Source: ""{#SourcePath}\help\*""; DestDir: ""{app}\help""; Flags: ignoreversion recursesubdirs createallsubdirs",
+            "every language's manual, and anything a manual links to, ships under help\\");
     }
 
     [Fact]
@@ -121,6 +128,35 @@ public partial class InstallerTests {
             "ToastShortcut.Resolve looks for App.ToastShortcutPath in the Programs folders");
         Field(shortcut!, "AppUserModelID").Should().Be(App.AppUserModelId);
         Field(shortcut!, "Filename").Should().Be(@"{app}\{#MyAppExeName}");
+    }
+
+    [Fact]
+    public void Icons_TheManualShortcutOpensTheManualInSetupsLanguage() {
+        var shortcut = SectionLines(File.ReadLines(ScriptPath()), "Icons")
+            .SingleOrDefault(line => line.Contains("{cm:ManualShortcut}", StringComparison.Ordinal));
+
+        shortcut.Should().NotBeNull("the Start menu has a shortcut to the user manual");
+        Field(shortcut!, "Name").Should().Be(@"{autoprograms}\Oire\{cm:ManualShortcut}",
+            "it sits beside Ondine's own shortcut");
+        Field(shortcut!, "Filename").Should().Be(
+            $@"{{app}}\{ManualLocator.HelpFolderName}\{{language}}\{ManualLocator.ManualFileName}");
+        Field(shortcut!, "AppUserModelID").Should().BeNull("only Ondine's own shortcut carries the toasts' identity");
+    }
+
+    /// <summary>The manual shortcut names <c>help\{language}</c>, so every Setup language needs its manual.</summary>
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public void Languages_EachHaveAManual(string code) {
+        var manual = Path.Combine(Path.GetDirectoryName(InstallerFolder())!, "src", "Ondine",
+            ManualLocator.HelpFolderName, code, ManualLocator.ManualFileName);
+
+        File.Exists(manual).Should().BeTrue(@"the Start-menu shortcut opens help\{0}\manual.html", code);
+    }
+
+    [Fact]
+    public void BuildScript_ChecksTheManualsArePublished() {
+        File.ReadAllText(BuildScriptPath()).Should()
+            .Contain(@"Join-Path $PublishOutputPath ""help\$($Language.Name)\manual.html""");
     }
 
     [Fact]

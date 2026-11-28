@@ -9,6 +9,8 @@ AppDescription=Доступний BitTorrent-клієнт з аварійним 
 TorrentFileType=Торент-файл
 ; The link type's name in Default apps, for magnet: links (Setup puts "URL:" before it)
 MagnetLinkType=Магнет-посилання
+; The Start menu shortcut to the user manual in Setup's language (the manual's title)
+ManualShortcut=Посібник користувача Ondine
 
 ; Uninstall messages
 RemoveUserData=Видалити також налаштування, список торентів і журнали Ondine? Завантажених файлів це не торкнеться.
