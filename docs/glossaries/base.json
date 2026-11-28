@@ -1,0 +1,139 @@
+{
+  "rules": [
+    {
+      "term": "Ondine",
+      "rule": "never-translate",
+      "details": "Product name, always in Latin script"
+    },
+    {
+      "term": "Oire",
+      "rule": "never-translate",
+      "details": "Company name, always in Latin script"
+    },
+    {
+      "term": "VPN",
+      "rule": "never-translate",
+      "details": "Always VPN, in Latin capitals"
+    },
+    {
+      "term": "BitTorrent",
+      "rule": "never-translate",
+      "details": "Protocol name"
+    },
+    {
+      "term": "Windows",
+      "rule": "never-translate",
+      "details": "Operating system name"
+    },
+    {
+      "term": "JAWS",
+      "rule": "never-translate",
+      "details": "Screen reader name, uppercase"
+    },
+    {
+      "term": "NVDA",
+      "rule": "never-translate",
+      "details": "Screen reader name, uppercase"
+    },
+    {
+      "term": "WireGuard",
+      "rule": "never-translate",
+      "details": "VPN protocol name"
+    },
+    {
+      "term": "AmneziaWG",
+      "rule": "never-translate",
+      "details": "VPN protocol name"
+    },
+    {
+      "term": "OpenVPN",
+      "rule": "never-translate",
+      "details": "VPN protocol name"
+    },
+    {
+      "term": "IKEv2",
+      "rule": "never-translate",
+      "details": "VPN protocol name"
+    },
+    {
+      "term": "SSTP",
+      "rule": "never-translate",
+      "details": "VPN protocol name"
+    },
+    {
+      "term": "PPTP",
+      "rule": "never-translate",
+      "details": "VPN protocol name"
+    },
+    {
+      "term": "Xray",
+      "rule": "never-translate",
+      "details": "Proxy tool name"
+    },
+    {
+      "term": "sing-box",
+      "rule": "never-translate",
+      "details": "Proxy tool name, lowercase"
+    },
+    {
+      "term": "v2rayN",
+      "rule": "never-translate",
+      "details": "Proxy tool name, exact casing"
+    },
+    {
+      "term": "Hiddify",
+      "rule": "never-translate",
+      "details": "Proxy tool name"
+    },
+    {
+      "term": "Outline",
+      "rule": "never-translate",
+      "details": "Proxy tool name"
+    },
+    {
+      "term": "TUN",
+      "rule": "never-translate",
+      "details": "Mode name in proxy tools, uppercase"
+    },
+    {
+      "term": "DHT",
+      "rule": "never-translate",
+      "details": "Network term, uppercase"
+    },
+    {
+      "term": "DNS",
+      "rule": "never-translate",
+      "details": "Network term, uppercase"
+    },
+    {
+      "term": "TCP",
+      "rule": "never-translate",
+      "details": "Protocol name, uppercase"
+    },
+    {
+      "term": "UDP",
+      "rule": "never-translate",
+      "details": "Protocol name, uppercase"
+    },
+    {
+      "term": "UPnP",
+      "rule": "never-translate",
+      "details": "Protocol name, exact casing"
+    },
+    {
+      "term": "NAT-PMP",
+      "rule": "never-translate",
+      "details": "Protocol name, exact casing"
+    },
+    {
+      "term": "GitHub",
+      "rule": "never-translate",
+      "details": "Service name"
+    },
+    {
+      "term": ".NET",
+      "rule": "never-translate",
+      "details": "Runtime name"
+    }
+  ]
+}

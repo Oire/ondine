@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manuel d’utilisation d’Ondine</title>
+<style>
+:root {
+    color-scheme: light dark;
+    --bg: #ffffff;
+    --text: #1a1a1a;
+    --muted: #4a4a4a;
+    --link: #0b57a4;
+    --link-visited: #6b2fa3;
+    --border: #8a8a8a;
+    --rule: #d0d0d0;
+    --kbd-bg: #f0f0f0;
+    --kbd-border: #8a8a8a;
+    --note-bg: #eef5fc;
+    --note-border: #0b57a4;
+    --header-bg: #f4f7fa;
+    --table-head-bg: #e9eef3;
+    --focus: #0b57a4;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #121417;
+        --text: #e8e8e8;
+        --muted: #c2c2c2;
+        --link: #8ab4f8;
+        --link-visited: #c9a7f5;
+        --border: #7a7f87;
+        --rule: #3a3e44;
+        --kbd-bg: #2a2d33;
+        --kbd-border: #7a7f87;
+        --note-bg: #1b2633;
+        --note-border: #8ab4f8;
+        --header-bg: #1a1d21;
+        --table-head-bg: #22262c;
+        --focus: #8ab4f8;
+    }
+}
+* {
+    box-sizing: border-box;
+}
+html {
+    background: var(--bg);
+}
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: 1.6;
+}
+header {
+    background: var(--header-bg);
+    border-block-end: 1px solid var(--rule);
+    padding-block: 1.5rem;
+    padding-inline: 1rem;
+}
+header h1,
+header p,
+main,
+footer p {
+    max-width: 48rem;
+    margin-inline: auto;
+}
+header h1 {
+    margin-block: 0;
+    font-size: 2rem;
+    line-height: 1.25;
+}
+header p {
+    margin-block: 0.25rem 0;
+    color: var(--muted);
+}
+main {
+    padding-inline: 1rem;
+    padding-block-end: 2rem;
+}
+nav,
+article {
+    border-block-end: 1px solid var(--rule);
+    padding-block-end: 1rem;
+}
+h2 {
+    font-size: 1.5rem;
+    margin-block: 2rem 0.75rem;
+    line-height: 1.3;
+}
+h3 {
+    font-size: 1.2rem;
+    margin-block: 1.5rem 0.5rem;
+    line-height: 1.3;
+}
+h4 {
+    font-size: 1.05rem;
+    margin-block: 1.25rem 0.5rem;
+}
+p,
+ul,
+ol,
+dl,
+table {
+    margin-block: 0.75rem;
+}
+ul,
+ol {
+    padding-inline-start: 1.75rem;
+}
+li {
+    margin-block: 0.25rem;
+}
+dt {
+    font-weight: 600;
+    margin-block-start: 0.75rem;
+}
+dd {
+    margin-inline-start: 1.5rem;
+    margin-block: 0.25rem;
+}
+a {
+    color: var(--link);
+}
+a:visited {
+    color: var(--link-visited);
+}
+a:focus-visible,
+summary:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+kbd {
+    display: inline-block;
+    padding: 0.1em 0.4em;
+    font-size: 0.9em;
+    font-weight: 600;
+    font-family: inherit;
+    line-height: 1.3;
+    color: var(--text);
+    background: var(--kbd-bg);
+    border: 1px solid var(--kbd-border);
+    border-radius: 3px;
+    white-space: nowrap;
+}
+code {
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 0.95em;
+    overflow-wrap: anywhere;
+}
+[role="note"] {
+    background: var(--note-bg);
+    border-inline-start: 4px solid var(--note-border);
+    padding-block: 0.5rem;
+    padding-inline: 1rem;
+    margin-block: 1rem;
+}
+[role="note"] p {
+    margin-block: 0.25rem;
+}
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+th,
+td {
+    border: 1px solid var(--border);
+    padding-block: 0.4rem;
+    padding-inline: 0.6rem;
+    text-align: start;
+    vertical-align: top;
+}
+th {
+    background: var(--table-head-bg);
+}
+details {
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding-block: 0.5rem;
+    padding-inline: 1rem;
+    margin-block: 0.75rem;
+}
+summary {
+    font-weight: 600;
+    cursor: pointer;
+}
+details p {
+    margin-block: 0.5rem;
+}
+footer {
+    padding-block: 1.5rem;
+    padding-inline: 1rem;
+    color: var(--muted);
+}
+footer p {
+    margin-block: 0.25rem;
+}
+</style>
+</head>
+<body>
+<header>
+<h1 id="top">Manuel d’utilisation d’Ondine</h1>
+<p>Un client BitTorrent accessible pour Windows, avec protection VPN</p>
+</header>
+<main>
+<article aria-labelledby="welcome">
+<h2 id="welcome">Bienvenue dans Ondine</h2>
+<p>Ondine est un client BitTorrent pour Windows qui va à l’essentiel et sait se faire oublier. Collez un lien magnet ou ouvrez un fichier .torrent, et Ondine le télécharge, vous indique à combien de sources (les personnes qui possèdent les fichiers complets) et de pairs (les autres personnes qui partagent le même torrent) il est connecté, puis continue de partager les fichiers avec les autres. Ondine s’en tient au téléchargement et au partage : une fois le téléchargement terminé, vous ouvrez les fichiers avec les programmes que vous utilisez déjà.</p>
+<p>Ondine fonctionne de la même façon à la souris, au clavier seul ou avec un lecteur d’écran comme JAWS ou NVDA. Chaque contrôle a une étiquette visible, tout ce que vous pouvez faire à la souris a son équivalent au clavier, chaque question à réponse oui ou non se ferme avec <kbd>Escape</kbd>, qui signifie Non, et Ondine annonce à votre lecteur d’écran le résultat de chacune de vos actions.</p>
+<p>Si vous utilisez un VPN, Ondine peut garder tout son trafic de torrents à l’intérieur de celui-ci. Avec la protection VPN activée, Ondine se connecte uniquement via votre VPN et arrête vos torrents dès que le VPN se coupe, de sorte que rien ne sort par votre connexion habituelle. Elle est désactivée tant que vous ne l’activez pas ; <a href="#vpn">Garder les torrents à l’intérieur de votre VPN</a> explique comment faire.</p>
+</article>
+
+<nav aria-label="Table des matières" role="doc-toc">
+<details id="contents">
+<summary>Sommaire</summary>
+<ol>
+<li><a href="#welcome">Bienvenue dans Ondine</a></li>
+<li><a href="#quick-start">Démarrage rapide</a></li>
+<li><a href="#installing">Installer Ondine</a></li>
+<li><a href="#main-window">La fenêtre principale</a></li>
+<li><a href="#adding">Ajouter des torrents</a></li>
+<li><a href="#following">Suivre vos torrents</a></li>
+<li><a href="#managing">Mettre en pause, reprendre et supprimer des torrents</a></li>
+<li><a href="#seeding">Quand un téléchargement se termine : le partage</a></li>
+<li><a href="#vpn">Garder les torrents à l’intérieur de votre VPN</a></li>
+<li><a href="#limits">Limites de vitesse et file d’attente</a></li>
+<li><a href="#port">Permettre à plus de pairs de vous joindre : rediriger un port</a></li>
+<li><a href="#metered">Économiser les données sur les connexions limitées</a></li>
+<li><a href="#disk-space">S’assurer qu’un téléchargement tient sur le disque</a></li>
+<li><a href="#notifications">Notifications et sons</a></li>
+<li><a href="#background">Garder Ondine en arrière-plan</a></li>
+<li><a href="#language">Changer la langue de l’interface</a></li>
+<li><a href="#updates">Garder Ondine à jour</a></li>
+<li><a href="#settings">Les paramètres, page par page</a></li>
+<li><a href="#keyboard">Raccourcis clavier</a></li>
+<li><a href="#data">Vos données et votre vie privée</a></li>
+<li><a href="#troubleshooting">Dépannage</a></li>
+<li><a href="#help">Obtenir de l’aide</a></li>
+<li><a href="#glossary">Glossaire</a></li>
+</ol>
+</details>
+</nav>
+
+<article aria-labelledby="quick-start">
+<h2 id="quick-start">Démarrage rapide</h2>
+<p>Voici le chemin le plus court entre l’installation d’Ondine et un premier téléchargement terminé.</p>
+<ol>
+<li>Dans votre navigateur, copiez un lien magnet : un lien qui commence par <code>magnet:</code>.</li>
+<li>Passez à Ondine et appuyez sur <kbd>Ctrl+V</kbd>. Ondine ajoute le torrent à la liste et y place le focus ; avec un lecteur d’écran, vous entendez aussi « Ajouté : » suivi de son nom.</li>
+<li>Suivez la ligne du torrent. La colonne <strong>État</strong> indique d’abord <strong>Récupération des informations</strong>, puis <strong>En téléchargement</strong>, tandis que <strong>Progression</strong> monte vers 100 %.</li>
+<li>Quand l’état indique <strong>En partage</strong>, le téléchargement est terminé. Appuyez sur <kbd>Ctrl+E</kbd> pour ouvrir le dossier où il se trouve ; sauf si vous l’avez changé, c’est votre dossier Téléchargements.</li>
+<li>Quand vous ne voulez plus le partager, appuyez sur <kbd>Ctrl+P</kbd> pour le mettre en pause, ou sur <kbd>Delete</kbd> pour le supprimer de la liste. La suppression conserve vos fichiers téléchargés, sauf si vous demandez à Ondine de les supprimer.</li>
+</ol>
+<p>Les torrents démarrent tout de suite via votre connexion Internet habituelle, car la protection VPN est désactivée par défaut. Si vous voulez que tous les torrents passent uniquement par votre VPN, configurez la protection VPN avant d’ajouter votre premier torrent.</p>
+<p role="note"><strong>Astuce :</strong> <kbd>Ctrl+V</kbd> ajoute aussi les fichiers .torrent. Sélectionnez-les dans l’Explorateur de fichiers, appuyez sur <kbd>Ctrl+C</kbd>, passez à Ondine et appuyez sur <kbd>Ctrl+V</kbd>.</p>
+</article>
+
+<article aria-labelledby="installing">
+<h2 id="installing">Installer Ondine</h2>
+<p>Ondine fonctionne sous Windows 11 sur les ordinateurs 64 bits (x64). Il prend aussi en charge Windows 10, version 2004 ou ultérieure. Téléchargez le programme d’installation depuis <a href="https://ondine.oire.dev">le site web d’Ondine</a> et lancez-le. Il installe Ondine pour tous les utilisateurs de l’ordinateur, donc Windows demande l’autorisation d’un administrateur. Ondine a besoin du runtime .NET 10 ; s’il n’est pas encore sur votre ordinateur, le programme d’installation le télécharge et l’installe pour vous.</p>
+<p>Le programme d’installation parle les mêmes langues qu’Ondine : anglais, russe, ukrainien, français, hébreu et allemand. Il ajoute au menu Démarrer un dossier <strong>Oire</strong> contenant deux raccourcis : <strong>Ondine</strong>, et <strong>Manuel d’utilisation d’Ondine</strong>, qui ouvre ce manuel. Laissez le raccourci Ondine en place : Windows en a besoin pour afficher les notifications d’Ondine. Un raccourci sur le bureau est proposé en option ; il n’est créé que si vous cochez la case correspondante.</p>
+
+<h3 id="first-run">La première fois que vous démarrez Ondine</h3>
+<p>La première fois qu’Ondine ouvre sa fenêtre, il vous demande si vous voulez configurer la protection VPN maintenant. Choisissez <strong>Configurer la protection VPN</strong> pour aller directement à la bonne page des paramètres, ou <strong>Pas maintenant</strong> pour commencer à utiliser Ondine tel quel. <kbd>Escape</kbd> signifie aussi Pas maintenant. Ondine ne pose la question qu’une fois ; vous pouvez toujours activer la protection VPN plus tard dans les paramètres.</p>
+<p>Par défaut, Ondine enregistre les téléchargements dans votre dossier Téléchargements, recherche les mises à jour au démarrage, réserve de l’espace disque pour chaque téléchargement, met les torrents en pause sur les connexions limitées, et vous informe des événements en arrière-plan par des notifications et des sons.</p>
+
+<h3 id="default-apps">Ouvrir des torrents depuis d’autres programmes</h3>
+<p>Le programme d’installation enregistre Ondine comme programme pouvant ouvrir les fichiers .torrent et les liens magnet, mais il ne se définit jamais comme programme par défaut à votre insu. Pour qu’Ondine les ouvre quand vous appuyez sur <kbd>Enter</kbd> sur un fichier .torrent dans l’Explorateur de fichiers ou que vous suivez un lien magnet dans votre navigateur :</p>
+<ol>
+<li>Ouvrez les Paramètres Windows avec <kbd>Windows+I</kbd>, puis allez dans <strong>Applications</strong>, puis <strong>Applications par défaut</strong>.</li>
+<li>Trouvez Ondine dans la liste des applications et ouvrez-le.</li>
+<li>Choisissez Ondine pour <strong>.torrent</strong> et pour <strong>MAGNET</strong>.</li>
+</ol>
+<p>Sous Windows 10, la page Applications par défaut fonctionne par type. Choisissez <strong>Choisir les applications par défaut par type de fichier</strong>, trouvez <strong>.torrent</strong> et sélectionnez Ondine. Puis revenez en arrière, choisissez <strong>Choisir les applications par défaut par protocole</strong>, trouvez <strong>MAGNET</strong> et sélectionnez Ondine.</p>
+<p>Dès lors, ouvrir un torrent depuis un autre endroit lance Ondine et l’ajoute. Si Ondine est déjà en cours d’exécution, le torrent est transmis à l’instance ouverte, qui passe au premier plan ; une seconde instance d’Ondine ne reste jamais ouverte. Si un autre programme de torrents gère déjà les liens magnet quand vous installez Ondine, le programme d’installation n’y touche pas, et vous pouvez quand même choisir Ondine dans les Applications par défaut.</p>
+<p>Vous pouvez aussi lancer Ondine depuis une ligne de commande ou un script, avec des liens magnet et des chemins de fichiers .torrent après <code>ondine.exe</code> ; Ondine ajoute chacun d’eux. Ajoutez <code>--minimized</code> pour le démarrer réduit, ou masqué dans la barre d’état système si <strong>Réduire dans la barre d’état système à la fermeture</strong> est activé.</p>
+
+<h3 id="uninstalling">Désinstaller</h3>
+<p>Désinstallez Ondine depuis les Paramètres Windows, <strong>Applications</strong>, <strong>Applications installées</strong> (<strong>Applications et fonctionnalités</strong> sous Windows 10). Le programme de désinstallation demande s’il faut aussi supprimer les paramètres, la liste de torrents et les journaux d’Ondine ; la réponse qu’il suggère est Non. Vos fichiers téléchargés ne sont jamais touchés.</p>
+</article>
+
+<article aria-labelledby="main-window">
+<h2 id="main-window">La fenêtre principale</h2>
+<p>La fenêtre d’Ondine est volontairement sobre. De haut en bas, elle comporte une barre de menus ; la zone <strong>Afficher</strong>, qui détermine les torrents affichés dans la liste, et le bouton <strong>Ajouter un fichier torrent...</strong> ; le titre <strong>Torrents</strong> avec la liste de vos torrents ; et une barre d’état.</p>
+<p>Le focus est dans la liste des torrents à l’ouverture de la fenêtre. <kbd>Tab</kbd> et <kbd>Shift+Tab</kbd> permettent de passer d’un des trois contrôles à l’autre : la zone <strong>Afficher</strong>, le bouton <strong>Ajouter un fichier torrent...</strong> et la liste des torrents. La zone <strong>Afficher</strong> est expliquée dans <a href="#show">N’afficher que certains torrents</a>, et le bouton dans <a href="#open-file">Ouvrir un fichier .torrent</a>. Tout le reste est dans les menus : appuyez sur <kbd>Alt</kbd> pour passer à la barre de menus, puis utilisez les touches fléchées, ou appuyez sur <kbd>Alt</kbd> avec la lettre soulignée d’un menu. Les menus sont <strong>Fichier</strong>, <strong>Torrent</strong>, <strong>Affichage</strong> et <strong>Aide</strong>. En français, leurs lettres sont <kbd>F</kbd>, <kbd>T</kbd>, <kbd>A</kbd> et <kbd>E</kbd>, donc <kbd>Alt+T</kbd> ouvre le menu Torrent ; dans les autres langues, les lettres diffèrent.</p>
+
+<h3 id="the-list">La liste des torrents</h3>
+<p>La liste est un tableau avec une ligne par torrent. Parcourez-la avec les touches fléchées, <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Page Up</kbd> et <kbd>Page Down</kbd>. Ondine met la liste à jour chaque seconde sans déplacer le focus ni modifier votre sélection, de sorte que vous pouvez lire une ligne pendant qu’elle change.</p>
+<p>Pour agir sur plusieurs torrents à la fois, sélectionnez-les : appuyez sur <kbd>Space</kbd> pour sélectionner la ligne qui a le focus, maintenez <kbd>Shift</kbd> avec les touches fléchées pour sélectionner une plage, ou maintenez <kbd>Ctrl</kbd> tout en vous déplaçant et appuyez sur <kbd>Space</kbd> sur chaque ligne voulue. Les commandes agissent sur les torrents sélectionnés, ou sur celui qui a le focus si aucun n’est sélectionné.</p>
+<p>Pour afficher le menu des actions possibles sur un torrent, appuyez sur la touche <kbd>Applications</kbd> ou sur <kbd>Shift+F10</kbd>, ou faites un clic droit. Le menu s’ouvre sous la ligne qui a le focus et contient les mêmes commandes que le menu <strong>Torrent</strong>.</p>
+
+<h3 id="status-bar">La barre d’état</h3>
+<p>La barre d’état, en bas, comporte trois parties :</p>
+<ul>
+<li>Le nombre de torrents, par exemple « 5 torrents », ou « 3 affichés sur 12 » quand vous n’en affichez qu’une partie.</li>
+<li>Vos vitesses totales, par exemple « Réception 1,19 Mo/s, envoi 277 Ko/s ».</li>
+<li>L’état de votre connexion, quand il y a quelque chose à dire. Avec la protection VPN activée, cette partie indique <strong>Protégé par le VPN</strong>, <strong>Bloqué, le VPN est coupé</strong>, ou <strong>Bloqué</strong> suivi de la raison. Quand les torrents sont en pause parce que vous êtes sur une connexion limitée, elle ajoute aussi <strong>En pause sur une connexion limitée</strong>. Avec la protection VPN désactivée et sans pause due à une connexion limitée, cette partie est vide.</li>
+</ul>
+
+<h3 id="closing">Fermer la fenêtre</h3>
+<p><kbd>Alt+F4</kbd> ou le bouton de fermeture de la fenêtre ferme Ondine. Si vous activez <strong>Réduire dans la barre d’état système à la fermeture</strong> dans les paramètres, ils masquent Ondine à la place et vos torrents continuent de fonctionner ; <a href="#background">Garder Ondine en arrière-plan</a> en dit plus. <strong>Quitter</strong> dans le menu <strong>Fichier</strong>, ou <kbd>Ctrl+Q</kbd>, ferme toujours Ondine pour de bon.</p>
+</article>
+
+<article aria-labelledby="adding">
+<h2 id="adding">Ajouter des torrents</h2>
+<p>Un torrent se présente sous la forme d’un lien magnet (un lien qui commence par <code>magnet:</code>) ou d’un petit fichier .torrent. Dans les deux cas, Ondine l’ajoute à la fin de la liste, y place le focus et vous annonce le résultat. Utilisez la méthode la plus pratique pour vous.</p>
+
+<h3 id="paste">Coller avec Ctrl+V</h3>
+<p>Le plus rapide est de copier et coller. Copiez un lien magnet, ou sélectionnez un ou plusieurs fichiers .torrent dans l’Explorateur de fichiers et appuyez sur <kbd>Ctrl+C</kbd>. Passez ensuite à Ondine et appuyez sur <kbd>Ctrl+V</kbd>. Cela fonctionne partout dans la fenêtre principale, mais pas dans ses boîtes de dialogue, et n’a pas d’équivalent dans les menus. Vous pouvez copier plusieurs liens magnet à la fois, un par ligne, et Ondine les ajoute tous.</p>
+<p>Si le presse-papiers ne contient ni lien magnet ni fichier torrent, rien n’est ajouté et rien de visible ne se passe ; les utilisateurs de lecteur d’écran entendent « Le presse-papiers ne contient ni lien magnet ni fichier torrent. »</p>
+
+<h3 id="open-file">Ouvrir un fichier .torrent</h3>
+<p>Appuyez sur <kbd>Ctrl+O</kbd>, choisissez <strong>Ouvrir un fichier torrent...</strong> dans le menu <strong>Fichier</strong>, ou activez le bouton <strong>Ajouter un fichier torrent...</strong> au-dessus de la liste ; les trois font la même chose. Dans la boîte de dialogue <strong>Ouvrir des fichiers torrent</strong>, choisissez un ou plusieurs fichiers et appuyez sur <kbd>Enter</kbd>.</p>
+
+<h3 id="drop">Déposer des fichiers sur la fenêtre</h3>
+<p>Si vous utilisez une souris, vous pouvez aussi faire glisser des fichiers .torrent depuis l’Explorateur de fichiers et les déposer n’importe où sur la fenêtre d’Ondine.</p>
+
+<h3 id="from-elsewhere">Ouvrir un torrent depuis votre navigateur ou l’Explorateur de fichiers</h3>
+<p>Une fois qu’Ondine est votre application par défaut pour les torrents, appuyez sur <kbd>Enter</kbd> sur un fichier .torrent dans l’Explorateur de fichiers ou suivez un lien magnet dans votre navigateur, et Ondine l’ajoute, en démarrant d’abord s’il n’est pas lancé. Consultez <a href="#default-apps">Ouvrir des torrents depuis d’autres programmes</a> pour le configurer.</p>
+
+<h3 id="ask-where">Choisir où va chaque torrent</h3>
+<p>Ondine enregistre normalement chaque torrent dans votre dossier de téléchargement par défaut sans rien demander. Si vous préférez décider pour chacun, ou si vous ne voulez que certains fichiers d’un torrent, activez <strong>Demander où enregistrer et quels fichiers télécharger</strong> sur la page <strong>Général</strong> des paramètres. Dès lors, chaque torrent que vous ajoutez ouvre d’abord la boîte de dialogue <strong>Ajouter un torrent</strong> :</p>
+<ul>
+<li><strong>Enregistrer dans</strong> contient le dossier, au départ votre dossier de téléchargement par défaut. Tapez-en un autre, ou choisissez <strong>Parcourir...</strong> pour en sélectionner un.</li>
+<li><strong>Fichiers à télécharger</strong>, pour un fichier .torrent, liste chaque fichier avec sa taille, tous cochés. Appuyez sur <kbd>Space</kbd> sur un fichier pour le décocher si vous n’en voulez pas.</li>
+</ul>
+<p>Appuyez sur <kbd>Enter</kbd> pour ajouter le torrent, ou sur <kbd>Escape</kbd> pour l’ignorer. Un lien magnet ne demande que le dossier, car Ondine ne connaît pas encore ses fichiers. Quand vous ajoutez plusieurs torrents ensemble, vous obtenez une boîte de dialogue par torrent, à tour de rôle, et le titre indique lequel vous traitez, par exemple « Ajouter le torrent 2 sur 3 ». En ignorer un n’affecte pas les autres.</p>
+
+<h3 id="after-adding">Après l’ajout</h3>
+<p>Le nouveau torrent apparaît à la fin de la liste, sélectionné et avec le focus, et le nombre affiché dans la barre d’état augmente. Quand vous en ajoutez plusieurs à la fois, le focus se place sur le premier des nouveaux torrents. Un torrent que vous avez déjà n’est pas ajouté une seconde fois, même s’il arrive autrement, sous forme de lien magnet au lieu d’un fichier.</p>
+<p>Si quelque chose ne peut pas être ajouté, une boîte de message explique pourquoi, par exemple « Ce lien magnet n’est pas valide. », ou qu’il n’y a pas assez d’espace disque, en indiquant l’espace nécessaire au torrent et l’espace libre sur le lecteur. Tout ce que vous avez ajouté en même temps est quand même ajouté.</p>
+<p>Si vous utilisez un lecteur d’écran, une courte phrase vous annonce aussi le résultat : « Ajouté : » et le nom du torrent, « 3 torrents ajoutés », « Déjà dans la liste : » et le nom, ou « 2 éléments n’étaient pas des torrents et ont été ignorés ». Ces phrases sont seulement annoncées ; elles n’apparaissent pas à l’écran.</p>
+<p>Un torrent ajouté à partir d’un lien magnet démarre avec l’état <strong>Récupération des informations</strong>, le nom <strong>Nom pas encore connu</strong> et la taille <strong>Inconnu</strong>. En général, en quelques instants, Ondine obtient ses informations auprès d’autres pairs, et le nom et la taille apparaissent.</p>
+<p>Si vous n’affichez que certains torrents (voir <a href="#show">N’afficher que certains torrents</a>) et que le nouveau ne serait pas affiché, Ondine réaffiche tous les torrents pour que vous puissiez le voir.</p>
+</article>
+
+<article aria-labelledby="following">
+<h2 id="following">Suivre vos torrents</h2>
+
+<h3 id="columns-meaning">Ce qu’indiquent les colonnes</h3>
+<dl>
+<dt>Nom</dt>
+<dd>Le nom du torrent. C’est toujours la première colonne.</dd>
+<dt>État</dt>
+<dd>Ce que fait le torrent ; les mots d’état sont expliqués plus bas.</dd>
+<dt>Progression</dt>
+<dd>La part téléchargée, en pourcentage.</dd>
+<dt>Taille</dt>
+<dd>La taille des fichiers que vous téléchargez. Ondine écrit les tailles comme l’Explorateur de fichiers : Ko, Mo, Go.</dd>
+<dt>Vitesse de réception et Vitesse d’envoi</dt>
+<dd>La vitesse à laquelle ce torrent reçoit et envoie des données en ce moment.</dd>
+<dt>Sources et Pairs</dt>
+<dd>Le nombre de sources et de pairs auxquels vous êtes connecté. Quand le tracker (un serveur qui aide les pairs à se trouver les uns les autres) indique la taille de l’essaim entier (tous ceux qui partagent le torrent), vous voyez les deux nombres, par exemple « 12 sur 340 ».</dd>
+<dt>Temps restant</dt>
+<dd>Le temps estimé avant la fin, par exemple « 47 minutes » ou « 1 jour 3 heures ». La colonne est vide une fois le téléchargement terminé, et indique <strong>Inconnu</strong> quand il n’y a pas encore d’estimation.</dd>
+<dt>Ratio</dt>
+<dd>La quantité que vous avez envoyée par rapport à la taille du torrent. Un ratio de 1,00 signifie que vous avez rendu autant que vous avez reçu.</dd>
+</dl>
+
+<h3 id="status-words">Les mots d’état</h3>
+<dl>
+<dt>Récupération des informations</dt>
+<dd>Ondine récupère auprès d’autres pairs la liste des fichiers d’un lien magnet.</dd>
+<dt>Vérification</dt>
+<dd>Ondine vérifie les fichiers déjà présents sur le disque, par exemple après un redémarrage.</dd>
+<dt>En file d’attente</dt>
+<dd>Le torrent attend une place libre parce que vous avez limité le nombre de torrents actifs en même temps. Il démarre tout seul. Voir <a href="#limits">Limites de vitesse et file d’attente</a>.</dd>
+<dt>En téléchargement</dt>
+<dd>Le torrent reçoit des données.</dd>
+<dt>En partage</dt>
+<dd>Le téléchargement est terminé et Ondine le partage avec d’autres.</dd>
+<dt>En pause</dt>
+<dd>Vous l’avez mis en pause, ou il a atteint votre objectif de partage.</dd>
+<dt>En pause (connexion limitée)</dt>
+<dd>Ondine l’a mis en pause parce que Windows indique que votre connexion est limitée. Voir <a href="#metered">Économiser les données sur les connexions limitées</a>.</dd>
+<dt>Bloqué par le VPN</dt>
+<dd>La protection VPN est activée et votre VPN n’est pas connecté, donc le torrent attend. Voir <a href="#vpn">Garder les torrents à l’intérieur de votre VPN</a>.</dd>
+<dt>Erreur</dt>
+<dd>Le torrent s’est arrêté à cause d’un problème, indiqué après le mot, par exemple « Erreur : Disque plein » ou « Erreur : Dossier introuvable ». Corrigez le problème, puis reprenez le torrent.</dd>
+</dl>
+
+<h3 id="show">N’afficher que certains torrents</h3>
+<p>Quand la liste contient beaucoup de torrents, il est utile de ne voir que ceux qui vous intéressent pour le moment. Dans la zone <strong>Afficher</strong> au-dessus de la liste (appuyez deux fois sur <kbd>Shift+Tab</kbd> depuis la liste pour l’atteindre), ou dans le menu <strong>Affichage</strong> sous <strong>Afficher</strong>, choisissez l’une de ces options :</p>
+<ul>
+<li><strong>Tous</strong> : tous les torrents.</li>
+<li><strong>En téléchargement</strong> : les torrents qui ne sont pas encore terminés et qui sont actifs, en file d’attente, en cours de récupération des informations ou de vérification.</li>
+<li><strong>En partage</strong> : les torrents terminés qui sont en partage ou qui attendent leur tour dans la file d’attente pour être partagés.</li>
+<li><strong>En pause</strong> : les torrents en pause pour quelque raison que ce soit, y compris les connexions limitées et le VPN.</li>
+<li><strong>Avec erreurs</strong> : les torrents arrêtés à cause d’une erreur.</li>
+</ul>
+<p>La zone <strong>Afficher</strong> et le menu <strong>Affichage</strong> correspondent au même réglage : modifiez l’un, et l’autre suit. Le titre au-dessus de la liste devient « Torrents : En partage », et la barre d’état indique « 3 affichés sur 12 ». Si vous utilisez un lecteur d’écran, vous entendez aussi combien de torrents sont affichés, par exemple « Affichage : En partage, 3 torrents ». Ondine mémorise votre choix pour le prochain démarrage.</p>
+<p><strong>Tout mettre en pause</strong> et <strong>Tout reprendre</strong> agissent toujours sur tous les torrents, y compris ceux que vous n’affichez pas.</p>
+
+<h3 id="sorting">Trier la liste</h3>
+<p>Les torrents sont listés dans l’ordre où vous les avez ajoutés. Pour les trier autrement, ouvrez le menu <strong>Affichage</strong>, puis <strong>Trier par</strong>, et choisissez une colonne, ou <strong>Ordre d’ajout</strong> pour revenir à l’ordre initial. Dans le même menu, choisissez <strong>Croissant</strong> ou <strong>Décroissant</strong> pour définir le sens. À la souris, cliquez sur un en-tête de colonne pour trier selon celle-ci, et cliquez de nouveau pour inverser l’ordre.</p>
+<p>L’en-tête de la colonne selon laquelle la liste est triée affiche une flèche qui indique le sens du tri. Si vous utilisez un lecteur d’écran, vous entendez aussi le résultat, par exemple « Trié par “Taille”, ordre décroissant », ou « Trié dans l’ordre d’ajout, les plus récents d’abord ». Ondine mémorise la façon dont vous avez trié. La liste garde son ordre pendant les mises à jour et les lignes ne changent pas de place sous vos yeux ; un nouveau torrent va à la fin jusqu’à ce que vous triiez de nouveau.</p>
+
+<h3 id="choosing-columns">Choisir les colonnes</h3>
+<p>Si vous n’avez pas besoin de toutes les colonnes, ou si vous les voulez dans un autre ordre, choisissez <strong>Colonnes...</strong> dans le menu <strong>Affichage</strong>. Dans <strong>Colonnes à afficher</strong>, cochez les colonnes voulues et décochez les autres ; <kbd>Space</kbd> coche ou décoche celle qui a le focus. Pour changer la place d’une colonne, utilisez <strong>Monter</strong> et <strong>Descendre</strong>, et la colonne se déplace dans la liste. Si vous utilisez un lecteur d’écran, vous entendez aussi où elle est arrivée, par exemple « La colonne “Ratio” est maintenant en position 3 ». La colonne <strong>Nom</strong> est toujours affichée, en première position. Appuyez sur <kbd>Enter</kbd> pour enregistrer, ou sur <kbd>Escape</kbd> pour ne rien changer.</p>
+<p>Avec moins de colonnes, chaque ligne est plus rapide à lire avec un lecteur d’écran. Le menu <strong>Trier par</strong> ne liste que les colonnes que vous affichez ; si vous masquez la colonne selon laquelle la liste est triée, la liste revient à l’ordre d’ajout.</p>
+
+<h3 id="details">Voir les détails d’un torrent</h3>
+<p>Appuyez sur <kbd>Enter</kbd> sur un torrent pour ouvrir ses détails, ou double-cliquez dessus, ou choisissez <strong>Détails...</strong> dans le menu <strong>Torrent</strong>. (<kbd>Space</kbd> ne fait que sélectionner, de sorte que vous pouvez constituer une sélection sans rien ouvrir.) La boîte de dialogue <strong>Détails</strong> comporte trois pages ; passez de l’une à l’autre avec <kbd>Ctrl+Tab</kbd> et <kbd>Ctrl+Shift+Tab</kbd>. Appuyez sur <kbd>Escape</kbd> ou <kbd>Enter</kbd> pour la fermer. S’il n’y a aucun torrent à afficher, par exemple dans une liste vide, Ondine annonce « Aucun torrent n’est sélectionné. »</p>
+<dl>
+<dt>Général</dt>
+<dd>Le nom du torrent, le dossier où il est enregistré, sa taille, la date à laquelle vous l’avez ajouté, son hachage des infos (le code qui l’identifie), le commentaire laissé par son créateur, et ses trackers, chacun avec son état, par exemple <strong>Fonctionne</strong>, <strong>Connexion</strong> ou <strong>Hors ligne</strong>. Le focus est d’abord placé sur le nom.</dd>
+<dt>Fichiers</dt>
+<dd>Chaque fichier du torrent, avec sa taille et sa progression. Un fichier que vous avez choisi de ne pas télécharger indique <strong>Ignoré</strong>.</dd>
+<dt>Pairs</dt>
+<dd>Les pairs auxquels vous êtes connecté : leur adresse, le programme qu’ils utilisent, s’ils se sont connectés à vous ou si vous vous êtes connecté à eux, leur progression, vos vitesses avec eux, et s’ils sont des sources. Cette page ne change pas pendant que vous la lisez. Pour obtenir les informations les plus récentes, appuyez sur <kbd>F5</kbd> ou choisissez <strong>Actualiser</strong> ; le focus reste sur le même pair, et avec un lecteur d’écran vous entendez « Actualisé » et le nombre de pairs.</dd>
+</dl>
+</article>
+
+<article aria-labelledby="managing">
+<h2 id="managing">Mettre en pause, reprendre et supprimer des torrents</h2>
+
+<h3 id="pause-resume">Mettre en pause et reprendre</h3>
+<p>Appuyez sur <kbd>Ctrl+P</kbd>, ou choisissez <strong>Mettre en pause ou reprendre</strong> dans le menu <strong>Torrent</strong>. Si tous les torrents sélectionnés sont arrêtés, ils reprennent ; sinon ils sont tous mis en pause. La colonne <strong>État</strong> montre le changement, et avec un lecteur d’écran vous entendez aussi ce qu’Ondine a fait, par exemple « En pause : Ubuntu » ou « 3 torrents repris ». Reprendre un torrent en erreur le relance. Quand il n’y a aucun torrent sur lequel agir, rien de visible ne se passe, et les utilisateurs de lecteur d’écran entendent « Aucun torrent n’est sélectionné. » Il en va de même pour <strong>Supprimer...</strong> et <strong>Détails...</strong>.</p>
+<p>Pour tout arrêter ou tout démarrer d’un coup, appuyez sur <kbd>Ctrl+Shift+P</kbd> : si au moins un torrent est actif, tous sont mis en pause ; sinon tous reprennent. Comme <kbd>Ctrl+V</kbd>, ce raccourci n’a pas d’équivalent dans les menus. Vous pouvez aussi choisir <strong>Tout mettre en pause</strong> ou <strong>Tout reprendre</strong> dans le menu <strong>Torrent</strong>, dans le menu contextuel de la liste ou dans le menu de l’icône de la barre d’état système. Si la liste est vide, rien de visible ne se passe, et les utilisateurs de lecteur d’écran entendent « Il n’y a aucun torrent. »</p>
+
+<h3 id="remove">Supprimer des torrents</h3>
+<p>Appuyez sur <kbd>Delete</kbd>, ou choisissez <strong>Supprimer...</strong> dans le menu <strong>Torrent</strong>. Ondine demande si vous voulez vraiment supprimer le torrent, ou liste les torrents quand vous en avez sélectionné plusieurs. Choisissez l’une de ces options :</p>
+<ul>
+<li><strong>Supprimer, garder les fichiers</strong> : retire le torrent de la liste et laisse les fichiers téléchargés où ils sont. <kbd>Enter</kbd> choisit cette option.</li>
+<li><strong>Supprimer avec les fichiers</strong> : supprime aussi les fichiers qu’il a téléchargés.</li>
+<li><strong>Annuler</strong>, ou <kbd>Escape</kbd> : ne supprime rien.</li>
+</ul>
+
+<h3 id="open-folder">Ouvrir le dossier de téléchargement</h3>
+<p>Pour accéder aux fichiers d’un torrent, appuyez sur <kbd>Ctrl+E</kbd>, ou choisissez <strong>Ouvrir le dossier de téléchargement</strong> dans le menu <strong>Torrent</strong>. L’Explorateur de fichiers ouvre le dossier du torrent qui a le focus, ou votre dossier de téléchargement par défaut s’il n’y a aucun torrent.</p>
+</article>
+
+<article aria-labelledby="seeding">
+<h2 id="seeding">Quand un téléchargement se termine : le partage</h2>
+<p>Quand un torrent a fini de se télécharger, vous recevez une notification <strong>Téléchargement terminé</strong> et un son, et le torrent passe au partage : il partage les fichiers avec d’autres personnes qui sont encore en train de les télécharger. C’est ainsi que BitTorrent continue de fonctionner pour tout le monde.</p>
+<p>Par défaut, Ondine continue le partage jusqu’à ce que vous mettiez le torrent en pause ou le supprimiez. Si vous préférez qu’il s’arrête tout seul, définissez un <strong>Objectif de partage</strong> sur la page <strong>Connexion</strong> des paramètres :</p>
+<ul>
+<li><strong>Continuer le partage</strong> : pas d’objectif ; c’est la valeur par défaut.</li>
+<li><strong>Arrêter à un ratio donné</strong> : s’arrête une fois que vous avez envoyé un multiple donné de la taille du torrent ; réglez-le dans <strong>S’arrêter au ratio</strong> (2 par défaut).</li>
+<li><strong>Arrêter après un certain nombre d’heures de partage</strong> : réglez les heures dans <strong>S’arrêter après ce nombre d’heures</strong> (24 par défaut). Le décompte des heures se poursuit après un redémarrage d’Ondine.</li>
+</ul>
+<p>Un torrent qui atteint son objectif s’arrête et s’affiche comme <strong>En pause</strong>. Si vous le reprenez, il partage de nouveau et Ondine ne l’arrête pas une seconde fois pour le même objectif.</p>
+</article>
+
+<article aria-labelledby="vpn">
+<h2 id="vpn">Garder les torrents à l’intérieur de votre VPN</h2>
+<p>Quand vous téléchargez un torrent, tous ceux avec qui vous le partagez peuvent voir votre adresse IP. Un VPN la cache, mais seulement tant que le VPN est connecté : s’il se coupe un instant, un client de torrents ordinaire continue via votre connexion habituelle. La protection VPN, souvent appelée coupe-circuit, comble cette faille.</p>
+<p>Avec la protection VPN activée, chaque connexion qu’Ondine établit passe par la carte réseau de votre VPN et nulle part ailleurs. Si le VPN se déconnecte, ou se reconnecte avec une autre adresse, Ondine cesse d’abord d’envoyer et d’écouter, puis arrête vos torrents. Ondine ne commence jamais à télécharger tant qu’il n’a pas trouvé votre VPN.</p>
+
+<h3 id="vpn-which">Les VPN compatibles</h3>
+<p>La protection VPN fonctionne avec tout VPN qui apparaît dans Windows comme une carte réseau, y compris WireGuard, AmneziaWG, OpenVPN et le VPN intégré à Windows (IKEv2 et SSTP, par exemple).</p>
+<p>Les outils de proxy comme Xray, sing-box, v2rayN, Hiddify et Outline ne deviennent une carte réseau que dans leur mode TUN. Activez d’abord le mode TUN dans l’outil ; tant que ce n’est pas fait, il n’apparaît pas dans la liste des cartes réseau d’Ondine.</p>
+
+<h3 id="vpn-setup">Activer la protection VPN</h3>
+<ol>
+<li>Connectez votre VPN.</li>
+<li>Dans Ondine, appuyez sur <kbd>Ctrl+,</kbd> (Ctrl et virgule) pour ouvrir les paramètres, puis sur <kbd>Ctrl+Tab</kbd> jusqu’à atteindre la page <strong>Protection VPN</strong>.</li>
+<li>Cochez <strong>Utiliser la protection VPN (le coupe-circuit)</strong>.</li>
+<li>Dans <strong>Carte réseau du VPN</strong>, choisissez votre VPN. Chaque carte est listée avec son nom et sa description. La liste ne montre que les cartes connectées ou qui ressemblent à un VPN, les cartes VPN probables en premier, et laisse de côté les cartes internes de Windows. Si vous ne voyez pas la vôtre, assurez-vous que le VPN est connecté et choisissez <strong>Actualiser</strong>, ou cochez <strong>Afficher toutes les cartes réseau</strong> pour lister toutes les cartes.</li>
+<li>Si vous voulez que les torrents reprennent tout seuls après le retour du VPN, cochez <strong>Reprendre automatiquement les torrents au retour du VPN</strong>.</li>
+<li>Appuyez sur <kbd>Enter</kbd> pour choisir OK, ou choisissez <strong>Appliquer</strong>.</li>
+</ol>
+<p role="note"><strong>Astuce :</strong> Si vous ne savez pas quelle carte est celle de votre VPN, notez ce que contient la liste, puis connectez le VPN et choisissez <strong>Actualiser</strong> (ou cochez <strong>Afficher toutes les cartes réseau</strong>). La carte de votre VPN est celle qui apparaît ou qui passe à l’état connecté.</p>
+<p>La barre d’état indique maintenant <strong>Protégé par le VPN</strong>, tout comme <strong>État actuel</strong> sur la page Protection VPN. Si vous activez la protection sans choisir de carte, Ondine vous demande d’en choisir une, ou de désactiver la protection VPN.</p>
+<p>Quand vous venez d’activer la protection ou de choisir une autre carte, vos torrents démarrent dès qu’Ondine détecte le VPN, que la reprise automatique soit cochée ou non. De la même façon, quand Ondine démarre avec la protection activée, les torrents attendent avec l’état <strong>Bloqué par le VPN</strong> jusqu’à ce qu’il trouve votre VPN, puis chaque torrent que vous n’aviez pas mis en pause démarre.</p>
+
+<h3 id="vpn-drops">Quand le VPN se coupe</h3>
+<p>Si le VPN se déconnecte ou si son adresse change, vos torrents s’arrêtent immédiatement et indiquent <strong>Bloqué par le VPN</strong>. Vous recevez une notification et un son <strong>VPN perdu</strong>, et si la fenêtre d’Ondine est au premier plan, votre lecteur d’écran annonce tout de suite « VPN perdu. Torrents arrêtés. » La barre d’état indique <strong>Bloqué, le VPN est coupé</strong>. Tant que le VPN est coupé, Ondine ne reprend pas les torrents : si vous essayez, ils restent à l’état <strong>Bloqué par le VPN</strong>, et les utilisateurs de lecteur d’écran entendent aussi « Reprise bloquée, votre VPN est coupé ». Un torrent que vous ajoutez entre-temps attend lui aussi.</p>
+<p>Quand le VPN revient, vous recevez une notification <strong>VPN rétabli</strong>. Si <strong>Reprendre automatiquement les torrents au retour du VPN</strong> est activé, les torrents qui se sont arrêtés quand le VPN s’est coupé redémarrent tout seuls ; les torrents que vous aviez mis en pause vous-même restent en pause. S’il est désactivé, reprenez-les vous-même avec <strong>Tout reprendre</strong> ou <kbd>Ctrl+P</kbd>.</p>
+<p>Certains VPN se reconnectent avec une nouvelle adresse, et Ondine considère cela aussi comme une coupure. Si le vôtre le fait souvent, la reprise automatique vous évite de relancer les torrents à la main.</p>
+<p>Quand vous désactivez la protection VPN, Ondine revient à votre connexion habituelle et les torrents qu’il avait bloqués reprennent.</p>
+
+<h3 id="vpn-limits">Bon à savoir</h3>
+<ul>
+<li>Avec la protection VPN activée, les connexions propres d’Ondine passent uniquement par la carte réseau du VPN, mais la résolution des noms, par exemple pour les adresses des trackers et les premiers contacts du DHT (la façon dont les pairs se trouvent sans tracker), passe par le service de noms habituel de Windows (DNS). La plupart des VPN définissent leurs propres serveurs DNS, donc utilisez-en un qui le fait, ou vérifiez le réglage DNS de votre VPN.</li>
+<li>La protection d’Ondine fonctionne avec une connexion PPTP, mais PPTP lui-même ne garde pas votre trafic privé : son chiffrement est cassé. Préférez WireGuard, OpenVPN, IKEv2 ou SSTP.</li>
+<li>La protection VPN garantit que le trafic de vos torrents ne sort que par le VPN que vous avez choisi. Que ce VPN garde votre trafic privé dépend du VPN.</li>
+</ul>
+</article>
+
+<article aria-labelledby="limits">
+<h2 id="limits">Limites de vitesse et file d’attente</h2>
+<p>Les torrents peuvent prendre toute la bande passante dont vous disposez. Si la navigation ou les appels ralentissent pendant qu’Ondine fonctionne, limitez-le sur la page <strong>Connexion</strong> des paramètres.</p>
+
+<h3 id="speed-limits">Limiter la vitesse</h3>
+<p>Réglez <strong>Limite de réception en Ko/s</strong> et <strong>Limite d’envoi en Ko/s</strong> pour plafonner la vitesse totale d’Ondine, tous torrents confondus. Une limite de 0 signifie aucune limite, ce qui est la valeur par défaut. C’est souvent une limite d’envoi basse qui aide le plus, car envoyer à pleine vitesse peut ralentir tout le reste sur une connexion domestique.</p>
+<p><strong>Nombre maximal de connexions</strong> plafonne le nombre de pairs avec lesquels Ondine communique en même temps, tous torrents confondus ; 200 par défaut. Baissez-le si votre routeur peine.</p>
+
+<h3 id="queue">N’exécuter que quelques torrents à la fois</h3>
+<p>Si vous ajoutez beaucoup de torrents à la fois, ils se partagent votre bande passante et chacun met plus de temps. Pour les terminer l’un après l’autre, réglez <strong>Téléchargements actifs maximum</strong>, et <strong>Partages actifs maximum</strong> pour les torrents en partage. Les torrents au-delà d’une limite affichent <strong>En file d’attente</strong> et démarrent tout seuls, dans l’ordre où vous les avez ajoutés, dès qu’une place se libère. Les torrents en pause et bloqués ne comptent pas. Les deux limites valent 0, c’est-à-dire aucune limite, sauf si vous les changez.</p>
+<p>Pour faire passer un torrent avant les autres, reprenez vous-même un torrent en file d’attente avec <kbd>Ctrl+P</kbd>. Il démarre immédiatement, et le torrent qui avait démarré le plus récemment attend à sa place. Cet ordre dure jusqu’à ce que vous fermiez Ondine.</p>
+</article>
+
+<article aria-labelledby="port">
+<h2 id="port">Permettre à plus de pairs de vous joindre : rediriger un port</h2>
+<p>Ondine se connecte aux pairs de lui-même, mais les pairs ne peuvent se connecter à vous que si votre routeur les laisse entrer. Quand plus de pairs peuvent vous joindre, les téléchargements deviennent souvent plus rapides et vous pouvez partager avec plus de monde. Ondine n’ouvre jamais de ports dans votre routeur de lui-même, donc si vous le souhaitez, configurez la redirection vous-même.</p>
+<h3 id="port-no-vpn">Sans VPN</h3>
+<ol>
+<li>Dans les paramètres, sur la page <strong>Connexion</strong>, réglez <strong>Port entrant</strong> sur un nombre fixe, par exemple 51413. La valeur par défaut, 0, choisit un port au hasard, que vous ne pouvez pas rediriger.</li>
+<li>Appuyez sur <kbd>Enter</kbd> pour choisir OK. Ondine passe tout de suite au nouveau port ; les torrents en cours continuent.</li>
+<li>Trouvez l’adresse locale de votre ordinateur. Dans les Paramètres Windows, allez dans <strong>Réseau et Internet</strong> et ouvrez les propriétés de votre connexion : l’adresse se trouve à côté de <strong>Adresse IPv4</strong>, par exemple 192.168.1.20. Vous pouvez aussi taper <code>ipconfig</code> dans une invite de commandes et chercher <strong>Adresse IPv4</strong>.</li>
+<li>Dans les paramètres de votre routeur, réservez cette adresse pour votre ordinateur, afin qu’elle ne change pas plus tard. Les routeurs appellent souvent cela une réservation DHCP ou un bail statique. C’est facultatif, mais sans cela la redirection cesse de fonctionner si le routeur donne un jour une autre adresse à votre ordinateur.</li>
+<li>Sur la page de redirection de ports du routeur, parfois appelée serveur virtuel ou NAT, ajoutez une règle qui redirige votre port vers cette adresse, à la fois pour TCP et UDP : ce sont les deux types de connexion que les pairs utilisent, et les routeurs les listent séparément.</li>
+</ol>
+<p>Les routeurs diffèrent, donc le nom de ces pages varie ; le manuel de votre routeur donne les noms exacts.</p>
+<h3 id="port-vpn">Avec la protection VPN activée</h3>
+<p>Un port redirigé dans votre routeur ne sert à rien tant que votre trafic passe par un VPN. Si votre fournisseur de VPN propose la redirection de ports, configurez-la chez lui, et indiquez le même numéro de port dans <strong>Port entrant</strong>.</p>
+</article>
+
+<article aria-labelledby="metered">
+<h2 id="metered">Économiser les données sur les connexions limitées</h2>
+<p>Sur un point d’accès mobile ou avec un forfait de données plafonné, un gros torrent peut épuiser votre forfait. Ondine y veille : quand Windows indique que votre connexion est limitée, Ondine met vos torrents en pause. Ils affichent <strong>En pause (connexion limitée)</strong>, la barre d’état indique <strong>En pause sur une connexion limitée</strong>, et vous recevez une notification. Quand vous revenez sur une connexion qui n’est pas limitée, ils reprennent tout seuls.</p>
+<p>C’est Windows qui décide ce qui est limité. Pour marquer une connexion comme limitée, ou non, ouvrez les Paramètres Windows, puis <strong>Réseau et Internet</strong>, ouvrez les propriétés de la connexion et modifiez <strong>Connexion limitée</strong>. Ondine se fie à votre connexion réelle, pas à votre VPN.</p>
+<p>Vous pouvez quand même reprendre un torrent vous-même sur une connexion limitée ; il continue jusqu’à ce que le réseau change. Pour cesser complètement la mise en pause, décochez <strong>Mettre en pause sur les connexions limitées</strong> sur la page <strong>Connexion</strong> des paramètres, et chaque torrent mis en pause pour cette raison reprend.</p>
+</article>
+
+<article aria-labelledby="disk-space">
+<h2 id="disk-space">S’assurer qu’un téléchargement tient sur le disque</h2>
+<p>Peu de choses sont plus agaçantes qu’un téléchargement qui échoue à 90 % parce que le disque est plein. Avec <strong>Réserver l’espace disque à l’ajout</strong> activé (la valeur par défaut, sur la page <strong>Général</strong> des paramètres), Ondine vérifie avant de démarrer :</p>
+<ul>
+<li>Un fichier .torrent plus grand que l’espace libre du lecteur n’est pas ajouté. Le message indique l’espace nécessaire et l’espace libre.</li>
+<li>Un lien magnet est vérifié dès que ses informations arrivent. S’il ne tient pas, il s’arrête avec une erreur indiquant l’espace nécessaire, et vous recevez une notification <strong>Erreur de torrent</strong>. Libérez de l’espace, puis reprenez-le.</li>
+<li>Chaque fichier prend sa taille complète sur le disque dès qu’Ondine le crée, de sorte que l’espace ne peut pas manquer en cours de route, et que le fichier risque moins d’être éparpillé sur le disque.</li>
+</ul>
+<p>Les fichiers que vous avez choisi de ne pas télécharger ne comptent pas. Si vous désactivez ce paramètre, les fichiers grossissent à mesure que les données arrivent et rien n’est vérifié à l’avance, donc un téléchargement peut encore échouer plus tard avec <strong>Disque plein</strong>. Le paramètre s’applique aux fichiers créés après sa modification.</p>
+</article>
+
+<article aria-labelledby="notifications">
+<h2 id="notifications">Notifications et sons</h2>
+<p>Vous n’avez pas besoin de surveiller Ondine. Il vous prévient quand quelque chose se passe en arrière-plan par une notification Windows et un court son qui lui est propre, pour ces événements :</p>
+<ul>
+<li>un téléchargement se termine ;</li>
+<li>la connexion VPN est perdue, ou revient ;</li>
+<li>un torrent s’arrête sur une erreur ;</li>
+<li>les torrents se mettent en pause sur une connexion limitée, puis reprennent.</li>
+</ul>
+<p>Chaque événement a un son différent, de sorte que vous savez ce qui s’est passé sans regarder. Tant que la fenêtre d’Ondine est au premier plan, votre lecteur d’écran annonce aussi chaque événement, même si les notifications et les sons sont tous deux désactivés.</p>
+<p>Sur la page <strong>Notifications</strong> des paramètres, sous <strong>Me prévenir quand</strong>, décochez tout événement dont vous ne voulez pas être informé. En dessous, <strong>Afficher les notifications Windows</strong> et <strong>Jouer les sons d’Ondine</strong> activent ou désactivent les notifications et les sons pour tous les événements. Ils sont indépendants : avec les notifications désactivées, les sons sont quand même joués.</p>
+
+<h3 id="windows-sound">Désactiver le son de notification propre à Windows</h3>
+<p>Windows joue son propre son à chaque notification, donc vous pouvez entendre deux sons à la fois. Ondine ne peut pas désactiver le son de Windows à votre place, mais vous pouvez le faire :</p>
+<ol>
+<li>Ouvrez les Paramètres Windows avec <kbd>Windows+I</kbd>.</li>
+<li>Allez dans <strong>Système</strong>, puis <strong>Notifications</strong> (<strong>Notifications et actions</strong> sous Windows 10).</li>
+<li>Ouvrez <strong>Ondine</strong> dans la liste des applications.</li>
+<li>Désactivez <strong>Émettre un son à l’arrivée d’une notification</strong>.</li>
+</ol>
+<p>Ensuite, vous n’entendez plus que le son propre d’Ondine pour chaque événement.</p>
+<p>Le mode Ne pas déranger et la Concentration de Windows (l’Assistant de concentration sous Windows 10) masquent les notifications pendant un moment. Le son d’Ondine est quand même joué, donc si vous manquez souvent des notifications, gardez les sons activés.</p>
+</article>
+
+<article aria-labelledby="background">
+<h2 id="background">Garder Ondine en arrière-plan</h2>
+<p>Les torrents prennent du temps, et Ondine n’a pas besoin d’être au premier plan pendant qu’ils fonctionnent.</p>
+
+<h3 id="hotkey">Afficher ou masquer Ondine de n’importe où</h3>
+<p>Appuyez sur <kbd>Ctrl+Alt+Shift+O</kbd> dans n’importe quel programme, et Ondine passe au premier plan avec le focus dans la liste des torrents, même s’il était réduit, masqué ou derrière d’autres fenêtres. Appuyez de nouveau dessus quand Ondine est au premier plan pour le ranger : Ondine se masque dans la barre d’état système si <strong>Réduire dans la barre d’état système à la fermeture</strong> est activé, et se réduit sinon.</p>
+<p>Pour utiliser une autre touche, ou aucune, consultez <strong>Afficher ou masquer Ondine de n’importe où</strong> dans <a href="#settings-general">la page Général des paramètres</a>. Si un autre programme utilise déjà la combinaison, un message l’indique quand vous enregistrez le paramètre, et les utilisateurs de lecteur d’écran l’entendent aussi au démarrage d’Ondine ; choisissez-en une autre.</p>
+
+<h3 id="tray">La barre d’état système</h3>
+<p>Pendant qu’Ondine fonctionne, son icône se trouve dans la barre d’état système, à l’extrémité de la barre des tâches, et son info-bulle montre l’état, par exemple « Ondine : Protégé par le VPN, 2 en téléchargement ». Le menu de l’icône contient <strong>Afficher Ondine</strong>, <strong>Tout mettre en pause</strong>, <strong>Tout reprendre</strong> et <strong>Quitter</strong>.</p>
+<p>Le raccourci global est le moyen le plus rapide de revenir à Ondine, mais l’icône répond aussi au clavier. Appuyez sur <kbd>Windows+B</kbd>, le raccourci de Windows pour accéder à la barre d’état système, et utilisez les touches fléchées pour atteindre l’icône d’Ondine. Appuyez ensuite sur <kbd>Enter</kbd> ou <kbd>Space</kbd> pour afficher Ondine, ou sur la touche <kbd>Applications</kbd> ou <kbd>Shift+F10</kbd> pour ouvrir son menu. À la souris, cliquez ou double-cliquez sur l’icône pour afficher Ondine, ou faites un clic droit dessus pour ouvrir son menu.</p>
+
+<h3 id="close-to-tray">Réduire dans la barre d’état système à la fermeture</h3>
+<p>Si vous voulez que la fermeture de la fenêtre laisse vos torrents continuer, cochez <strong>Réduire dans la barre d’état système à la fermeture</strong> sur la page <strong>Général</strong> des paramètres. <kbd>Alt+F4</kbd> et le bouton de fermeture masquent alors Ondine au lieu de le fermer. Pour vraiment quitter, appuyez sur <kbd>Ctrl+Q</kbd>, choisissez <strong>Quitter</strong> dans le menu <strong>Fichier</strong>, ou choisissez <strong>Quitter</strong> dans le menu de l’icône. Quand vous fermez votre session Windows ou que vous éteignez l’ordinateur, Ondine se ferme dans tous les cas.</p>
+
+<h3 id="autostart">Démarrer avec Windows</h3>
+<p>Pour qu’Ondine partage et télécharge chaque fois que votre ordinateur est allumé, cochez <strong>Démarrer Ondine à l’ouverture de session Windows</strong>. Ondine démarre alors réduit, ou masqué dans la barre d’état système si <strong>Réduire dans la barre d’état système à la fermeture</strong> est activé.</p>
+</article>
+
+<article aria-labelledby="language">
+<h2 id="language">Changer la langue de l’interface</h2>
+<p>Ondine parle anglais, russe, ukrainien, français, hébreu et allemand. Par défaut, il suit la langue de Windows. Pour en choisir une autre, ouvrez les paramètres, et sur la page <strong>Général</strong> choisissez une langue dans <strong>Langue de l’interface</strong> ; chacune est listée sous son propre nom, et <strong>Langue du système</strong> revient à suivre Windows. Appuyez sur <kbd>Enter</kbd> pour choisir OK.</p>
+<p>Le changement prend effet tout de suite, sans redémarrage. La boîte de dialogue des paramètres se ferme, la fenêtre est reconstruite dans la nouvelle langue au même endroit, le focus sur le même torrent, avec le même tri et le même affichage. Les utilisateurs de lecteur d’écran entendent aussi « Langue modifiée ». En hébreu, toute la fenêtre se lit de droite à gauche.</p>
+<p>Les nombres, les tailles et les dates sont écrits comme les écrit la langue de votre interface, par exemple avec une virgule décimale en russe ou en français, et non selon votre format régional Windows. Les raccourcis clavier gardent leurs noms de touches anglais dans toutes les langues, mais les lettres soulignées des menus diffèrent. En hébreu, quelques boutons standard, comme <strong>OK</strong> et <strong>Apply</strong>, restent en anglais.</p>
+</article>
+
+<article aria-labelledby="updates">
+<h2 id="updates">Garder Ondine à jour</h2>
+<p>Ondine recherche discrètement une nouvelle version quelques secondes après son démarrage, et ne se manifeste que s’il y en a une. Pour vérifier vous-même à tout moment, choisissez <strong>Rechercher des mises à jour...</strong> dans le menu <strong>Aide</strong> ; Ondine vous dit s’il est à jour, ou qu’il n’a pas pu vérifier.</p>
+<p>Quand il y a une mise à jour, la boîte de dialogue <strong>Mise à jour disponible</strong> indique quelle version est disponible et laquelle vous avez, et le focus est d’abord placé sur les notes de version pour que vous puissiez lire les nouveautés. Choisissez <strong>Installer maintenant</strong>, ou appuyez sur <kbd>Enter</kbd>, pour la télécharger ; Ondine indique la progression au fur et à mesure. Choisissez <strong>Plus tard</strong>, ou appuyez sur <kbd>Escape</kbd>, pour continuer sans elle, ce qui annule aussi un téléchargement en cours.</p>
+<p>Ondine n’installe que les mises à jour signées par Oire, et vérifie la signature avant que quoi que ce soit ne s’exécute. Une fois le téléchargement terminé, Ondine enregistre vos torrents et se ferme, puis le programme d’installation démarre ; comme pour la première installation, Windows demande l’autorisation d’un administrateur.</p>
+<p>Si vous préférez ne vérifier que quand vous le décidez, décochez <strong>Rechercher les mises à jour au démarrage</strong> sur la page <strong>Général</strong> des paramètres.</p>
+</article>
+
+<article aria-labelledby="settings">
+<h2 id="settings">Les paramètres, page par page</h2>
+<p>Ouvrez les paramètres avec <kbd>Ctrl+,</kbd> (Ctrl et virgule), ou choisissez <strong>Paramètres...</strong> dans le menu <strong>Fichier</strong>. Les paramètres comportent quatre pages : <strong>Général</strong>, <strong>Connexion</strong>, <strong>Protection VPN</strong> et <strong>Notifications</strong>. Passez de l’une à l’autre avec <kbd>Ctrl+Tab</kbd> et <kbd>Ctrl+Shift+Tab</kbd>, et d’un contrôle à l’autre sur une page avec <kbd>Tab</kbd>.</p>
+<p>Rien ne change tant que vous ne choisissez pas <strong>OK</strong> (ou n’appuyez pas sur <kbd>Enter</kbd>) ou <strong>Appliquer</strong>. <strong>Appliquer</strong> garde la boîte de dialogue ouverte ; <strong>Annuler</strong> ou <kbd>Escape</kbd> abandonne vos modifications. Si un nombre est hors limites, Ondine indique le champ concerné et les valeurs acceptées, puis vous amène à ce champ. Tapez les nombres comme les écrit la langue de votre interface ; pour le ratio et les heures, un point fonctionne aussi comme séparateur décimal.</p>
+
+<h3 id="settings-general">Général</h3>
+<dl>
+<dt>Langue de l’interface</dt>
+<dd>La langue des menus et des messages d’Ondine. <strong>Langue du système</strong>, la valeur par défaut, suit Windows. Voir <a href="#language">Changer la langue de l’interface</a>.</dd>
+<dt>Démarrer Ondine à l’ouverture de session Windows</dt>
+<dd>Démarre Ondine, réduit, à chaque ouverture de session. Désactivé par défaut.</dd>
+<dt>Réduire dans la barre d’état système à la fermeture</dt>
+<dd>Fermer la fenêtre masque Ondine dans la barre d’état système et laisse vos torrents fonctionner. Désactivé par défaut.</dd>
+<dt>Demander où enregistrer et quels fichiers télécharger</dt>
+<dd>Affiche la boîte de dialogue Ajouter un torrent pour chaque torrent que vous ajoutez, afin que vous choisissiez le dossier et les fichiers. Désactivé par défaut. Voir <a href="#ask-where">Choisir où va chaque torrent</a>.</dd>
+<dt>Réserver l’espace disque à l’ajout</dt>
+<dd>Vérifie qu’un torrent tient avant son démarrage, et réserve tout de suite son espace sur le disque. Activé par défaut. Voir <a href="#disk-space">S’assurer qu’un téléchargement tient sur le disque</a>.</dd>
+<dt>Rechercher les mises à jour au démarrage</dt>
+<dd>Recherche une nouvelle version à chaque démarrage d’Ondine. Activé par défaut.</dd>
+<dt>Dossier de téléchargement par défaut</dt>
+<dd>L’endroit où les torrents sont enregistrés. Tapez un dossier ou choisissez <strong>Parcourir...</strong>. Votre dossier Téléchargements par défaut. Il ne peut pas rester vide.</dd>
+<dt>Afficher ou masquer Ondine de n’importe où</dt>
+<dd>Le raccourci global ; <kbd>Ctrl+Alt+Shift+O</kbd> par défaut. Pour le changer, placez-vous dans le champ et appuyez sur la nouvelle combinaison ; elle doit inclure <kbd>Ctrl</kbd> ou <kbd>Alt</kbd>, avec une lettre, un chiffre, une touche de fonction, <kbd>Space</kbd>, <kbd>Insert</kbd>, <kbd>Delete</kbd>, une touche fléchée, <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Page Up</kbd> ou <kbd>Page Down</kbd>. Le champ montre la combinaison en toutes lettres, et les utilisateurs de lecteur d’écran l’entendent aussi. <kbd>Backspace</kbd> la règle sur <strong>Aucune</strong>, ce qui désactive le raccourci global. <kbd>Tab</kbd>, <kbd>Enter</kbd> et <kbd>Escape</kbd> fonctionnent normalement dans ce champ.</dd>
+</dl>
+
+<h3 id="settings-connection">Connexion</h3>
+<dl>
+<dt>Port entrant (0 pour un port au hasard)</dt>
+<dd>Le port que les autres pairs utilisent pour se connecter à vous. 0, la valeur par défaut, en choisit un au hasard. Fixez un nombre si vous voulez le rediriger ; voir <a href="#port">Permettre à plus de pairs de vous joindre</a>. De 0 à 65535.</dd>
+<dt>Nombre maximal de connexions</dt>
+<dd>Le nombre de pairs auxquels Ondine se connecte en même temps, pour tous les torrents. 200 par défaut ; de 1 à 10000.</dd>
+<dt>Limite de réception en Ko/s (0 pour aucune limite)</dt>
+<dd>Plafonne la vitesse de réception totale d’Ondine. 0, aucune limite, par défaut.</dd>
+<dt>Limite d’envoi en Ko/s (0 pour aucune limite)</dt>
+<dd>Plafonne la vitesse d’envoi totale d’Ondine. 0, aucune limite, par défaut.</dd>
+<dt>Téléchargements actifs maximum (0 pour aucune limite)</dt>
+<dd>Le nombre de torrents qui se téléchargent en même temps ; les autres attendent avec l’état En file d’attente. 0, aucune limite, par défaut ; jusqu’à 1000.</dd>
+<dt>Partages actifs maximum (0 pour aucune limite)</dt>
+<dd>Le nombre de torrents terminés qui sont en partage en même temps ; les autres attendent avec l’état En file d’attente. 0, aucune limite, par défaut ; jusqu’à 1000.</dd>
+<dt>Mettre en pause sur les connexions limitées</dt>
+<dd>Met les torrents en pause tant que Windows indique que votre connexion est limitée. Activé par défaut. Voir <a href="#metered">Économiser les données sur les connexions limitées</a>.</dd>
+<dt>Objectif de partage</dt>
+<dd>Le moment où un torrent terminé cesse le partage : <strong>Continuer le partage</strong> (la valeur par défaut), <strong>Arrêter à un ratio donné</strong>, ou <strong>Arrêter après un certain nombre d’heures de partage</strong>. Voir <a href="#seeding">Quand un téléchargement se termine</a>.</dd>
+<dt>S’arrêter au ratio</dt>
+<dd>Le ratio pour <strong>Arrêter à un ratio donné</strong> ; 2 par défaut, de 0,1 à 100. Disponible uniquement avec cet objectif.</dd>
+<dt>S’arrêter après ce nombre d’heures</dt>
+<dd>Les heures pour l’objectif en heures ; 24 par défaut, de 1 à 10000. Disponible uniquement avec cet objectif.</dd>
+</dl>
+
+<h3 id="settings-vpn">Protection VPN</h3>
+<dl>
+<dt>Utiliser la protection VPN (le coupe-circuit)</dt>
+<dd>Fait que les torrents se connectent uniquement via la carte réseau que vous choisissez ci-dessous, et s’arrêtent quand elle se déconnecte. Désactivé par défaut. Voir <a href="#vpn">Garder les torrents à l’intérieur de votre VPN</a>.</dd>
+<dt>Carte réseau du VPN</dt>
+<dd>La carte de votre VPN. La liste montre les cartes connectées ou qui ressemblent à un VPN, les cartes VPN probables en premier : WireGuard, AmneziaWG, OpenVPN, les outils de proxy en mode TUN, et le VPN intégré à Windows. Les cartes internes de Windows sont laissées de côté. La carte que vous avez choisie précédemment reste toujours dans la liste, marquée « (pas de connexion) » quand elle n’est pas connectée. La liste ne change pas d’elle-même : choisissez <strong>Actualiser</strong> après avoir connecté votre VPN.</dd>
+<dt>Afficher toutes les cartes réseau</dt>
+<dd>Liste toutes les cartes réseau de votre ordinateur sauf celle de bouclage, et pas seulement les cartes probables. Décoché par défaut.</dd>
+<dt>Reprendre automatiquement les torrents au retour du VPN</dt>
+<dd>Redémarre les torrents qu’une coupure du VPN a arrêtés, une fois le VPN revenu. Désactivé par défaut, pour que vous décidiez quand reprendre.</dd>
+<dt>État actuel</dt>
+<dd>En lecture seule : <strong>Désactivé</strong>, <strong>Protégé par le VPN</strong>, <strong>Bloqué, le VPN est coupé</strong>, ou <strong>Bloqué</strong> avec la raison. Il est mis à jour à l’ouverture de la page et quand vous choisissez <strong>Actualiser</strong>.</dd>
+</dl>
+
+<h3 id="settings-notifications">Notifications</h3>
+<dl>
+<dt>Me prévenir quand</dt>
+<dd>Une case par événement : <strong>Un téléchargement se termine</strong>, <strong>La connexion VPN est perdue</strong>, <strong>La connexion VPN est rétablie</strong>, <strong>Un torrent s’arrête sur une erreur</strong> et <strong>Les torrents se mettent en pause sur une connexion limitée</strong>. Toutes cochées par défaut. Un événement désactivé n’entraîne ni notification, ni son, ni annonce.</dd>
+<dt>Afficher les notifications Windows</dt>
+<dd>Affiche une notification Windows pour chaque événement activé. Activé par défaut.</dd>
+<dt>Jouer les sons d’Ondine</dt>
+<dd>Joue le son d’Ondine pour chaque événement activé. Activé par défaut. Pour couper le son propre à Windows, voir <a href="#windows-sound">Désactiver le son de notification propre à Windows</a>.</dd>
+</dl>
+<p>Ondine mémorise aussi les colonnes que vous affichez, la façon dont la liste est triée et les torrents qu’il affiche. Vous les modifiez depuis le menu <strong>Affichage</strong>, pas dans les paramètres.</p>
+</article>
+
+<article aria-labelledby="keyboard">
+<h2 id="keyboard">Raccourcis clavier</h2>
+<p>Voici toutes les touches d’Ondine, regroupées selon l’endroit où elles fonctionnent.</p>
+
+<h3 id="keys-main">Fenêtre principale</h3>
+<table>
+<thead>
+<tr><th scope="col">Action</th><th scope="col">Raccourci</th></tr>
+</thead>
+<tbody>
+<tr><td>Se déplacer entre la zone Afficher, le bouton Ajouter un fichier torrent et la liste des torrents</td><td><kbd>Tab</kbd>, <kbd>Shift+Tab</kbd></td></tr>
+<tr><td>Ajouter des liens magnet ou des fichiers .torrent depuis le presse-papiers</td><td><kbd>Ctrl+V</kbd></td></tr>
+<tr><td>Ouvrir des fichiers torrent</td><td><kbd>Ctrl+O</kbd></td></tr>
+<tr><td>Ouvrir les paramètres</td><td><kbd>Ctrl+,</kbd></td></tr>
+<tr><td>Mettre en pause ou reprendre les torrents sélectionnés</td><td><kbd>Ctrl+P</kbd></td></tr>
+<tr><td>Mettre tous les torrents en pause, ou tous les reprendre si aucun n’est en cours</td><td><kbd>Ctrl+Shift+P</kbd></td></tr>
+<tr><td>Supprimer les torrents sélectionnés</td><td><kbd>Delete</kbd></td></tr>
+<tr><td>Ouvrir le dossier de téléchargement</td><td><kbd>Ctrl+E</kbd></td></tr>
+<tr><td>Ouvrir le manuel d’utilisation</td><td><kbd>F1</kbd></td></tr>
+<tr><td>À propos d’Ondine</td><td><kbd>Shift+F1</kbd></td></tr>
+<tr><td>Fermer la fenêtre (ou la masquer, si « Réduire dans la barre d’état système à la fermeture » est activé)</td><td><kbd>Alt+F4</kbd></td></tr>
+<tr><td>Quitter Ondine</td><td><kbd>Ctrl+Q</kbd></td></tr>
+<tr><td>Aller à la barre de menus</td><td><kbd>Alt</kbd></td></tr>
+</tbody>
+</table>
+
+<h3 id="keys-list">Liste des torrents</h3>
+<table>
+<thead>
+<tr><th scope="col">Action</th><th scope="col">Raccourci</th></tr>
+</thead>
+<tbody>
+<tr><td>Ouvrir les détails du torrent qui a le focus</td><td><kbd>Enter</kbd></td></tr>
+<tr><td>Sélectionner le torrent qui a le focus</td><td><kbd>Space</kbd></td></tr>
+<tr><td>Sélectionner une plage de torrents</td><td><kbd>Shift+Up</kbd>, <kbd>Shift+Down</kbd></td></tr>
+<tr><td>Ouvrir le menu contextuel du torrent</td><td><kbd>Applications</kbd> ou <kbd>Shift+F10</kbd></td></tr>
+</tbody>
+</table>
+
+<h3 id="keys-dialogs">Boîtes de dialogue</h3>
+<table>
+<thead>
+<tr><th scope="col">Action</th><th scope="col">Raccourci</th></tr>
+</thead>
+<tbody>
+<tr><td>Page suivante ou précédente dans les paramètres et les détails</td><td><kbd>Ctrl+Tab</kbd>, <kbd>Ctrl+Shift+Tab</kbd></td></tr>
+<tr><td>Actualiser les pairs, sur la page Pairs des détails</td><td><kbd>F5</kbd></td></tr>
+<tr><td>Confirmer : OK, Installer maintenant ou « Supprimer, garder les fichiers »</td><td><kbd>Enter</kbd></td></tr>
+<tr><td>Annuler, Non, Plus tard ou Fermer</td><td><kbd>Escape</kbd></td></tr>
+<tr><td>Désactiver le raccourci global, dans son champ des paramètres</td><td><kbd>Backspace</kbd></td></tr>
+</tbody>
+</table>
+
+<h3 id="keys-global">N’importe où dans Windows</h3>
+<p>Le raccourci global est le seul raccourci que vous pouvez changer : réglez-le dans les paramètres, sur la page <strong>Général</strong>, dans <a href="#settings-general">Afficher ou masquer Ondine de n’importe où</a>.</p>
+<table>
+<thead>
+<tr><th scope="col">Action</th><th scope="col">Raccourci</th></tr>
+</thead>
+<tbody>
+<tr><td>Afficher Ondine, ou le masquer s’il est au premier plan</td><td><kbd>Ctrl+Alt+Shift+O</kbd></td></tr>
+<tr><td>Passer à la barre d’état système, où se trouve l’icône d’Ondine (raccourci de Windows)</td><td><kbd>Windows+B</kbd>, puis les touches fléchées</td></tr>
+</tbody>
+</table>
+
+<h3 id="keys-tray">Sur l’icône d’Ondine dans la barre d’état système</h3>
+<table>
+<thead>
+<tr><th scope="col">Action</th><th scope="col">Raccourci</th></tr>
+</thead>
+<tbody>
+<tr><td>Afficher Ondine</td><td><kbd>Enter</kbd> ou <kbd>Space</kbd></td></tr>
+<tr><td>Ouvrir le menu de l’icône : Afficher Ondine, Tout mettre en pause, Tout reprendre, Quitter</td><td><kbd>Applications</kbd> ou <kbd>Shift+F10</kbd></td></tr>
+</tbody>
+</table>
+</article>
+
+<article aria-labelledby="data">
+<h2 id="data">Vos données et votre vie privée</h2>
+<h3 id="data-where">Où Ondine garde ses fichiers</h3>
+<p>Ondine garde ses paramètres, votre liste de torrents et ses journaux dans <code>%APPDATA%\Oire\Ondine</code>. Pour ouvrir ce dossier, appuyez sur <kbd>Windows+R</kbd>, tapez ou collez <code>%APPDATA%\Oire\Ondine</code>, et appuyez sur <kbd>Enter</kbd>. Il contient :</p>
+<ul>
+<li><code>settings.json</code> : vos paramètres ;</li>
+<li><code>torrents.json</code> : votre liste de torrents, avec l’état, le ratio et la durée de partage de chaque torrent ;</li>
+<li><code>torrents</code> : des copies des fichiers .torrent que vous avez ajoutés ;</li>
+<li><code>cache</code> : des informations qu’Ondine peut reconstruire, et qui lui évitent de revérifier vos fichiers ;</li>
+<li><code>logs</code> : des enregistrements de ce qu’Ondine a fait, utiles en cas de problème.</li>
+</ul>
+<p>Ondine enregistre votre liste de torrents au fur et à mesure et à sa fermeture, de sorte que vos torrents, vos pauses, vos ratios et votre durée de partage sont toujours là après un redémarrage. Vos téléchargements eux-mêmes sont dans vos dossiers de téléchargement, jamais dans ce dossier.</p>
+
+<h3 id="data-backup">Sauvegarder et réinitialiser</h3>
+<p>Pour sauvegarder Ondine, fermez-le et copiez tout le dossier <code>%APPDATA%\Oire\Ondine</code>. Pour remettre vos paramètres à leurs valeurs par défaut, fermez Ondine et renommez ou supprimez <code>settings.json</code>. Si l’un de ces fichiers est un jour endommagé, Ondine garde la copie endommagée avec <code>.bak</code> à la fin de son nom et repart de zéro.</p>
+
+<h3 id="privacy">Vie privée</h3>
+<p>Ondine ne nécessite aucun compte. Quand il recherche des mises à jour, il télécharge la liste des mises à jour d’Ondine depuis ondine.oire.dev par une connexion sécurisée, et n’envoie rien sur vos torrents. Ondine n’ouvre jamais de ports dans votre routeur ; UPnP, NAT-PMP et la recherche de pairs sur votre réseau local sont toujours désactivés.</p>
+<p>Comme tout programme BitTorrent, Ondine montre votre adresse IP aux pairs et aux trackers auxquels il se connecte. Pour la cacher, utilisez un VPN et la <a href="#vpn">protection VPN</a>.</p>
+</article>
+
+<article aria-labelledby="troubleshooting">
+<h2 id="troubleshooting">Dépannage</h2>
+
+<h3 id="ts-paste"><kbd>Ctrl+V</kbd> n’ajoute rien</h3>
+<p>Le presse-papiers ne contient rien qu’Ondine puisse ajouter, donc rien ne se passe ; les utilisateurs de lecteur d’écran entendent « Le presse-papiers ne contient ni lien magnet ni fichier torrent. » Copiez le lien magnet en entier ; il commence par <code>magnet:?xt=</code>. Pour les fichiers .torrent, copiez les fichiers eux-mêmes dans l’Explorateur de fichiers avec <kbd>Ctrl+C</kbd>, et non leurs noms. <kbd>Ctrl+V</kbd> fonctionne uniquement dans la fenêtre principale, pas dans les boîtes de dialogue.</p>
+
+<h3 id="ts-blocked">Un torrent indique Bloqué par le VPN et ne reprend pas</h3>
+<p>La protection VPN est activée et Ondine ne peut pas joindre votre VPN. Connectez votre VPN ; quand la barre d’état indique <strong>Protégé par le VPN</strong>, reprenez le torrent. Si Ondine indique toujours que la carte n’est pas connectée, ouvrez les paramètres, allez dans <strong>Protection VPN</strong>, choisissez <strong>Actualiser</strong> et choisissez de nouveau votre carte. Une carte dont la seule adresse commence par 169.254 n’a pas de véritable adresse, et compte comme non connectée.</p>
+
+<h3 id="ts-reconnect">Mes torrents s’arrêtent chaque fois que le VPN se reconnecte</h3>
+<p>C’est la protection VPN qui fait son travail : une reconnexion peut apporter une nouvelle adresse, donc Ondine arrête d’abord les torrents par précaution. Cochez <strong>Reprendre automatiquement les torrents au retour du VPN</strong> pour qu’ils redémarrent tout seuls.</p>
+
+<h3 id="ts-vpn-list">Je ne peux pas activer la protection VPN, ou mon VPN n’est pas dans la liste</h3>
+<p>Ondine a besoin d’une carte réseau pour vous protéger. Connectez votre VPN, puis choisissez <strong>Actualiser</strong> à côté de <strong>Carte réseau du VPN</strong>. S’il n’y est toujours pas, cochez <strong>Afficher toutes les cartes réseau</strong> pour lister toutes les cartes de votre ordinateur sauf celle de bouclage. Un outil de proxy comme v2rayN ou Hiddify n’apparaît qu’après l’activation de son mode TUN.</p>
+
+<h3 id="ts-no-vpn">Les torrents se téléchargent sans mon VPN</h3>
+<p>La protection VPN est désactivée tant que vous ne l’activez pas. Voir <a href="#vpn-setup">Activer la protection VPN</a>.</p>
+
+<h3 id="ts-metered">Les torrents indiquent En pause (connexion limitée)</h3>
+<p>Windows indique que votre connexion est limitée. Reprenez le torrent vous-même, marquez la connexion comme non limitée dans les Paramètres Windows, ou décochez <strong>Mettre en pause sur les connexions limitées</strong>.</p>
+
+<h3 id="ts-queued">Les torrents indiquent En file d’attente et ne démarrent pas</h3>
+<p>Vous avez atteint votre limite de téléchargements ou de partages actifs. Augmentez les limites sur la page <strong>Connexion</strong> des paramètres, ou réglez-les sur 0. Pour démarrer un torrent tout de suite, reprenez-le avec <kbd>Ctrl+P</kbd>.</p>
+
+<h3 id="ts-goal">Un torrent en partage indique maintenant En pause</h3>
+<p>Il a atteint votre objectif de partage. Reprenez-le pour partager de nouveau, ou changez l’objectif sur la page <strong>Connexion</strong> des paramètres.</p>
+
+<h3 id="ts-disk">Ondine dit qu’il n’y a pas assez d’espace disque</h3>
+<p>Libérez de l’espace sur le lecteur, ou enregistrez le torrent sur un autre lecteur. Vous pouvez aussi décocher <strong>Réserver l’espace disque à l’ajout</strong>, mais le téléchargement peut alors encore échouer plus tard avec <strong>Disque plein</strong>. Un torrent arrêté par manque d’espace reste arrêté, même après un redémarrage, jusqu’à ce que vous le repreniez.</p>
+
+<h3 id="ts-folder">Un torrent indique Erreur : Dossier introuvable, ou Impossible d’écrire les fichiers</h3>
+<p>Son dossier de téléchargement a été déplacé, supprimé ou n’est pas accessible en écriture, par exemple sur un lecteur qui n’est plus connecté. Remettez le dossier en place ou reconnectez le lecteur, puis reprenez le torrent.</p>
+
+<h3 id="ts-no-notifications">Je ne reçois ni notifications ni sons</h3>
+<p>Vérifiez la page <strong>Notifications</strong> des paramètres : la case de l’événement, <strong>Afficher les notifications Windows</strong> et <strong>Jouer les sons d’Ondine</strong>. Le mode Ne pas déranger et la Concentration de Windows (l’Assistant de concentration sous Windows 10) masquent les notifications, mais les sons d’Ondine sont quand même joués.</p>
+
+<h3 id="ts-two-sounds">J’entends deux sons à chaque notification</h3>
+<p>L’un est celui de Windows. Voir <a href="#windows-sound">Désactiver le son de notification propre à Windows</a>.</p>
+
+<h3 id="ts-hotkey">Le raccourci global ne fonctionne pas</h3>
+<p>Un autre programme utilise probablement la même combinaison. Les paramètres l’indiquent quand vous enregistrez la touche, et les utilisateurs de lecteur d’écran l’entendent aussi au démarrage d’Ondine. Choisissez-en une autre dans les paramètres, sur la page <strong>Général</strong>. N’oubliez pas que la touche masque aussi Ondine quand il est déjà au premier plan.</p>
+
+<h3 id="ts-gone">Ondine semble avoir disparu après que je l’ai fermé</h3>
+<p>Avec <strong>Réduire dans la barre d’état système à la fermeture</strong> activé, Ondine fonctionne toujours, masqué. Appuyez sur <kbd>Ctrl+Alt+Shift+O</kbd>, ou relancez Ondine depuis le menu Démarrer, et l’instance en cours passe au premier plan. Vous pouvez aussi appuyer sur <kbd>Windows+B</kbd>, aller à l’icône d’Ondine avec les touches fléchées et appuyer sur <kbd>Enter</kbd> ou <kbd>Space</kbd>, ou cliquer ou double-cliquer sur l’icône. Pour quitter vraiment, appuyez sur <kbd>Ctrl+Q</kbd>.</p>
+
+<h3 id="ts-other-program">Un fichier .torrent ou un lien magnet s’ouvre dans un autre programme</h3>
+<p>Le programme d’installation ne s’impose jamais de lui-même comme application par défaut. Choisissez Ondine dans les Paramètres Windows, <strong>Applications</strong>, <strong>Applications par défaut</strong> ; voir <a href="#default-apps">Ouvrir des torrents depuis d’autres programmes</a>.</p>
+
+<h3 id="ts-few-peers">Peu de pairs se connectent à moi</h3>
+<p>Les pairs ne peuvent se connecter à vous que si votre routeur ou votre VPN les laisse entrer. Fixez un <strong>Port entrant</strong> et redirigez-le ; voir <a href="#port">Permettre à plus de pairs de vous joindre</a>.</p>
+
+<h3 id="ts-peers-page">La page Pairs des détails ne change pas</h3>
+<p>Elle reste figée à dessein, pour que vous puissiez la lire. Appuyez sur <kbd>F5</kbd> ou choisissez <strong>Actualiser</strong>.</p>
+
+<h3 id="ts-update">Une mise à jour ne s’est pas installée</h3>
+<p>Ondine dit « La mise à jour n’a pas pu être téléchargée ou n’était pas signée par Oire, rien n’a donc été installé. Réessayez plus tard. » Rien n’a été modifié sur votre ordinateur. Vérifiez votre connexion Internet et réessayez <strong>Rechercher des mises à jour...</strong> plus tard.</p>
+
+<h3 id="ts-settings-save">Ondine dit que mes paramètres ne valent que jusqu’à sa fermeture</h3>
+<p>Ondine n’a pas pu écrire son fichier de paramètres. Vérifiez que <code>%APPDATA%\Oire\Ondine</code> n’est pas en lecture seule et que son lecteur n’est pas plein.</p>
+
+<h3 id="ts-f1"><kbd>F1</kbd> dit qu’il ne trouve pas le manuel d’utilisation</h3>
+<p>Les fichiers du manuel sont manquants. Réinstallez Ondine pour les récupérer ; vos paramètres et vos torrents restent tels quels.</p>
+</article>
+
+<article aria-labelledby="help">
+<h2 id="help">Obtenir de l’aide</h2>
+<p>Ce manuel s’ouvre à tout moment avec <kbd>F1</kbd>, ou <strong>Manuel d’utilisation</strong> dans le menu <strong>Aide</strong>, dans la langue de votre interface. Vous pouvez aussi l’ouvrir depuis le raccourci <strong>Manuel d’utilisation d’Ondine</strong> du menu Démarrer. <strong>À propos d’Ondine</strong> (<kbd>Shift+F1</kbd>) indique quelle version vous avez.</p>
+<p>Si quelque chose ne fonctionne pas et que les réponses de dépannage n’aident pas, signalez-le sur <a href="https://github.com/Oire/ondine/issues">la page des tickets (issues) d’Ondine sur GitHub</a>. Dites ce que vous avez fait, ce que vous attendiez et ce qui s’est passé à la place, et joignez les journaux d’Ondine, qui montrent ce qui se passe en coulisses :</p>
+<ol>
+<li>Appuyez sur <kbd>Windows+R</kbd>.</li>
+<li>Tapez ou collez <code>%APPDATA%\Oire\Ondine\logs</code> et appuyez sur <kbd>Enter</kbd>.</li>
+<li>Joignez <code>Ondine.log</code> et <code>errors.log</code> à votre signalement.</li>
+</ol>
+</article>
+
+<article aria-labelledby="glossary">
+<h2 id="glossary">Glossaire</h2>
+<dl>
+<dt>DHT</dt>
+<dd>Une façon pour les pairs de se trouver les uns les autres sans tracker, en interrogeant d’autres pairs.</dd>
+<dt>Hachage des infos</dt>
+<dd>Un long code qui identifie un torrent. Deux torrents ayant le même hachage des infos sont le même torrent.</dd>
+<dt>Coupe-circuit</dt>
+<dd>Un dispositif qui arrête le trafic quand le VPN se coupe. Dans Ondine, il s’appelle protection VPN.</dd>
+<dt>Lien magnet</dt>
+<dd>Un lien, commençant par <code>magnet:</code>, qui identifie un torrent sans fichier. Ondine obtient le reste des informations auprès d’autres pairs.</dd>
+<dt>Connexion limitée</dt>
+<dd>Une connexion que Windows traite comme limitée ou facturée selon la quantité de données, comme un point d’accès mobile.</dd>
+<dt>Pair</dt>
+<dd>Un autre ordinateur qui partage le même torrent.</dd>
+<dt>Port</dt>
+<dd>Le numéro que les autres pairs utilisent pour se connecter à Ondine sur votre ordinateur.</dd>
+<dt>Ratio</dt>
+<dd>La quantité que vous avez envoyée divisée par la taille du torrent. À 2, vous avez partagé deux fois plus que ce que vous avez téléchargé.</dd>
+<dt>Source</dt>
+<dd>Un pair qui possède les fichiers complets et ne fait qu’envoyer. Une fois votre téléchargement terminé, Ondine devient à son tour une source : c’est le partage.</dd>
+<dt>Objectif de partage</dt>
+<dd>Un ratio ou un nombre d’heures après lequel Ondine cesse de partager un torrent.</dd>
+<dt>Essaim</dt>
+<dd>Tous ceux qui partagent un torrent donné : toutes ses sources et tous ses pairs.</dd>
+<dt>Barre d’état système</dt>
+<dd>La zone à l’extrémité de la barre des tâches de Windows, à côté de l’horloge, où les programmes en cours d’exécution comme Ondine gardent leurs icônes. <kbd>Windows+B</kbd> permet de s’y rendre.</dd>
+<dt>Torrent</dt>
+<dd>Un ensemble de fichiers partagés via BitTorrent, et la petite description de cet ensemble que vous ajoutez à Ondine sous forme de fichier .torrent ou de lien magnet.</dd>
+<dt>Tracker</dt>
+<dd>Un serveur qui aide les pairs d’un torrent à se trouver les uns les autres.</dd>
+<dt>Mode TUN</dt>
+<dd>Un mode des outils de proxy qui les fait apparaître dans Windows comme une carte réseau, de sorte qu’Ondine puisse les utiliser.</dd>
+<dt>Carte réseau du VPN</dt>
+<dd>La connexion que votre VPN crée dans Windows. La protection VPN y lie Ondine.</dd>
+</dl>
+</article>
+</main>
+<footer>
+<p>Copyright © Oire Software. Ondine est distribué selon les termes de l’Apache License, version 2.0.</p>
+<p><a href="https://ondine.oire.dev">Le site web d’Ondine</a></p>
+</footer>
+</body>
+</html>

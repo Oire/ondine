@@ -1,0 +1,1526 @@
+# The strings of Ondine to translate, which its build extracts from its source. Each
+# language's catalog, such as de.po, is made from this template with msginit and updated from it
+# with msgmerge.
+msgid ""
+msgstr ""
+"Project-Id-Version: Ondine\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: Engine/Binding/BindAddress.cs:69
+msgid "The VPN adapter has no IPv6 address."
+msgstr "Der VPN-Adapter hat keine IPv6-Adresse."
+
+#: Engine/Binding/BindAddress.cs:147
+msgid "VPN protection is blocking every connection."
+msgstr "Der VPN-Schutz blockiert alle Verbindungen."
+
+#: Engine/Binding/BoundUdpTrackerConnection.cs:120
+#: Engine/Binding/BoundUdpTrackerConnection.cs:124
+msgid "The announce couldn't be completed"
+msgstr "Die Anmeldung beim Tracker konnte nicht abgeschlossen werden"
+
+#: Engine/Binding/BoundUdpTrackerConnection.cs:173
+#: Engine/Binding/BoundUdpTrackerConnection.cs:177
+msgid "The scrape couldn't be completed"
+msgstr "Die Abfrage beim Tracker konnte nicht abgeschlossen werden"
+
+#: Engine/Binding/BoundUdpTrackerConnection.cs:275
+msgid "The tracker returned an error"
+msgstr "Der Tracker hat einen Fehler gemeldet"
+
+#: Engine/DiskSpaceShortage.cs:12
+#, csharp-format
+msgid "Not enough disk space: needs {0}, {1} free on {2}"
+msgstr "Nicht genug Speicherplatz: {0} benötigt, {1} frei auf {2}"
+
+#: Engine/EngineText.cs:50
+#, csharp-format
+msgid "{0} bytes"
+msgstr "{0} Bytes"
+
+#: Engine/EngineText.cs:64
+#, csharp-format
+msgid "{0} KB"
+msgstr "{0} KB"
+
+#: Engine/EngineText.cs:65
+#, csharp-format
+msgid "{0} MB"
+msgstr "{0} MB"
+
+#: Engine/EngineText.cs:66
+#, csharp-format
+msgid "{0} GB"
+msgstr "{0} GB"
+
+#: Engine/EngineText.cs:67
+#, csharp-format
+msgid "{0} TB"
+msgstr "{0} TB"
+
+#: Engine/StatusMapper.cs:54 Ui/Notifier.cs:78
+msgid "Unknown error"
+msgstr "Unbekannter Fehler"
+
+#: Engine/StatusMapper.cs:66
+msgid "Disk full"
+msgstr "Datenträger voll"
+
+#: Engine/StatusMapper.cs:70
+msgid "Folder not found"
+msgstr "Ordner nicht gefunden"
+
+#: Engine/StatusMapper.cs:76
+#, csharp-format
+msgid "Can't read the files: {0}"
+msgstr "Die Dateien können nicht gelesen werden: {0}"
+
+#: Engine/StatusMapper.cs:77
+#, csharp-format
+msgid "Can't write the files: {0}"
+msgstr "Die Dateien können nicht geschrieben werden: {0}"
+
+#: Engine/TorrentService.cs:253
+msgid "This isn't a valid magnet link."
+msgstr "Dies ist kein gültiger Magnet-Link."
+
+#: Engine/TorrentService.cs:907 Engine/TorrentService.cs:926
+#, csharp-format
+msgid "Can't add {0}: {1}"
+msgstr "{0} kann nicht hinzugefügt werden: {1}"
+
+#: Engine/TorrentService.cs:1517
+msgid "No download folder was given."
+msgstr "Es wurde kein Download-Ordner angegeben."
+
+#: Engine/TorrentService.cs:1526
+#, csharp-format
+msgid "Can't use the folder {0}."
+msgstr "Der Ordner {0} kann nicht verwendet werden."
+
+#: Engine/TorrentService.cs:1533
+msgid "No torrent file was given."
+msgstr "Es wurde keine Torrent-Datei angegeben."
+
+#: Engine/TorrentService.cs:1542
+#, csharp-format
+msgid "The file {0} wasn't found."
+msgstr "Die Datei {0} wurde nicht gefunden."
+
+#: Engine/TorrentService.cs:1545
+#, csharp-format
+msgid "Can't read the file {0}."
+msgstr "Die Datei {0} kann nicht gelesen werden."
+
+#: Engine/TorrentService.cs:1548
+#, csharp-format
+msgid "{0} isn't a valid torrent file."
+msgstr "{0} ist keine gültige Torrent-Datei."
+
+#: KillSwitch/KillSwitchService.cs:143
+msgid "VPN protection couldn't check the adapter"
+msgstr "Der VPN-Schutz konnte den Adapter nicht prüfen"
+
+#: KillSwitch/KillSwitchService.cs:210
+#, csharp-format
+msgid "{0}'s address changed"
+msgstr "Die Adresse von {0} hat sich geändert"
+
+#: KillSwitch/KillSwitchService.cs:221
+#, csharp-format
+msgid "Can't use {0}"
+msgstr "{0} kann nicht verwendet werden"
+
+#: KillSwitch/KillSwitchService.cs:252
+msgid "VPN protection couldn't be turned off"
+msgstr "Der VPN-Schutz konnte nicht ausgeschaltet werden"
+
+#: KillSwitch/KillSwitchService.cs:319
+msgid "No VPN adapter is chosen"
+msgstr "Kein VPN-Adapter ausgewählt"
+
+#: KillSwitch/KillSwitchService.cs:320
+#, csharp-format
+msgid "{0} is not connected"
+msgstr "{0} ist nicht verbunden"
+
+#: KillSwitch/KillSwitchService.cs:320
+msgid "The VPN adapter"
+msgstr "Der VPN-Adapter"
+
+#: Ui/AboutInfo.cs:36
+msgid "An accessible BitTorrent client with a VPN kill switch."
+msgstr "Ein barrierefreier BitTorrent-Client mit VPN-Kill-Switch."
+
+#: Ui/AboutInfo.cs:38
+msgid "Licensed under the Apache License, Version 2.0."
+msgstr "Lizenziert unter der Apache License, Version 2.0."
+
+#: Ui/AddMessages.cs:20
+#, csharp-format
+msgid "Added {0}"
+msgstr "Hinzugefügt: {0}"
+
+#: Ui/AddMessages.cs:22
+#, csharp-format
+msgid "Added {0} torrent"
+msgid_plural "Added {0} torrents"
+msgstr[0] "{0} Torrent hinzugefügt"
+msgstr[1] "{0} Torrents hinzugefügt"
+
+#: Ui/AddMessages.cs:26
+#, csharp-format
+msgid "Already in the list: {0}"
+msgstr "Bereits in der Liste: {0}"
+
+#: Ui/AddMessages.cs:29
+#, csharp-format
+msgid "{0} torrent was already in the list"
+msgid_plural "{0} torrents were already in the list"
+msgstr[0] "{0} Torrent war bereits in der Liste"
+msgstr[1] "{0} Torrents waren bereits in der Liste"
+
+#: Ui/AddMessages.cs:34
+#, csharp-format
+msgid "{0} item was not a torrent and was skipped"
+msgid_plural "{0} items were not torrents and were skipped"
+msgstr[0] "{0} Element war kein Torrent und wurde übersprungen"
+msgstr[1] "{0} Elemente waren keine Torrents und wurden übersprungen"
+
+#: Ui/AddMessages.cs:51
+#, csharp-format
+msgid "{0} torrent couldn't be added:"
+msgid_plural "{0} torrents couldn't be added:"
+msgstr[0] "{0} Torrent konnte nicht hinzugefügt werden:"
+msgstr[1] "{0} Torrents konnten nicht hinzugefügt werden:"
+
+#: Ui/AddMessages.cs:64
+#, csharp-format
+msgid "Not enough disk space for {0}: needs {1}, {2} free on {3}"
+msgstr "{0}: Nicht genug Speicherplatz, {1} benötigt, {2} frei auf {3}"
+
+#: Ui/AddMessages.cs:66
+msgid "This torrent couldn't be added."
+msgstr "Dieser Torrent konnte nicht hinzugefügt werden."
+
+#: Ui/AddMessages.cs:70 Ui/TorrentActions.cs:155
+msgid "a torrent"
+msgstr "Ein Torrent"
+
+#: Ui/AddTorrentDialog.cs:31
+msgid "&Save in:"
+msgstr "&Speichern in:"
+
+#: Ui/AddTorrentDialog.cs:33 Ui/SettingsPages/GeneralPage.cs:50
+msgid "&Browse..."
+msgstr "&Durchsuchen..."
+
+#: Ui/AddTorrentDialog.cs:48
+msgid "&Files to download:"
+msgstr "Dateien zum &Herunterladen:"
+
+#: Ui/AddTorrentDialog.cs:52
+msgid "Files to download"
+msgstr "Dateien zum Herunterladen"
+
+#: Ui/AddTorrentDialog.cs:54 Ui/AddTorrentDialog.cs:194 Ui/DetailsDialog.cs:76
+msgid "File"
+msgstr "Datei"
+
+#: Ui/AddTorrentDialog.cs:55 Ui/AddTorrentDialog.cs:194 Ui/Columns.cs:32
+#: Ui/DetailsDialog.cs:76
+msgid "Size"
+msgstr "Größe"
+
+#: Ui/AddTorrentDialog.cs:139
+#, csharp-format
+msgid "Add torrent {0} of {1}: {2}"
+msgstr "Torrent {0} von {1} hinzufügen: {2}"
+
+#: Ui/AddTorrentDialog.cs:140
+#, csharp-format
+msgid "Add torrent: {0}"
+msgstr "Torrent hinzufügen: {0}"
+
+#: Ui/AddTorrentDialog.cs:145
+msgid "Choose where to save the torrent"
+msgstr "Wählen Sie, wo der Torrent gespeichert wird"
+
+#: Ui/AddTorrentDialog.cs:159
+msgid "Choose a folder to save in."
+msgstr "Wählen Sie einen Ordner zum Speichern."
+
+#: Ui/AddTorrentDialog.cs:165
+msgid "Choose at least one file to download."
+msgstr "Wählen Sie mindestens eine Datei zum Herunterladen."
+
+#: Ui/Columns.cs:29
+msgid "Name"
+msgstr "Name"
+
+#: Ui/Columns.cs:30
+msgid "Status"
+msgstr "Status"
+
+#: Ui/Columns.cs:31 Ui/DetailsDialog.cs:76 Ui/DetailsDialog.cs:100
+msgid "Progress"
+msgstr "Fortschritt"
+
+#: Ui/Columns.cs:33 Ui/DetailsDialog.cs:100
+msgid "Download speed"
+msgstr "Downloadgeschwindigkeit"
+
+#: Ui/Columns.cs:34 Ui/DetailsDialog.cs:100
+msgid "Upload speed"
+msgstr "Uploadgeschwindigkeit"
+
+#: Ui/Columns.cs:35
+msgid "Seeds"
+msgstr "Seeds"
+
+#: Ui/Columns.cs:36 Ui/DetailsDialog.cs:98 Ui/DetailsDialog.cs:108
+msgid "Peers"
+msgstr "Peers"
+
+#: Ui/Columns.cs:37
+msgid "Time left"
+msgstr "Restzeit"
+
+#: Ui/Columns.cs:38
+msgid "Ratio"
+msgstr "Verhältnis"
+
+#: Ui/Columns.cs:46
+msgid "&Name"
+msgstr "&Name"
+
+#: Ui/Columns.cs:47
+msgid "S&tatus"
+msgstr "S&tatus"
+
+#: Ui/Columns.cs:48
+msgid "&Progress"
+msgstr "&Fortschritt"
+
+#: Ui/Columns.cs:49
+msgid "Si&ze"
+msgstr "&Größe"
+
+#: Ui/Columns.cs:50
+msgid "&Download speed"
+msgstr "&Downloadgeschwindigkeit"
+
+#: Ui/Columns.cs:51
+msgid "&Upload speed"
+msgstr "&Uploadgeschwindigkeit"
+
+#: Ui/Columns.cs:52
+msgid "S&eeds"
+msgstr "S&eeds"
+
+#: Ui/Columns.cs:53
+msgid "Pee&rs"
+msgstr "&Peers"
+
+#: Ui/Columns.cs:54
+msgid "Time &left"
+msgstr "Rest&zeit"
+
+#: Ui/Columns.cs:55
+msgid "Rat&io"
+msgstr "&Verhältnis"
+
+#: Ui/Columns.cs:63 Ui/DetailsDialog.cs:175
+msgid "Name not known yet"
+msgstr "Name noch nicht bekannt"
+
+#: Ui/Columns.cs:68 Ui/Columns.cs:91 Ui/DetailsDialog.cs:59
+#: Ui/DetailsDialog.cs:237 Ui/Formatting.cs:48
+msgid "Unknown"
+msgstr "Unbekannt"
+
+#. TRANSLATORS: Connected seeds or peers, then how many the whole swarm has: "3 of 120".
+#: Ui/Columns.cs:135
+#, csharp-format
+msgid "{0} of {1}"
+msgstr "{0} von {1}"
+
+#: Ui/ColumnsDialog.cs:18
+msgid "Columns"
+msgstr "Spalten"
+
+#: Ui/ColumnsDialog.cs:24
+msgid "&Columns to show:"
+msgstr "Angezeigte &Spalten:"
+
+#: Ui/ColumnsDialog.cs:30
+msgid "Columns to show"
+msgstr "Angezeigte Spalten"
+
+#: Ui/ColumnsDialog.cs:32
+msgid "Column"
+msgstr "Spalte"
+
+#: Ui/ColumnsDialog.cs:36
+msgid "Move &up"
+msgstr "Nach &oben"
+
+#: Ui/ColumnsDialog.cs:37
+msgid "Move &down"
+msgstr "Nach &unten"
+
+#: Ui/ColumnsDialog.cs:145
+#, csharp-format
+msgid "{0} can't be hidden"
+msgstr "Die Spalte „{0}“ kann nicht ausgeblendet werden"
+
+#: Ui/ColumnsDialog.cs:162
+#, csharp-format
+msgid "{0} always comes first"
+msgstr "Die Spalte „{0}“ steht immer an erster Stelle"
+
+#: Ui/ColumnsDialog.cs:163
+#, csharp-format
+msgid "{0} is already at the top"
+msgstr "Die Spalte „{0}“ ist bereits ganz oben"
+
+#: Ui/ColumnsDialog.cs:163
+#, csharp-format
+msgid "{0} is already at the bottom"
+msgstr "Die Spalte „{0}“ ist bereits ganz unten"
+
+#: Ui/ColumnsDialog.cs:175
+#, csharp-format
+msgid "{0} moved to position {1}"
+msgstr "Die Spalte „{0}“ ist jetzt an Position {1}"
+
+#: Ui/DetailsDialog.cs:55
+msgid "&Name:"
+msgstr "&Name:"
+
+#: Ui/DetailsDialog.cs:56
+msgid "Fol&der:"
+msgstr "&Ordner:"
+
+#: Ui/DetailsDialog.cs:57
+msgid "&Size:"
+msgstr "&Größe:"
+
+#: Ui/DetailsDialog.cs:60
+msgid "&Added:"
+msgstr "&Hinzugefügt:"
+
+#: Ui/DetailsDialog.cs:61
+msgid "Info &hash:"
+msgstr "Info-Ha&sh:"
+
+#: Ui/DetailsDialog.cs:62
+msgid "&Comment:"
+msgstr "&Kommentar:"
+
+#: Ui/DetailsDialog.cs:63
+msgid "&Trackers:"
+msgstr "&Tracker:"
+
+#: Ui/DetailsDialog.cs:67 Ui/SettingsDialog.cs:39
+msgid "General"
+msgstr "Allgemein"
+
+#: Ui/DetailsDialog.cs:71
+msgid "&Files:"
+msgstr "&Dateien:"
+
+#: Ui/DetailsDialog.cs:75 Ui/DetailsDialog.cs:92
+msgid "Files"
+msgstr "Dateien"
+
+#: Ui/DetailsDialog.cs:96
+msgid "&Peers:"
+msgstr "&Peers:"
+
+#: Ui/DetailsDialog.cs:100
+msgid "Address"
+msgstr "Adresse"
+
+#: Ui/DetailsDialog.cs:100
+msgid "Client"
+msgstr "Client"
+
+#: Ui/DetailsDialog.cs:100
+msgid "Direction"
+msgstr "Richtung"
+
+#: Ui/DetailsDialog.cs:100
+msgid "Seed"
+msgstr "Seed"
+
+#: Ui/DetailsDialog.cs:103 Ui/SettingsPages/VpnPage.cs:48
+msgid "&Refresh"
+msgstr "&Aktualisieren"
+
+#: Ui/DetailsDialog.cs:206
+msgid "Can't reload the peers."
+msgstr "Die Peers können nicht neu geladen werden."
+
+#: Ui/DetailsDialog.cs:219
+#, csharp-format
+msgid "Refreshed, {0} peer"
+msgid_plural "Refreshed, {0} peers"
+msgstr[0] "Aktualisiert, {0} Peer"
+msgstr[1] "Aktualisiert, {0} Peers"
+
+#: Ui/DetailsDialog.cs:231
+msgid "Skipped"
+msgstr "Übersprungen"
+
+#: Ui/DetailsDialog.cs:247
+msgid "No trackers"
+msgstr "Keine Tracker"
+
+#: Ui/FirstRunPrompt.cs:15
+msgid "With VPN protection on, torrents connect only through your VPN, and stop the moment the VPN drops. Do you want to set it up now?"
+msgstr "Mit aktiviertem VPN-Schutz verbinden sich Torrents nur über Ihr VPN und stoppen, sobald das VPN ausfällt. Möchten Sie ihn jetzt einrichten?"
+
+#: Ui/FirstRunPrompt.cs:20
+msgid "Ondine couldn't read its settings, so VPN protection is on and torrents wait until you choose your VPN adapter. Do you want to choose it now?"
+msgstr "Ondine konnte seine Einstellungen nicht lesen, daher ist der VPN-Schutz eingeschaltet, und die Torrents warten, bis Sie Ihren VPN-Adapter auswählen. Möchten Sie ihn jetzt auswählen?"
+
+#: Ui/FirstRunPrompt.cs:36
+msgid "&Set up VPN protection"
+msgstr "VPN-Schutz &einrichten"
+
+#: Ui/FirstRunPrompt.cs:36
+msgid "&Not now"
+msgstr "&Nicht jetzt"
+
+#: Ui/Formatting.cs:29
+#, csharp-format
+msgid "{0} KB/s"
+msgstr "{0} KB/s"
+
+#: Ui/Formatting.cs:30
+#, csharp-format
+msgid "{0} MB/s"
+msgstr "{0} MB/s"
+
+#: Ui/Formatting.cs:31
+#, csharp-format
+msgid "{0} GB/s"
+msgstr "{0} GB/s"
+
+#: Ui/Formatting.cs:81
+msgid "Fetching details"
+msgstr "Details werden geladen"
+
+#: Ui/Formatting.cs:82
+msgid "Checking"
+msgstr "Prüfung"
+
+#: Ui/Formatting.cs:83
+msgid "Queued"
+msgstr "In Warteschlange"
+
+#: Ui/Formatting.cs:84 Ui/Formatting.cs:104
+msgid "Downloading"
+msgstr "Download"
+
+#: Ui/Formatting.cs:85 Ui/Formatting.cs:105
+msgid "Seeding"
+msgstr "Seeding"
+
+#: Ui/Formatting.cs:86 Ui/Formatting.cs:106
+msgid "Paused"
+msgstr "Pausiert"
+
+#: Ui/Formatting.cs:87
+msgid "Paused (metered network)"
+msgstr "Pausiert (getaktete Verbindung)"
+
+#: Ui/Formatting.cs:88
+msgid "Blocked by VPN"
+msgstr "Durch VPN blockiert"
+
+#: Ui/Formatting.cs:89
+msgid "Error"
+msgstr "Fehler"
+
+#: Ui/Formatting.cs:96
+#, csharp-format
+msgid "Error: {0}"
+msgstr "Fehler: {0}"
+
+#: Ui/Formatting.cs:107
+msgid "With errors"
+msgstr "Mit Fehlern"
+
+#: Ui/Formatting.cs:108
+msgid "All"
+msgstr "Alle"
+
+#: Ui/Formatting.cs:117
+msgid "Connecting"
+msgstr "Verbindung wird hergestellt"
+
+#: Ui/Formatting.cs:118
+msgid "Working"
+msgstr "Funktioniert"
+
+#: Ui/Formatting.cs:119
+msgid "Offline"
+msgstr "Offline"
+
+#: Ui/Formatting.cs:120
+msgid "Invalid response"
+msgstr "Ungültige Antwort"
+
+#: Ui/Formatting.cs:121
+msgid "Not contacted yet"
+msgstr "Noch nicht kontaktiert"
+
+#. TRANSLATORS: A tracker's address, its status, then the message the tracker itself sent.
+#: Ui/Formatting.cs:132
+#, csharp-format
+msgid "{0}: {1} ({2})"
+msgstr "{0}: {1} ({2})"
+
+#. TRANSLATORS: A tracker's address, then its status.
+#. TRANSLATORS: The tray icon's tooltip: the app's name, then what it's doing.
+#: Ui/Formatting.cs:134 Ui/TrayTooltip.cs:31
+#, csharp-format
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: Ui/Formatting.cs:139
+msgid "Incoming"
+msgstr "Eingehend"
+
+#: Ui/Formatting.cs:139
+msgid "Outgoing"
+msgstr "Ausgehend"
+
+#: Ui/Formatting.cs:142
+msgid "Yes"
+msgstr "Ja"
+
+#: Ui/Formatting.cs:142
+msgid "No"
+msgstr "Nein"
+
+#. TRANSLATORS: Two parts of a time left, the larger first: "2 hours 5 minutes".
+#: Ui/Formatting.cs:147
+#, csharp-format
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+#: Ui/Formatting.cs:149
+#, csharp-format
+msgid "{0} day"
+msgid_plural "{0} days"
+msgstr[0] "{0} Tag"
+msgstr[1] "{0} Tage"
+
+#: Ui/Formatting.cs:151
+#, csharp-format
+msgid "{0} hour"
+msgid_plural "{0} hours"
+msgstr[0] "{0} Stunde"
+msgstr[1] "{0} Stunden"
+
+#: Ui/Formatting.cs:153
+#, csharp-format
+msgid "{0} minute"
+msgid_plural "{0} minutes"
+msgstr[0] "{0} Minute"
+msgstr[1] "{0} Minuten"
+
+#: Ui/Formatting.cs:155
+#, csharp-format
+msgid "{0} second"
+msgid_plural "{0} seconds"
+msgstr[0] "{0} Sekunde"
+msgstr[1] "{0} Sekunden"
+
+#: Ui/HotkeyHandler.cs:64
+#, csharp-format
+msgid "{0} is taken by another program."
+msgstr "{0} wird bereits von einem anderen Programm verwendet."
+
+#: Ui/MainWindow.cs:96
+msgid "&Show:"
+msgstr "An&zeigen:"
+
+#: Ui/MainWindow.cs:100
+msgid "&Add torrent file..."
+msgstr "Torrent-Datei h&inzufügen..."
+
+#: Ui/MainWindow.cs:566
+msgid "Torrent files"
+msgstr "Torrent-Dateien"
+
+#: Ui/MainWindow.cs:594
+msgid "The clipboard has no magnet link or torrent file."
+msgstr "Die Zwischenablage enthält keinen Magnet-Link und keine Torrent-Datei."
+
+#: Ui/MainWindow.cs:606
+msgid "Open torrent files"
+msgstr "Torrent-Dateien öffnen"
+
+#: Ui/MainWindow.cs:650
+#, csharp-format
+msgid "Showing {0}, {1} torrent"
+msgid_plural "Showing {0}, {1} torrents"
+msgstr[0] "Anzeige: {0}, {1} Torrent"
+msgstr[1] "Anzeige: {0}, {1} Torrents"
+
+#: Ui/MainWindow.cs:672
+msgid "Sorted in the order added"
+msgstr "Sortiert in der Reihenfolge des Hinzufügens"
+
+#: Ui/MainWindow.cs:673
+msgid "Sorted in the order added, newest first"
+msgstr "Sortiert in der Reihenfolge des Hinzufügens, neueste zuerst"
+
+#: Ui/MainWindow.cs:674
+#, csharp-format
+msgid "Sorted by {0}, ascending"
+msgstr "Sortiert nach „{0}“, aufsteigend"
+
+#: Ui/MainWindow.cs:675
+#, csharp-format
+msgid "Sorted by {0}, descending"
+msgstr "Sortiert nach „{0}“, absteigend"
+
+#: Ui/MainWindow.cs:692
+msgid "Ondine couldn't read its torrent list. Torrents you add now won't be kept. Restart Ondine to try again."
+msgstr "Ondine konnte seine Torrent-Liste nicht lesen. Torrents, die Sie jetzt hinzufügen, werden nicht gespeichert. Starten Sie Ondine neu, um es noch einmal zu versuchen."
+
+#: Ui/MainWindow.cs:881
+msgid "Can't find the user manual. Reinstall Ondine to get it back."
+msgstr "Das Benutzerhandbuch wurde nicht gefunden. Installieren Sie Ondine neu, um es wiederherzustellen."
+
+#: Ui/MainWindow.cs:884
+msgid "Can't open the user manual."
+msgstr "Das Benutzerhandbuch kann nicht geöffnet werden."
+
+#: Ui/MainWindow.cs:894
+msgid "Ondine is up to date."
+msgstr "Ondine ist auf dem neuesten Stand."
+
+#: Ui/MainWindow.cs:910
+msgid "Ondine can't check for updates while VPN protection is blocking. Try again once the VPN is back."
+msgstr "Ondine kann nicht nach Updates suchen, solange der VPN-Schutz blockiert. Versuchen Sie es erneut, sobald das VPN wieder da ist."
+
+#: Ui/MainWindow.cs:911
+msgid "Ondine couldn't check for updates. Check your internet connection and try again later."
+msgstr "Ondine konnte nicht nach Updates suchen. Prüfen Sie Ihre Internetverbindung und versuchen Sie es später erneut."
+
+#: Ui/MainWindow.cs:929
+#, csharp-format
+msgid "Ondine {0} is available. To install it, choose Help, then Check for updates."
+msgstr "Ondine {0} ist verfügbar. Wählen Sie zum Installieren Hilfe, dann Nach Updates suchen."
+
+#. TRANSLATORS: The torrent list's label. Its mnemonic must differ from the menu bar's and the Show box's.
+#: Ui/MainWindow.cs:1096
+msgid "T&orrents"
+msgstr "T&orrents"
+
+#. TRANSLATORS: The torrent list's label with the Show filter; the same mnemonic as "T&orrents".
+#: Ui/MainWindow.cs:1098
+#, csharp-format
+msgid "T&orrents: {0}"
+msgstr "T&orrents: {0}"
+
+#. TRANSLATORS: In menus, keep the tab and the shortcut after it, which the menu shows and the keyboard
+#. uses. The mnemonics (the letters after &) on each menu must differ from each other.
+#: Ui/MainWindow.cs:1194
+msgid "&Open torrent file...\tCtrl+O"
+msgstr "Torrent-Datei &öffnen...\tCtrl+O"
+
+#: Ui/MainWindow.cs:1196
+msgid "&Settings...\tCtrl+,"
+msgstr "Ein&stellungen...\tCtrl+,"
+
+#: Ui/MainWindow.cs:1198
+msgid "E&xit\tCtrl+Q"
+msgstr "B&eenden\tCtrl+Q"
+
+#: Ui/MainWindow.cs:1199
+msgid "&File"
+msgstr "&Datei"
+
+#: Ui/MainWindow.cs:1203
+msgid "&Torrent"
+msgstr "&Torrent"
+
+#: Ui/MainWindow.cs:1205 Ui/MainWindow.cs:1273
+msgid "&View"
+msgstr "&Ansicht"
+
+#: Ui/MainWindow.cs:1209
+msgid "User &manual\tF1"
+msgstr "&Benutzerhandbuch\tF1"
+
+#: Ui/MainWindow.cs:1210
+msgid "Check for &updates..."
+msgstr "Nach &Updates suchen..."
+
+#: Ui/MainWindow.cs:1213
+msgid "&About Ondine\tShift+F1"
+msgstr "&Über Ondine\tShift+F1"
+
+#: Ui/MainWindow.cs:1214
+msgid "&Help"
+msgstr "&Hilfe"
+
+#: Ui/MainWindow.cs:1228
+msgid "&All"
+msgstr "&Alle"
+
+#: Ui/MainWindow.cs:1229
+msgid "&Downloading"
+msgstr "&Download"
+
+#: Ui/MainWindow.cs:1230
+msgid "&Seeding"
+msgstr "&Seeding"
+
+#: Ui/MainWindow.cs:1231
+msgid "&Paused"
+msgstr "&Pausiert"
+
+#: Ui/MainWindow.cs:1232
+msgid "With &errors"
+msgstr "Mit &Fehlern"
+
+#: Ui/MainWindow.cs:1238
+msgid "&Show"
+msgstr "&Anzeigen"
+
+#: Ui/MainWindow.cs:1243
+msgid "Added &order"
+msgstr "&Reihenfolge des Hinzufügens"
+
+#: Ui/MainWindow.cs:1251
+msgid "&Ascending"
+msgstr "&Aufsteigend"
+
+#: Ui/MainWindow.cs:1253
+msgid "Des&cending"
+msgstr "A&bsteigend"
+
+#: Ui/MainWindow.cs:1255
+msgid "Sort &by"
+msgstr "&Sortieren nach"
+
+#: Ui/MainWindow.cs:1258
+msgid "&Columns..."
+msgstr "S&palten..."
+
+#: Ui/MainWindow.cs:1294
+msgid "&Pause or resume\tCtrl+P"
+msgstr "&Pausieren oder fortsetzen\tCtrl+P"
+
+#: Ui/MainWindow.cs:1295
+msgid "&Remove...\tDelete"
+msgstr "&Entfernen...\tDelete"
+
+#: Ui/MainWindow.cs:1296
+msgid "&Details..."
+msgstr "&Details..."
+
+#: Ui/MainWindow.cs:1297
+msgid "Open download &folder\tCtrl+E"
+msgstr "Download-&Ordner öffnen\tCtrl+E"
+
+#: Ui/MainWindow.cs:1299
+msgid "P&ause all"
+msgstr "&Alle pausieren"
+
+#: Ui/MainWindow.cs:1300
+msgid "Resu&me all"
+msgstr "Alle &fortsetzen"
+
+#: Ui/Notifier.cs:72
+#, csharp-format
+msgid "{0} finished downloading."
+msgstr "Download abgeschlossen: {0}."
+
+#: Ui/Notifier.cs:75
+#, csharp-format
+msgid "{0} stopped with an error: {1}."
+msgstr "{0} wurde wegen eines Fehlers gestoppt: {1}."
+
+#: Ui/Notifier.cs:83
+msgid "Torrents are stopped until the VPN is back."
+msgstr "Torrents sind gestoppt, bis das VPN wieder da ist."
+
+#: Ui/Notifier.cs:84
+#, csharp-format
+msgid "{0}. Torrents are stopped until the VPN is back."
+msgstr "{0}. Torrents sind gestoppt, bis das VPN wieder da ist."
+
+#: Ui/Notifier.cs:89
+msgid "Download finished"
+msgstr "Download abgeschlossen"
+
+#: Ui/Notifier.cs:98
+msgid "Torrent error"
+msgstr "Torrent-Fehler"
+
+#: Ui/Notifier.cs:129
+msgid "VPN lost"
+msgstr "VPN getrennt"
+
+#: Ui/Notifier.cs:132
+msgid "VPN lost. Torrents stopped."
+msgstr "VPN getrennt. Torrents gestoppt."
+
+#: Ui/Notifier.cs:137
+msgid "Ondine is protected by the VPN again."
+msgstr "Ondine ist wieder durch das VPN geschützt."
+
+#: Ui/Notifier.cs:138
+msgid "VPN back"
+msgstr "VPN wieder da"
+
+#: Ui/Notifier.cs:154
+msgid "Paused: metered network"
+msgstr "Pausiert: getaktete Verbindung"
+
+#: Ui/Notifier.cs:155
+msgid "Torrents resume when the network isn't metered any more."
+msgstr "Torrents werden fortgesetzt, sobald die Verbindung nicht mehr getaktet ist."
+
+#: Ui/Notifier.cs:157
+msgid "Paused: metered network."
+msgstr "Pausiert: getaktete Verbindung."
+
+#: Ui/Notifier.cs:162
+msgid "The network isn't metered any more, so torrents resumed."
+msgstr "Die Verbindung ist nicht mehr getaktet, die Torrents wurden fortgesetzt."
+
+#: Ui/Notifier.cs:163
+msgid "Resumed"
+msgstr "Fortgesetzt"
+
+#: Ui/Notifier.cs:190
+msgid "A torrent"
+msgstr "Ein Torrent"
+
+#: Ui/RemoveConfirmation.cs:24
+msgid "Remove torrent"
+msgid_plural "Remove torrents"
+msgstr[0] "Torrent entfernen"
+msgstr[1] "Torrents entfernen"
+
+#: Ui/RemoveConfirmation.cs:28
+msgid "&Remove, keep files"
+msgstr "&Entfernen, Dateien behalten"
+
+#: Ui/RemoveConfirmation.cs:28
+msgid "Remove and &delete files"
+msgstr "Entfernen und Dateien &löschen"
+
+#: Ui/RemoveConfirmation.cs:28
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: Ui/RemoveConfirmation.cs:43
+#, csharp-format
+msgid "Do you really want to remove {0}?"
+msgstr "{0} wirklich entfernen?"
+
+#: Ui/RemoveConfirmation.cs:47
+#, csharp-format
+msgid "Do you really want to remove this {0} torrent?"
+msgid_plural "Do you really want to remove these {0} torrents?"
+msgstr[0] "{0} Torrent wirklich entfernen?"
+msgstr[1] "Diese {0} Torrents wirklich entfernen?"
+
+#: Ui/RemoveConfirmation.cs:54
+#, csharp-format
+msgid "and {0} more"
+msgid_plural "and {0} more"
+msgstr[0] "und {0} weiterer"
+msgstr[1] "und {0} weitere"
+
+#: Ui/SettingsDialog.cs:30 Ui/SettingsDialog.cs:191
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: Ui/SettingsDialog.cs:41
+msgid "Connection"
+msgstr "Verbindung"
+
+#: Ui/SettingsDialog.cs:43
+msgid "VPN protection"
+msgstr "VPN-Schutz"
+
+#: Ui/SettingsDialog.cs:45
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+#: Ui/SettingsDialog.cs:152
+msgid "Settings applied"
+msgstr "Einstellungen übernommen"
+
+#: Ui/SettingsPages/ConnectionPage.cs:50
+msgid "Incoming &port (0 picks one at random):"
+msgstr "Eingehender &Port (0 für einen zufälligen):"
+
+#: Ui/SettingsPages/ConnectionPage.cs:52
+msgid "Maximum &connections:"
+msgstr "Maximale &Verbindungen:"
+
+#: Ui/SettingsPages/ConnectionPage.cs:54
+msgid "&Download limit in KB/s (0 for no limit):"
+msgstr "&Downloadlimit in KB/s (0 für kein Limit):"
+
+#: Ui/SettingsPages/ConnectionPage.cs:56
+msgid "&Upload limit in KB/s (0 for no limit):"
+msgstr "&Uploadlimit in KB/s (0 für kein Limit):"
+
+#: Ui/SettingsPages/ConnectionPage.cs:58
+msgid "Maximum active down&loads (0 for no limit):"
+msgstr "Maximal aktive Down&loads (0 für kein Limit):"
+
+#: Ui/SettingsPages/ConnectionPage.cs:60
+msgid "Maximum active &seeds (0 for no limit):"
+msgstr "Maximal aktive &Seeds (0 für kein Limit):"
+
+#: Ui/SettingsPages/ConnectionPage.cs:63
+msgid "Torrents over these limits wait as Queued."
+msgstr "Torrents über diesen Grenzen warten als „In Warteschlange“."
+
+#: Ui/SettingsPages/ConnectionPage.cs:66
+msgid "Pause on &metered networks"
+msgstr "Bei &getakteten Verbindungen pausieren"
+
+#: Ui/SettingsPages/ConnectionPage.cs:68
+msgid "You can still resume a paused torrent by hand."
+msgstr "Sie können einen pausierten Torrent trotzdem von Hand fortsetzen."
+
+#: Ui/SettingsPages/ConnectionPage.cs:73
+msgid "Seeding &goal:"
+msgstr "Seeding-&Ziel:"
+
+#: Ui/SettingsPages/ConnectionPage.cs:74
+msgid "Keep seeding"
+msgstr "Weiter seeden"
+
+#: Ui/SettingsPages/ConnectionPage.cs:75
+msgid "Stop at a ratio"
+msgstr "Bei einem Verhältnis stoppen"
+
+#: Ui/SettingsPages/ConnectionPage.cs:76
+msgid "Stop after seeding for a number of hours"
+msgstr "Nach einigen Stunden Seeding stoppen"
+
+#: Ui/SettingsPages/ConnectionPage.cs:80
+msgid "Stop at &ratio:"
+msgstr "Bei Verhältnis &anhalten:"
+
+#: Ui/SettingsPages/ConnectionPage.cs:81
+msgid "Stop after this many &hours:"
+msgstr "Nach so vielen Stunde&n anhalten:"
+
+#: Ui/SettingsPages/ConnectionPage.cs:84
+msgid "When a torrent reaches its goal, it stops seeding and shows as Paused."
+msgstr "Wenn ein Torrent sein Ziel erreicht, stoppt das Seeding und er wird als „Pausiert“ angezeigt."
+
+#: Ui/SettingsPages/ConnectionPage.cs:116
+#, csharp-format
+msgid "The port must be a whole number from {0} to {1}."
+msgstr "Der Port muss eine ganze Zahl von {0} bis {1} sein."
+
+#: Ui/SettingsPages/ConnectionPage.cs:118
+#, csharp-format
+msgid "Maximum connections must be a whole number from {0} to {1}."
+msgstr "Die maximale Anzahl der Verbindungen muss eine ganze Zahl von {0} bis {1} sein."
+
+#: Ui/SettingsPages/ConnectionPage.cs:120
+#, csharp-format
+msgid "The download limit must be a whole number of KB/s from {0} to {1}."
+msgstr "Das Downloadlimit muss eine ganze Zahl in KB/s von {0} bis {1} sein."
+
+#: Ui/SettingsPages/ConnectionPage.cs:122
+#, csharp-format
+msgid "The upload limit must be a whole number of KB/s from {0} to {1}."
+msgstr "Das Uploadlimit muss eine ganze Zahl in KB/s von {0} bis {1} sein."
+
+#: Ui/SettingsPages/ConnectionPage.cs:124
+#, csharp-format
+msgid "Maximum active downloads must be a whole number from {0} to {1}."
+msgstr "Die maximale Anzahl aktiver Downloads muss eine ganze Zahl von {0} bis {1} sein."
+
+#: Ui/SettingsPages/ConnectionPage.cs:126
+#, csharp-format
+msgid "Maximum active seeds must be a whole number from {0} to {1}."
+msgstr "Die maximale Anzahl aktiver Seeds muss eine ganze Zahl von {0} bis {1} sein."
+
+#: Ui/SettingsPages/ConnectionPage.cs:129
+#, csharp-format
+msgid "The ratio must be a number from {0} to {1}."
+msgstr "Das Verhältnis muss eine Zahl von {0} bis {1} sein."
+
+#: Ui/SettingsPages/ConnectionPage.cs:133
+#, csharp-format
+msgid "The hours must be a number from {0} to {1}."
+msgstr "Die Stunden müssen eine Zahl von {0} bis {1} sein."
+
+#. TRANSLATORS: The first interface language in Settings: whichever language Windows is in.
+#: Ui/SettingsPages/GeneralPage.cs:26
+msgid "System"
+msgstr "Systemsprache"
+
+#: Ui/SettingsPages/GeneralPage.cs:27
+msgid "Interface &language:"
+msgstr "&Sprache der Oberfläche:"
+
+#: Ui/SettingsPages/GeneralPage.cs:32
+msgid "&Start Ondine when I sign in to Windows"
+msgstr "Ondine beim &Anmelden an Windows starten"
+
+#: Ui/SettingsPages/GeneralPage.cs:35
+msgid "&Close to the system tray"
+msgstr "Beim Schließen in den &Infobereich minimieren"
+
+#: Ui/SettingsPages/GeneralPage.cs:37
+msgid "Ask &where to save and which files to download"
+msgstr "Fragen, &wo gespeichert und welche Dateien heruntergeladen werden"
+
+#: Ui/SettingsPages/GeneralPage.cs:40
+msgid "&Reserve disk space when adding"
+msgstr "Speicherplatz beim Hinzufügen &reservieren"
+
+#: Ui/SettingsPages/GeneralPage.cs:42
+msgid "Check for &updates on startup"
+msgstr "Beim Start nach &Updates suchen"
+
+#: Ui/SettingsPages/GeneralPage.cs:47
+msgid "Default download &folder:"
+msgstr "Standard-Download&ordner:"
+
+#: Ui/SettingsPages/GeneralPage.cs:59
+msgid "Show or hide Ondine from an&ywhere:"
+msgstr "Ondine &von überall anzeigen oder ausblenden:"
+
+#: Ui/SettingsPages/GeneralPage.cs:64
+msgid "To change the key, press the new one in the field, with Ctrl or Alt. Backspace turns it off."
+msgstr "Um die Taste zu ändern, drücken Sie die neue in diesem Feld, zusammen mit Ctrl oder Alt. Die Rücktaste schaltet sie aus."
+
+#: Ui/SettingsPages/GeneralPage.cs:96
+msgid "Choose the default download folder."
+msgstr "Wählen Sie den Standard-Downloadordner."
+
+#: Ui/SettingsPages/GeneralPage.cs:116
+msgid "Choose the default download folder"
+msgstr "Wählen Sie den Standard-Downloadordner"
+
+#: Ui/SettingsPages/HotkeyField.cs:42
+msgid "None"
+msgstr "Keine"
+
+#: Ui/SettingsPages/HotkeyField.cs:69
+msgid "Press the key together with Ctrl or Alt."
+msgstr "Drücken Sie die Taste zusammen mit Ctrl oder Alt."
+
+#: Ui/SettingsPages/NotificationsPage.cs:19
+msgid "Tell me when"
+msgstr "Benachrichtigen, wenn"
+
+#: Ui/SettingsPages/NotificationsPage.cs:21
+msgid "A download &finishes"
+msgstr "Ein Download ist &fertig"
+
+#: Ui/SettingsPages/NotificationsPage.cs:22
+msgid "The &VPN connection is lost"
+msgstr "Die &VPN-Verbindung ist getrennt"
+
+#: Ui/SettingsPages/NotificationsPage.cs:23
+msgid "The VPN connection is &back"
+msgstr "Die VPN-Verbindung ist &wieder da"
+
+#: Ui/SettingsPages/NotificationsPage.cs:24
+msgid "A torrent stops with an &error"
+msgstr "Ein Torrent stoppt mit einem F&ehler"
+
+#: Ui/SettingsPages/NotificationsPage.cs:25
+msgid "Torrents &pause on a metered network"
+msgstr "Torrents &pausieren bei getakteter Verbindung"
+
+#: Ui/SettingsPages/NotificationsPage.cs:28
+msgid "Show Windows &notifications"
+msgstr "Windows-Be&nachrichtigungen anzeigen"
+
+#: Ui/SettingsPages/NotificationsPage.cs:30
+msgid "Play Ondine's &sounds"
+msgstr "Ondine-&Klänge abspielen"
+
+#: Ui/SettingsPages/NotificationsPage.cs:32
+msgid "Windows also plays its own sound with each notification. To turn it off for Ondine, open Windows Settings, then System, then Notifications, then Ondine, and turn off \"Play a sound when a notification arrives\"."
+msgstr "Windows spielt bei jeder Benachrichtigung auch einen eigenen Ton ab. Um ihn für Ondine auszuschalten, öffnen Sie die Windows-Einstellungen, dann „System“, dann „Benachrichtigungen“, dann Ondine, und schalten Sie „Beim Eingang einer Benachrichtigung einen Sound wiedergeben“ aus."
+
+#: Ui/SettingsPages/SettingsApplier.cs:90
+msgid "The settings couldn't be saved, so they last only until Ondine closes."
+msgstr "Die Einstellungen konnten nicht gespeichert werden und gelten nur, bis Ondine geschlossen wird."
+
+#: Ui/SettingsPages/SettingsApplier.cs:129
+msgid "Language changed"
+msgstr "Sprache geändert"
+
+#: Ui/SettingsPages/SettingsApplier.cs:136
+msgid "Windows didn't let Ondine start when you sign in."
+msgstr "Windows hat nicht erlaubt, dass Ondine bei der Anmeldung startet."
+
+#: Ui/SettingsPages/SettingsApplier.cs:137
+msgid "Windows didn't let Ondine stop starting when you sign in."
+msgstr "Windows hat nicht erlaubt, den Start von Ondine bei der Anmeldung abzuschalten."
+
+#: Ui/SettingsPages/SettingsApplier.cs:156
+msgid "The connection settings couldn't be applied."
+msgstr "Die Verbindungseinstellungen konnten nicht übernommen werden."
+
+#: Ui/SettingsPages/SettingsApplier.cs:171
+msgid "The limits on active torrents couldn't be applied."
+msgstr "Die Begrenzungen für aktive Torrents konnten nicht übernommen werden."
+
+#: Ui/SettingsPages/SettingsApplier.cs:181
+msgid "Pausing on metered networks couldn't be changed."
+msgstr "Das Pausieren bei getakteten Verbindungen konnte nicht geändert werden."
+
+#: Ui/SettingsPages/SettingsApplier.cs:196
+msgid "VPN protection couldn't be changed."
+msgstr "Der VPN-Schutz konnte nicht geändert werden."
+
+#: Ui/SettingsPages/VpnPage.cs:39
+msgid "&Use VPN protection (the kill switch)"
+msgstr "VPN-Schutz &verwenden (Kill Switch)"
+
+#: Ui/SettingsPages/VpnPage.cs:41
+msgid "With VPN protection on, torrents connect only through the adapter chosen here, and stop the moment its address goes or changes."
+msgstr "Mit aktiviertem VPN-Schutz verbinden sich Torrents nur über den hier gewählten Adapter und stoppen, sobald seine Adresse wegfällt oder sich ändert."
+
+#: Ui/SettingsPages/VpnPage.cs:46
+msgid "VPN &network adapter:"
+msgstr "VPN-&Netzwerkadapter:"
+
+#: Ui/SettingsPages/VpnPage.cs:56
+msgid "Show a&ll adapters"
+msgstr "A&lle Adapter anzeigen"
+
+#: Ui/SettingsPages/VpnPage.cs:63
+msgid "Automatically r&esume torrents when the VPN is back"
+msgstr "Torrents automatisch &fortsetzen, wenn das VPN wieder da ist"
+
+#: Ui/SettingsPages/VpnPage.cs:68
+msgid "Current &state:"
+msgstr "Aktueller &Zustand:"
+
+#: Ui/SettingsPages/VpnPage.cs:74
+msgid "Proxy-based tools, such as Xray, sing-box, v2rayN, Hiddify or Outline, appear here only in their TUN mode, which makes them a network adapter. Turn it on in the tool first."
+msgstr "Proxy-basierte Werkzeuge wie Xray, sing-box, v2rayN, Hiddify oder Outline erscheinen hier nur im TUN-Modus, der sie zu einem Netzwerkadapter macht. Schalten Sie ihn zuerst im Werkzeug ein."
+
+#: Ui/SettingsPages/VpnPage.cs:102 Ui/StatusBarText.cs:59 Ui/TrayTooltip.cs:24
+msgid "Protected by the VPN"
+msgstr "Durch das VPN geschützt"
+
+#: Ui/SettingsPages/VpnPage.cs:104 Ui/StatusBarText.cs:61 Ui/TrayTooltip.cs:25
+msgid "Blocked, the VPN is off"
+msgstr "Blockiert, das VPN ist aus"
+
+#: Ui/SettingsPages/VpnPage.cs:105 Ui/StatusBarText.cs:62
+#, csharp-format
+msgid "Blocked: {0}"
+msgstr "Blockiert: {0}"
+
+#: Ui/SettingsPages/VpnPage.cs:106
+msgid "Off"
+msgstr "Aus"
+
+#. TRANSLATORS: A network adapter in Settings: its name, then the driver's description of it.
+#: Ui/SettingsPages/VpnPage.cs:119
+#, csharp-format
+msgid "{0} ({1})"
+msgstr "{0} ({1})"
+
+#: Ui/SettingsPages/VpnPage.cs:124
+msgid "Choose the VPN's network adapter, or turn VPN protection off."
+msgstr "Wählen Sie den Netzwerkadapter des VPN, oder schalten Sie den VPN-Schutz aus."
+
+#: Ui/SettingsPages/VpnPage.cs:145
+#, csharp-format
+msgid "Refreshed, {0} adapter"
+msgid_plural "Refreshed, {0} adapters"
+msgstr[0] "Aktualisiert, {0} Adapter"
+msgstr[1] "Aktualisiert, {0} Adapter"
+
+#. TRANSLATORS: The adapter chosen in Settings, which isn't there now.
+#: Ui/SettingsPages/VpnPage.cs:172
+#, csharp-format
+msgid "{0} (not connected)"
+msgstr "{0} (nicht verbunden)"
+
+#: Ui/StatusBarText.cs:40
+#, csharp-format
+msgid "{0} torrent"
+msgid_plural "{0} torrents"
+msgstr[0] "{0} Torrent"
+msgstr[1] "{0} Torrents"
+
+#: Ui/StatusBarText.cs:41
+#, csharp-format
+msgid "Showing {0} of {1}"
+msgstr "{0} von {1} angezeigt"
+
+#: Ui/StatusBarText.cs:48
+#, csharp-format
+msgid "Down {0}, up {1}"
+msgstr "Download {0}, Upload {1}"
+
+#: Ui/StatusBarText.cs:66
+msgid "Paused on a metered network"
+msgstr "Pausiert wegen getakteter Verbindung"
+
+#. TRANSLATORS: The VPN's state, then that torrents are paused on a metered network.
+#: Ui/StatusBarText.cs:74
+#, csharp-format
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
+#: Ui/TorrentActions.cs:35
+#, csharp-format
+msgid "Paused {0}"
+msgstr "Pausiert: {0}"
+
+#: Ui/TorrentActions.cs:36
+#, csharp-format
+msgid "Paused {0} torrent"
+msgid_plural "Paused {0} torrents"
+msgstr[0] "{0} Torrent pausiert"
+msgstr[1] "{0} Torrents pausiert"
+
+#: Ui/TorrentActions.cs:43
+#, csharp-format
+msgid "Resumed {0}"
+msgstr "Fortgesetzt: {0}"
+
+#: Ui/TorrentActions.cs:44
+#, csharp-format
+msgid "Resumed {0} torrent"
+msgid_plural "Resumed {0} torrents"
+msgstr[0] "{0} Torrent fortgesetzt"
+msgstr[1] "{0} Torrents fortgesetzt"
+
+#: Ui/TorrentActions.cs:48
+msgid "Resume blocked, your VPN is off"
+msgstr "Fortsetzen blockiert, Ihr VPN ist aus"
+
+#: Ui/TorrentActions.cs:51
+msgid "No torrent is selected."
+msgstr "Kein Torrent ausgewählt."
+
+#: Ui/TorrentActions.cs:54
+msgid "There are no torrents."
+msgstr "Es gibt keine Torrents."
+
+#: Ui/TorrentActions.cs:75
+#, csharp-format
+msgid "Can't resume {0}: not enough disk space"
+msgstr "{0} kann nicht fortgesetzt werden: nicht genug Speicherplatz"
+
+#: Ui/TorrentActions.cs:77
+#, csharp-format
+msgid "Can't resume {0} torrent: not enough disk space"
+msgid_plural "Can't resume {0} torrents: not enough disk space"
+msgstr[0] "{0} Torrent kann nicht fortgesetzt werden: nicht genug Speicherplatz"
+msgstr[1] "{0} Torrents können nicht fortgesetzt werden: nicht genug Speicherplatz"
+
+#: Ui/TorrentActions.cs:91
+#, csharp-format
+msgid "Removed {0}"
+msgstr "Entfernt: {0}"
+
+#: Ui/TorrentActions.cs:92
+#, csharp-format
+msgid "Removed {0} and its files"
+msgstr "Mit Dateien entfernt: {0}"
+
+#: Ui/TorrentActions.cs:93
+#, csharp-format
+msgid "Removed {0} torrent"
+msgid_plural "Removed {0} torrents"
+msgstr[0] "{0} Torrent entfernt"
+msgstr[1] "{0} Torrents entfernt"
+
+#: Ui/TorrentActions.cs:94
+#, csharp-format
+msgid "Removed {0} torrent and its files"
+msgid_plural "Removed {0} torrents and their files"
+msgstr[0] "{0} Torrent mit Dateien entfernt"
+msgstr[1] "{0} Torrents mit Dateien entfernt"
+
+#: Ui/TorrentActions.cs:103
+#, csharp-format
+msgid "Can't pause {0}."
+msgstr "{0} kann nicht pausiert werden."
+
+#: Ui/TorrentActions.cs:104
+#, csharp-format
+msgid "{0} torrent couldn't be paused:"
+msgid_plural "{0} torrents couldn't be paused:"
+msgstr[0] "{0} Torrent konnte nicht pausiert werden:"
+msgstr[1] "{0} Torrents konnten nicht pausiert werden:"
+
+#: Ui/TorrentActions.cs:112
+#, csharp-format
+msgid "Can't resume {0}."
+msgstr "{0} kann nicht fortgesetzt werden."
+
+#: Ui/TorrentActions.cs:113
+#, csharp-format
+msgid "{0} torrent couldn't be resumed:"
+msgid_plural "{0} torrents couldn't be resumed:"
+msgstr[0] "{0} Torrent konnte nicht fortgesetzt werden:"
+msgstr[1] "{0} Torrents konnten nicht fortgesetzt werden:"
+
+#: Ui/TorrentActions.cs:121
+#, csharp-format
+msgid "Can't remove {0}."
+msgstr "{0} kann nicht entfernt werden."
+
+#: Ui/TorrentActions.cs:122
+#, csharp-format
+msgid "{0} torrent couldn't be removed:"
+msgid_plural "{0} torrents couldn't be removed:"
+msgstr[0] "{0} Torrent konnte nicht entfernt werden:"
+msgstr[1] "{0} Torrents konnten nicht entfernt werden:"
+
+#: Ui/TorrentActions.cs:130
+#, csharp-format
+msgid "{0} file couldn't be deleted. Another program may be using it; close it, then delete the file yourself."
+msgid_plural "{0} files couldn't be deleted. Another program may be using them; close it, then delete the files yourself."
+msgstr[0] "{0} Datei konnte nicht gelöscht werden. Vielleicht verwendet ein anderes Programm sie; schließen Sie es und löschen Sie die Datei dann selbst."
+msgstr[1] "{0} Dateien konnten nicht gelöscht werden. Vielleicht verwendet ein anderes Programm sie; schließen Sie es und löschen Sie die Dateien dann selbst."
+
+#: Ui/TorrentActions.cs:136
+#, csharp-format
+msgid "Can't show the details of {0}."
+msgstr "{0}: Die Details können nicht angezeigt werden."
+
+#: Ui/TorrentActions.cs:142
+msgid "That torrent is no longer in the list."
+msgstr "Dieser Torrent ist nicht mehr in der Liste."
+
+#: Ui/TorrentActions.cs:143
+#, csharp-format
+msgid "{0} is no longer in the list."
+msgstr "{0} ist nicht mehr in der Liste."
+
+#: Ui/TorrentActions.cs:147
+#, csharp-format
+msgid "The folder {0} doesn't exist."
+msgstr "Der Ordner {0} existiert nicht."
+
+#: Ui/TorrentActions.cs:150
+#, csharp-format
+msgid "Can't open the folder {0}."
+msgstr "Der Ordner {0} kann nicht geöffnet werden."
+
+#: Ui/TorrentAdder.cs:117
+msgid "Magnet link"
+msgstr "Magnet-Link"
+
+#: Ui/TorrentAdder.cs:135
+msgid "the magnet link"
+msgstr "Der Magnet-Link"
+
+#: Ui/TorrentAdder.cs:136
+#, csharp-format
+msgid "Can't add {0}."
+msgstr "{0} kann nicht hinzugefügt werden."
+
+#. TRANSLATORS: The tray icon's menu. Its mnemonics (the letters after &) must differ from each other.
+#: Ui/TrayIcon.cs:104
+msgid "&Show Ondine"
+msgstr "Ondine &anzeigen"
+
+#: Ui/TrayIcon.cs:105
+msgid "&Pause all"
+msgstr "Alle &pausieren"
+
+#: Ui/TrayIcon.cs:106
+msgid "&Resume all"
+msgstr "Alle &fortsetzen"
+
+#: Ui/TrayIcon.cs:108
+msgid "E&xit"
+msgstr "B&eenden"
+
+#. TRANSLATORS: In the tray icon's tooltip: how many torrents are downloading now.
+#: Ui/TrayTooltip.cs:22
+#, csharp-format
+msgid "{0} downloading"
+msgid_plural "{0} downloading"
+msgstr[0] "{0} wird heruntergeladen"
+msgstr[1] "{0} werden heruntergeladen"
+
+#. TRANSLATORS: The tray icon's tooltip: the app's name, the VPN's state, then what it's doing.
+#: Ui/TrayTooltip.cs:33
+#, csharp-format
+msgid "{0}: {1}, {2}"
+msgstr "{0}: {1}, {2}"
+
+#: Ui/UpdateDialog.cs:33
+#, csharp-format
+msgid "Update available: Ondine {0}"
+msgstr "Update verfügbar: Ondine {0}"
+
+#: Ui/UpdateDialog.cs:43
+#, csharp-format
+msgid "Ondine {0} is available. You have version {1}."
+msgstr "Ondine {0} ist verfügbar. Sie haben Version {1}."
+
+#: Ui/UpdateDialog.cs:46
+#, csharp-format
+msgid "Download size: {0}"
+msgstr "Downloadgröße: {0}"
+
+#: Ui/UpdateDialog.cs:49
+msgid "&Release notes:"
+msgstr "&Versionshinweise:"
+
+#: Ui/UpdateDialog.cs:52
+msgid "There are no release notes for this version."
+msgstr "Für diese Version gibt es keine Versionshinweise."
+
+#: Ui/UpdateDialog.cs:57
+msgid "Download progress:"
+msgstr "Downloadfortschritt:"
+
+#: Ui/UpdateDialog.cs:61
+msgid "&Install now"
+msgstr "&Jetzt installieren"
+
+#: Ui/UpdateDialog.cs:62
+msgid "&Later"
+msgstr "&Später"
+
+#: Ui/UpdateDialog.cs:150
+msgid "Downloading the update"
+msgstr "Das Update wird heruntergeladen"
+
+#: Ui/UpdateDialog.cs:178
+msgid "The update couldn't be downloaded or wasn't signed by Oire, so nothing was installed. Try again later."
+msgstr "Das Update konnte nicht heruntergeladen werden oder war nicht von Oire signiert, daher wurde nichts installiert. Versuchen Sie es später erneut."
+
+#: Ui/UpdateDialog.cs:197
+#, csharp-format
+msgid "{0} downloaded"
+msgstr "{0} heruntergeladen"
