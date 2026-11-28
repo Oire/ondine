@@ -139,8 +139,8 @@ internal sealed class TorrentListView: ListView, IDisposable {
     public void Choose(string? focusedId, IEnumerable<string> selectedIds) => Apply(Model.Choose(focusedId, selectedIds));
 
     /// <summary>
-    /// Replaces the columns with <paramref name="columns"/>, Name first. Each fits its heading; Name is then
-    /// widened to fit the longest name.
+    /// Replaces the columns with <paramref name="columns"/>, Name first. Each fits its heading and the widest
+    /// values it typically shows, in the interface language; Name is then widened to fit the longest name.
     /// </summary>
     public void SetColumns(IEnumerable<ColumnId> columns) {
         _columns = Columns.Arrange(columns);
@@ -151,6 +151,7 @@ internal sealed class TorrentListView: ListView, IDisposable {
         }
 
         FitHeadings();
+        FitSamples();
         WidenNameColumn();
         ShowSortIndicatorFor(Model.SortBy, Model.Direction);
         Refresh();
@@ -243,16 +244,35 @@ internal sealed class TorrentListView: ListView, IDisposable {
         DeleteColumn(spare);
     }
 
+    /// <summary>
+    /// Widens every column but Name, which <see cref="WidenNameColumn"/> takes care of, to fit its
+    /// <see cref="Columns.Samples"/>, so a value such as "Downloading" or "1023 MB" isn't cut short. Exact
+    /// widths don't stretch the last column, as "fit the heading" does.
+    /// </summary>
+    private void FitSamples() {
+        for (var column = 0; column < _columns.Count; column++) {
+            var needed = Columns.Samples(_columns[column])
+                .Select(sample => GetTextExtent(sample).Width + CellPadding)
+                .DefaultIfEmpty(0)
+                .Max();
+
+            if (needed > GetColumnWidth(column)) {
+                SetColumnWidth(column, needed);
+            }
+        }
+    }
+
+    /// <summary>The room a report-view cell keeps around its text, on both sides.</summary>
+    private int CellPadding => FromDip(16);
+
     /// <summary>Widens Name, never narrows it, to fit its heading and every name.</summary>
     private void WidenNameColumn() {
         if (ColumnCount == 0) {
             return;
         }
 
-        // The padding a report-view cell has around its text, on both sides.
-        var padding = FromDip(16);
         var needed = Model.All
-            .Select(torrent => GetTextExtent(Columns.Cell(torrent, ColumnId.Name)).Width + padding)
+            .Select(torrent => GetTextExtent(Columns.Cell(torrent, ColumnId.Name)).Width + CellPadding)
             .DefaultIfEmpty(0)
             .Max();
 

@@ -163,14 +163,15 @@ public sealed class MainWindowTests: IDisposable {
     });
 
     /// <summary>
-    /// Each column is about as wide as its heading, not wider: wxWidgets' "fit the heading" stretches a column to
-    /// the whole list while it's the last one.
+    /// Each column is as wide as its heading or its widest sample value, whichever is wider, and not much wider:
+    /// wxWidgets' "fit the heading" stretches a column to the whole list while it's the last one.
     /// </summary>
-    private static void EachColumnFitsItsHeadingOnly(ListCtrl list) {
+    private static void EachColumnFitsItsHeadingAndSamplesOnly(TorrentListView list) {
         list.ColumnCount.Should().BeGreaterThan(0);
         for (var column = 0; column < list.ColumnCount; column++) {
             var heading = Heading(list, column);
-            var text = list.GetTextExtent(heading).Width;
+            var text = Columns.Samples(list.VisibleColumns[column]).Append(heading)
+                .Max(sample => list.GetTextExtent(sample).Width);
             list.GetColumnWidth(column).Should().BeInRange(text, text + list.FromDip(48), heading);
         }
     }
@@ -179,8 +180,80 @@ public sealed class MainWindowTests: IDisposable {
     public Task NoColumn_FillsTheList_WhenTheWindowOpens() => WithWindow(window => {
         window.Layout();
 
-        EachColumnFitsItsHeadingOnly(window.TorrentList);
+        EachColumnFitsItsHeadingAndSamplesOnly(window.TorrentList);
     });
+
+    [Fact]
+    public void TheSamples_HoldTheWidestTypicalValues() {
+        using var culture = new CultureScope("en-US");
+
+        Columns.Samples(ColumnId.Name).Should().BeEmpty("Name is widened to fit the names themselves");
+        Columns.Samples(ColumnId.Status).Should().Contain(["Fetching details", "Downloading", "Blocked by VPN"]);
+        Columns.Samples(ColumnId.Size).Should().Contain(["Unknown", "1023 bytes", "1023 MB", "99.9 GB", "9.99 GB"]);
+        Columns.Samples(ColumnId.DownloadSpeed).Should().Contain(["1023 KB/s", "99.9 KB/s", "9.99 MB/s"]);
+        Columns.Samples(ColumnId.Seeds).Should().Equal("9,999 of 9,999");
+        Columns.Samples(ColumnId.Peers).Should().Equal("9,999 of 9,999");
+        Columns.Samples(ColumnId.TimeLeft).Should().Contain(["Unknown", "25 days 23 hours", "23 hours 25 minutes"]);
+        Columns.Samples(ColumnId.Progress).Should().Contain("99.9%");
+        Columns.Samples(ColumnId.Ratio).Should().Equal("99.99");
+    }
+
+    /// <summary>
+    /// The width the list view itself gives a column to show every one of <paramref name="values"/> whole
+    /// (<c>LVSCW_AUTOSIZE</c>), measured in a list of its own with the same font, the values in a second column, as
+    /// every column but Name is.
+    /// </summary>
+    private static int NativeWidth(Window parent, ListCtrl like, IEnumerable<string> values) {
+        var probe = new ListView(parent, style: ListCtrlStyle.Report);
+        try {
+            if (like.Font is { } font) {
+                probe.Font = font;
+            }
+
+            probe.AppendColumn(String.Empty, width: 50);
+            probe.AppendColumn(String.Empty, width: 50);
+            probe.AppendColumn(String.Empty, width: 50);
+            var row = 0L;
+            foreach (var value in values) {
+                probe.InsertItem(row, String.Empty);
+                probe.SetItem(row, 1, value);
+                row++;
+            }
+
+            // wxWidgets' wxLIST_AUTOSIZE: fit the values, whatever the heading.
+            probe.SetColumnWidth(1, -1);
+            return probe.GetColumnWidth(1);
+        } finally {
+            probe.Destroy();
+        }
+    }
+
+    public static TheoryData<string> Languages() => new(Oire.Ondine.Utils.LanguageList.SupportedCodes);
+
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public Task NoSampleValue_IsCutOff_InAnyLanguage(string language) =>
+        WindowCatalog.Run("MainWindow", language, show: true, (_, built) => {
+            var window = built.Should().BeOfType<MainWindow>().Subject;
+            var list = window.TorrentList;
+            ApplyAllColumns(window);
+
+            for (var column = 1; column < list.ColumnCount; column++) {
+                var id = list.VisibleColumns[column];
+                var samples = Columns.Samples(id).ToList();
+                var cells = Enumerable.Range(0, list.Model.Rows.Count).Select(row => list.CellText(row, id));
+                var needed = NativeWidth(window, list, [.. samples, .. cells]);
+                list.GetColumnWidth(column).Should().BeGreaterThanOrEqualTo(needed,
+                    $"{Heading(list, column)} shows {String.Join(", ", samples.Take(5))}... whole in {language}");
+            }
+        });
+
+    /// <summary>Shows every column, so each one's width is checked.</summary>
+    private static void ApplyAllColumns(MainWindow window) {
+        if (window.TorrentList.ColumnCount < Enum.GetValues<ColumnId>().Length) {
+            window.ApplyColumns(Enum.GetValues<ColumnId>());
+        }
+    }
 
     /// <summary>Columns shown, hidden and reordered: fewer, Name alone, and the defaults in another order.</summary>
     private static readonly ColumnId[][] ColumnChanges = [
@@ -205,7 +278,7 @@ public sealed class MainWindowTests: IDisposable {
         window.ApplyColumns(columns);
 
         list.ColumnCount.Should().Be(Columns.Arrange(columns).Count);
-        EachColumnFitsItsHeadingOnly(list);
+        EachColumnFitsItsHeadingAndSamplesOnly(list);
     });
 
     [Fact]

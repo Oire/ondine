@@ -11,7 +11,8 @@ internal static class Columns {
     /// <summary>
     /// The width a column is fitted with: wxWidgets' <c>wxLIST_AUTOSIZE_USEHEADER</c>, which fits it to its
     /// heading, so no heading is cut off while the list is empty. It stretches the last column over the rest of
-    /// the list, so a list's columns are fitted once they all exist, with a spare one last.
+    /// the list, so a list's columns are fitted once they all exist, with a spare one last. The torrent list then
+    /// widens each column to fit its <see cref="Samples"/>.
     /// </summary>
     public const int FitHeading = -2;
 
@@ -74,6 +75,58 @@ internal static class Columns {
             ColumnId.TimeLeft => torrent.IsComplete ? String.Empty : Formatting.TimeLeft(torrent.TimeLeft),
             _ => Formatting.Ratio(torrent.Ratio),
         };
+    }
+
+    /// <summary>
+    /// The widest values <paramref name="column"/> typically shows, in the interface language: each status word,
+    /// the longest number in each unit ("1023 MB", "99.9 KB/s"), "9,999 of 9,999", the longest forms of a time
+    /// left, "Unknown". The list makes each column wide enough for these as well as its heading. Name has none:
+    /// it's widened to fit the names themselves.
+    /// </summary>
+    public static IEnumerable<string> Samples(ColumnId column) => column switch {
+        ColumnId.Name => [],
+        ColumnId.Status => Enum.GetValues<TorrentStatus>().Select(Formatting.Status),
+        ColumnId.Progress => [Formatting.Percent(0.999), Formatting.Percent(1)],
+        // Bytes, then KB, MB, GB and TB.
+        ColumnId.Size => [_("Unknown"), .. InEachUnit([1, Kilobyte, Megabyte, Gigabyte, Terabyte], Formatting.Size)],
+        // KB/s, then MB/s.
+        ColumnId.DownloadSpeed or ColumnId.UploadSpeed => InEachUnit([Kilobyte, Megabyte], Formatting.Speed),
+        ColumnId.Seeds or ColumnId.Peers => [Swarm(9999, 9999)],
+        ColumnId.TimeLeft => TimeLeftSamples(),
+        _ => [Formatting.Ratio(99.99)],
+    };
+
+    private const long Kilobyte = 1024;
+    private const long Megabyte = Kilobyte * 1024;
+    private const long Gigabyte = Megabyte * 1024;
+    private const long Terabyte = Gigabyte * 1024;
+
+    /// <summary>
+    /// The widest numbers each unit shows, written by <paramref name="format"/>: 1023, 99.9 and 9.99 of it. Digits
+    /// may differ in width, and a decimal separator is narrower than a digit, so each form is measured.
+    /// </summary>
+    private static IEnumerable<string> InEachUnit(long[] units, Func<long, string> format) =>
+        units.SelectMany(unit => new[] { 1023 * unit, (long)(99.9 * unit), (long)(9.99 * unit) }).Select(format);
+
+    /// <summary>
+    /// "Unknown", and a time left in each pair of units, with numbers that take each plural form in the languages
+    /// Ondine has: one (1, 21), two (2, Hebrew's own), a few (22, 23) and many (11, 25).
+    /// </summary>
+    private static IEnumerable<string> TimeLeftSamples() {
+        int[] numbers = [1, 2, 11, 21, 22, 23, 25];
+        int[] hours = [1, 2, 11, 21, 22, 23];
+
+        yield return Formatting.TimeLeft(null);
+        foreach (var large in numbers) {
+            foreach (var small in hours) {
+                yield return Formatting.TimeLeft(new TimeSpan(large, small, 0, 0));
+            }
+
+            foreach (var small in numbers) {
+                yield return Formatting.TimeLeft(new TimeSpan(0, Math.Min(large, 23), small, 0));
+                yield return Formatting.TimeLeft(new TimeSpan(0, 0, large, small));
+            }
+        }
     }
 
     /// <summary>The connected peers, and those in the whole swarm when a tracker said: "3 of 120".</summary>
