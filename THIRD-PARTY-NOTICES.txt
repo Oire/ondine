@@ -2,7 +2,7 @@ Ondine: third-party notices
 ==============================================================================
 
 Ondine is Copyright © 2026 Oire Software and is licensed under the Apache
-License, Version 2.0: see the LICENSE file next to this one.
+License, Version 2.0: see LICENSE.txt next to this file.
 
 ondine.exe and the files installed with it contain the third-party components
 listed below. Each one is distributed under its own license, reproduced here.

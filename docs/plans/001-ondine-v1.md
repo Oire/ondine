@@ -45,7 +45,7 @@ plan and shares no code.
 - [x] Every window passes an automated layout check (no overlapping controls, nothing outside its window, no clipped label), and screenshots of every window in English and Hebrew are written for review
 - [ ] Help → User manual (F1) opens the HTML manual in the interface language, and Help → About is Shift+F1
 - [ ] Ondine checks for updates on startup and from Help, shows an accessible "Update available" dialog, and installs a signed update
-- [ ] The Inno Setup installer registers `.torrent` files and `magnet:` links and creates the Start-menu shortcut toasts need
+- [x] The Inno Setup installer registers `.torrent` files and `magnet:` links and creates the Start-menu shortcut toasts need
 - [ ] all validation commands pass
 
 ## Validation commands
@@ -952,27 +952,33 @@ Paths below are relative to each repository's root. Read them on GitHub, or in a
 - Create: `installer/Languages/Custom.{en,ru,uk,fr,he,de}.isl`
 - Create: `tests/Ondine.Tests/InstallerTests.cs`
 - Modify: `.gitignore` (`installer/signing.json`, `installer/deploy.json`, `installer/Output/`, if PlanCake's doesn't already cover them)
+- As built: `.gitignore` already had all three (Task 1). Also `src/Ondine/Ondine.csproj` and `THIRD-PARTY-NOTICES.txt`.
 
 #### Steps
-- [ ] Adapt PlanCake's installer files:
+- [x] Adapt PlanCake's installer files:
   - A new permanent `AppId`; `DefaultDirName={autopf}\Oire\Ondine`.
   - Dependencies: only the base **.NET 10 Runtime**. The app doesn't use WinForms or WPF, so it needs neither the Desktop Runtime nor WebView2.
   - `Build-Installer.ps1` without PlanCake's `Compile-Translations.ps1` step, since the build embeds the catalogs, and without the portable zip. PlanCake's `build-installer.bat` wrapper isn't copied: the script runs from PowerShell, and the repository stays LF-only.
   - The `[Files]` list matching `$ShippedItems` in `Build-Installer.ps1`, including wxKit's native libraries next to the exe, `sounds\` and `THIRD-PARTY-NOTICES.txt`. Task 21 adds `help\`.
   - The uninstaller removes the `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` value `Ondine` that `AutostartService` writes (`[UninstallDelete]` can't reach the registry, so `[Registry]` with `Flags: uninsdeletevalue dontcreatekey`).
   - Signing through the same Azure setup. The `-Appcast` and `-Deploy` switches come in Task 20.
-- [ ] Create the Start-menu shortcut in `[Icons]` at `{autoprograms}\Oire\Ondine`, which matches `App.ToastShortcutPath`, with `AppUserModelID: "Oire.Ondine"`, which matches `App.AppUserModelId`.
-- [ ] Register file associations in `[Registry]`, after PlanCake's pattern:
+  - As built: the app publishes as one file, as PlanCake does (`PublishSingleFile` in `Ondine.csproj`, framework-dependent), so what ships is `ondine.exe`, `wxkitnative.dll` (the only native library wxKit 0.1.1 brings), `sounds\`, `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt`. `LICENSE.txt` is new: the notices point to it, and Apache 2.0 asks for the license to go with the program; the `.csproj` copies the repository's `LICENSE` under that name, as PlanCake's does. The publish output is `src/Ondine/bin/Release/publish`. `Build-Installer.ps1` also stops when the publish folder holds an item that is neither in `$ShippedItems` nor in `$UnshippedItems` (only `ondine.pdb`), so a new native library after a wxKit update can't be left out silently. The installer is for everyone (`PrivilegesRequired=admin`, as PlanCake's), and its paths and registry keys use `{autopf}`, `{autoprograms}` and `HKA`, so a per-user install would also be right. `MinVersion` is 10.0.19041, the target framework's. Ondine has no icon yet, so the wizard keeps Inno Setup's. As PlanCake's does, the uninstaller asks (default No, silent means No) whether to delete the data folder; the downloaded files are never touched. Nothing is signed here: without `signing.json` the script warns and builds unsigned.
+- [x] Create the Start-menu shortcut in `[Icons]` at `{autoprograms}\Oire\Ondine`, which matches `App.ToastShortcutPath`, with `AppUserModelID: "Oire.Ondine"`, which matches `App.AppUserModelId`.
+  - As built: there is no program group; this is the one Start-menu shortcut, plus an optional desktop one (unchecked task).
+- [x] Register file associations in `[Registry]`, after PlanCake's pattern:
   - The ProgID `Ondine.Torrent` (open verb `"{app}\ondine.exe" "%1"`), listed in `.torrent` `OpenWithProgids`.
   - A `magnet` URL protocol (`URL Protocol` value, the same open command).
   - `Capabilities` with `FileAssociations` and `URLAssociations`, and `RegisteredApplications`.
   - Never take over the default silently; the user picks Ondine in Windows' Default apps.
-- [ ] Write `Custom.<code>.isl` for all six languages, each with every key of `Custom.en.isl`, saved as UTF-8 with a BOM.
-- [ ] `InstallerTests`, after PlanCake's:
+  - As built: magnet links get their own ProgID, `Ondine.Magnet` (a URL type with `URL Protocol` and the open command), which `URLAssociations` names. The `magnet` key itself is written only when no program handles magnet links yet or Ondine already does (`MagnetSchemeIsFree`, decided once from HKCR); writing it over another client's command would take magnet links away from that client. It carries no uninstall flag: `RemoveMagnetScheme` deletes it on uninstall only while its command is still Ondine's. Also an `Applications\ondine.exe` entry with `SupportedTypes` `.torrent`, as PlanCake has. The extension's default value is never written.
+- [x] Write `Custom.<code>.isl` for all six languages, each with every key of `Custom.en.isl`, saved as UTF-8 with a BOM.
+  - As built: `AppDescription` (the About box's tagline without its period, also the shortcut's comment and the Default apps description), `TorrentFileType`, `MagnetLinkType` and `RemoveUserData`, in the glossaries' terms. Inno Setup 6 ships Russian, Ukrainian, French, Hebrew and German message files, so `[Languages]` follows PlanCake's lines exactly.
+- [x] `InstallerTests`, after PlanCake's:
   - Every `.isl` has all keys and a BOM.
   - Every language has a `[Languages]` line.
   - `[Files]` matches `$ShippedItems`.
   - The `[Icons]` shortcut path and `AppUserModelID` equal `App.ToastShortcutPath` and `App.AppUserModelId`.
+  - As built: 43 tests, also: no empty message, the `.isl` set equals `LanguageList.SupportedCodes`, the script's BOM, the publish folder the script and the `.iss` share, the exe name, the install folder, the Run value line (HKCU, `ValueType: none`, `AutostartService.ValueName`), `RegisteredApplications` and both capabilities, `OpenWithProgids`, no value on the `.torrent` key, every `magnet` key line under `Check: MagnetSchemeIsFree` with no uninstall flag, only the open verb, the quoted `"%1"` in all four open commands, and `Dependency_AddDotNet100` as the only dependency. `Build-Installer.ps1` built `ondine-v1.0.0.32-setup.exe` (unsigned, about 9.6 MB) with no ISCC warnings; the installer was not run (it would write the real registry and Start menu).
 
 ### Task 20: Automatic updates
 
