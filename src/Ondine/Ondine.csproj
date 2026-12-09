@@ -73,7 +73,7 @@
     <PackageReference Include="GitVersion.MsBuild" Version="7.0.1">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="11.0.100" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="11.0.101" PrivateAssets="all" />
     <!-- Both pins are exact on purpose: moving either is a deliberate change. MonoTorrent's
          alpha targets net8.0, and the source to read is its tag release-v3.9.0-alpha-0000. -->
     <PackageReference Include="MonoTorrent" Version="3.9.0-alpha.unstable.rev0000" />
