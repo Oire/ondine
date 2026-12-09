@@ -80,9 +80,9 @@
     <!-- NetSparkle's core only: Ondine shows its own wxKit dialogs, so no UI package. Single-file
          publish bundles it, and Chaos.NaCl with it, into ondine.exe. -->
     <PackageReference Include="NetSparkleUpdater.SparkleUpdater" Version="3.1.0" />
-    <PackageReference Include="Serilog" Version="4.4.1" />
-    <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.0" />
-    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <PackageReference Include="Serilog" Version="4.4.2" />
+    <PackageReference Include="Serilog.Formatting.Compact" Version="3.1.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
     <PackageReference Include="WxKit" Version="0.1.1" />
   </ItemGroup>
 
