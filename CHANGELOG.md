@@ -61,5 +61,8 @@ NVDA.
   `.torrent` files and `magnet:` links without taking them over.
 - **One native program**: Ondine is built with Native AOT and brings everything it needs, so it
   doesn't need the .NET runtime and Setup downloads nothing.
+- **A privacy policy** ([PRIVACY.md](PRIVACY.md)) and a legal notice, in the README, the manual
+  and the About box: what Ondine keeps and sends, and that you are responsible for what you
+  download and share with it.
 
 [Unreleased]: https://github.com/Oire/ondine/commits/master

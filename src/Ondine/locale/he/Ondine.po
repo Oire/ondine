@@ -154,13 +154,17 @@ msgstr "{0} אינו מחובר"
 msgid "The VPN adapter"
 msgstr "מתאם ה-VPN"
 
-#: Ui/AboutInfo.cs:36
+#: Ui/AboutInfo.cs:39
 msgid "An accessible BitTorrent client with a VPN kill switch."
 msgstr "לקוח BitTorrent נגיש עם מתג ניתוק VPN."
 
-#: Ui/AboutInfo.cs:38
+#: Ui/AboutInfo.cs:41
 msgid "Licensed under the Apache License, Version 2.0."
 msgstr "מופץ ברישיון Apache License, גרסה 2.0."
+
+#: Ui/AboutInfo.cs:42
+msgid "You are responsible for what you download and share with Ondine."
+msgstr "האחריות למה שאתם מורידים ומשתפים באמצעות Ondine היא שלכם."
 
 #: Ui/AddMessages.cs:20
 #, csharp-format

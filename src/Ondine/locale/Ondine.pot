@@ -154,12 +154,16 @@ msgstr ""
 msgid "The VPN adapter"
 msgstr ""
 
-#: Ui/AboutInfo.cs:36
+#: Ui/AboutInfo.cs:39
 msgid "An accessible BitTorrent client with a VPN kill switch."
 msgstr ""
 
-#: Ui/AboutInfo.cs:38
+#: Ui/AboutInfo.cs:41
 msgid "Licensed under the Apache License, Version 2.0."
+msgstr ""
+
+#: Ui/AboutInfo.cs:42
+msgid "You are responsible for what you download and share with Ondine."
 msgstr ""
 
 #: Ui/AddMessages.cs:20
