@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Passed to the Native AOT compiler by Ondine.csproj (IlcArg -substitution).
+
+  Mono.Nat comes with MonoTorrent for UPnP and NAT-PMP, which Ondine never uses: EngineBuilder
+  registers NullPortForwarder, so no Mono.Nat code runs. Its Logger.Create() names its caller
+  through StackFrame.GetMethod(), which Native AOT can't answer (the trim warning IL2026, reported
+  as IL2104 for Mono.Nat). The compiler can't stub Create() itself, which returns a class, so the
+  five static constructors that call it, to fill their Log property, become empty instead. That
+  leaves Create() unreachable and the warning gone; anything that ever ran those types would fail
+  on their null members at once.
+
+  The compiler reports a method named here that no longer exists, and a new caller of Create()
+  brings the warning back: both fail the publish, so a Mono.Nat update can't slip past this file.
+-->
+<linker>
+  <assembly fullname="Mono.Nat">
+    <type fullname="Mono.Nat.AsyncExtensions">
+      <method signature="System.Void .cctor()" body="stub" />
+    </type>
+    <type fullname="Mono.Nat.Upnp.ResponseMessage">
+      <method signature="System.Void .cctor()" body="stub" />
+    </type>
+    <type fullname="Mono.Nat.Upnp.UpnpSearcher">
+      <method signature="System.Void .cctor()" body="stub" />
+    </type>
+    <type fullname="Mono.Nat.Upnp.UpnpNatDevice">
+      <method signature="System.Void .cctor()" body="stub" />
+    </type>
+    <type fullname="Mono.Nat.Pmp.PmpSearcher">
+      <method signature="System.Void .cctor()" body="stub" />
+    </type>
+  </assembly>
+</linker>

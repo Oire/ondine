@@ -37,10 +37,8 @@ programs you already use. So Ondine has:
 
 Download the setup program from [ondine.oire.dev](https://ondine.oire.dev) and run it.
 
-Requirements:
-
-- Windows 10 (version 2004 or later) or Windows 11, x64.
-- The .NET 10 Runtime. If it is missing, Setup downloads and installs it for you.
+Requirements: Windows 10 (version 2004 or later) or Windows 11, x64. Nothing else: Ondine is a
+single native program and brings everything it needs, so Setup downloads nothing.
 
 Setup installs Ondine for everyone who uses the computer, so Windows asks for administrator
 permission. It adds an Oire folder to the Start menu with two shortcuts: Ondine, and Ondine User
@@ -210,7 +208,9 @@ dotnet format Ondine.slnx   # --verify-no-changes is what CI runs
 out. The screenshot tests write images of every window for review and run only on request, which
 is why the everyday test command leaves them out.
 
-The installer is built with [Inno Setup 6](https://jrsoftware.org/isinfo.php):
+The installer is built with [Inno Setup 6](https://jrsoftware.org/isinfo.php). Ondine is published
+with Native AOT, which needs the Microsoft C++ linker: install Visual Studio or its Build Tools
+with the "Desktop development with C++" workload.
 
 ```powershell
 ./installer/Build-Installer.ps1 -AllowDirty

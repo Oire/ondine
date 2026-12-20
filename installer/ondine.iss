@@ -91,8 +91,7 @@ PrivilegesRequired=admin
 ; (see [Registry]). It belongs to the user who runs the uninstaller, as the data folder does.
 UsedUserAreasWarning=no
 ; No Ready to Install page: it only repeated the choices just made. Installing starts from the
-; Select Additional Tasks page, whose button says Install (CurPageChanged), and the .NET Runtime
-; Setup downloads shows on its own download page (CodeDependencies.iss).
+; Select Additional Tasks page, whose button says Install (CurPageChanged).
 DisableReadyPage=yes
 
 ; Ondine registers itself for .torrent files and magnet: links (see [Registry]); tell Explorer
@@ -113,13 +112,17 @@ Name: "de"; MessagesFile: "compiler:Languages\German.isl,Languages\Custom.de.isl
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
+; ondine.exe is a Native AOT build, with the .NET runtime and wxWidgets linked in, so Setup
+; installs no .NET runtime. Builds before it left wxKit's native library beside the exe.
+[InstallDelete]
+Type: files; Name: "{app}\wxkitnative.dll"
+
 [Files]
-; The same set as $ShippedItems in Build-Installer.ps1 (InstallerTests checks). The single-file
-; publish leaves these beside the exe: wxKit's native library, which a single-file bundle cannot
-; hold, the sounds of the background events, the user manual (help\<code>\manual.html, which
-; Help > User manual opens in the browser), and Ondine's license and the third-party notices.
+; The same set as $ShippedItems in Build-Installer.ps1 (InstallerTests checks). The publish leaves
+; these beside the exe: the sounds of the background events, the user manual
+; (help\<code>\manual.html, which Help > User manual opens in the browser), and Ondine's license
+; and the third-party notices.
 Source: "{#SourcePath}\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourcePath}\wxkitnative.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourcePath}\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourcePath}\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourcePath}\sounds\*"; DestDir: "{app}\sounds"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -182,8 +185,6 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 
-#include "CodeDependencies.iss"
-
 [Code]
 const
   MagnetKey = 'Software\Classes\magnet';
@@ -223,17 +224,6 @@ var
 begin
   if RegQueryStringValue(HKA, MagnetCommandKey, '', Command) and IsOndineCommand(Command) then
     RegDeleteKeyIncludingSubkeys(HKA, MagnetKey);
-end;
-
-function InitializeSetup: Boolean;
-begin
-  // Force x64 dependencies since Ondine is 64-bit only
-  Dependency_ForceX86 := False;
-
-  // The base .NET 10 Runtime: Ondine uses neither WinForms nor WPF, so not the Desktop Runtime.
-  Dependency_AddDotNet100;
-
-  Result := True;
 end;
 
 // With the Ready to Install page off, Select Additional Tasks (always shown: the desktop icon

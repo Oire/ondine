@@ -5,8 +5,8 @@ namespace Oire.Ondine.Services;
 
 /// <summary>
 /// Gives NetSparkle the version Ondine compares the appcast with. NetSparkle's own accessors read the entry
-/// assembly's file, which in a single-file publish (and in the tests) isn't Ondine's; this one is handed the version
-/// the About box shows.
+/// assembly's file, which a Native AOT publish doesn't have and which in the tests isn't Ondine's; this one is handed
+/// the version the About box shows.
 /// </summary>
 internal sealed class UpdateVersionAccessor(string version): IAssemblyAccessor {
     public string AssemblyCompany => "Oire Software";

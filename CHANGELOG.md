@@ -59,5 +59,7 @@ NVDA.
   and installs only updates signed by Oire.
 - **A user manual** in all six languages, opened with F1, and an installer that registers
   `.torrent` files and `magnet:` links without taking them over.
+- **One native program**: Ondine is built with Native AOT and brings everything it needs, so it
+  doesn't need the .NET runtime and Setup downloads nothing.
 
 [Unreleased]: https://github.com/Oire/ondine/commits/master
