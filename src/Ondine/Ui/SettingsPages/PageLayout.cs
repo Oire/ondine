@@ -45,7 +45,7 @@ internal static class PageLayout {
     /// <summary>A two-column form: labels in the first column, fields in the second, which grows.</summary>
     public static FlexGridSizer Form(Window page) {
         var gap = Gap(page);
-        var form = new FlexGridSizer(2, gap, gap);
+        var form = new FlexGridSizer(2, new Size(gap, gap));
         form.AddGrowableColumn(1, 1);
         return form;
     }
@@ -63,7 +63,7 @@ internal static class PageLayout {
     /// </summary>
     public static StaticText Note(Window page, string text, params Window[] controls) {
         foreach (var control in controls) {
-            _ = new DescriptionProvider(control, text, keyEntry: control is HotkeyField);
+            control.Accessible = new DescriptionProvider(text, keyEntry: control is HotkeyField);
         }
 
         return Note(page, text);

@@ -67,6 +67,9 @@ internal sealed class VpnPage: Panel {
         var stateForm = PageLayout.Form(this);
         PageLayout.AddLabel(this, stateForm, _("Current &state:"));
         State = new TextCtrl(this, style: TextCtrlStyle.ReadOnly);
+
+        // wxWidgets leaves a read-only single-line field out of the Tab order on Windows.
+        State.EnableFocusFromKeyboard();
         State.MinSize = new Size(GetTextExtent(new string('x', 40)).Width, -1);
         stateForm.Add(State, SizerFlags.Default.Expand().CenterVertical());
         PageLayout.Add(column, this, stateForm);

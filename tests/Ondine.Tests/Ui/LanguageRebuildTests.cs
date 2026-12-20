@@ -43,7 +43,7 @@ public sealed class LanguageRebuildTests: IDisposable {
             result.LanguageChanged.Should().BeTrue();
 
             hebrew = applier.ApplyLanguage("he");
-            await Gui.WaitUntil(() => old.IsDestroyed);
+            await Gui.WaitUntil(() => old.IsDisposed);
 
             hebrew.Should().NotBeNull().And.NotBeSameAs(old);
             host.Current.Should().BeSameAs(hebrew);
@@ -57,7 +57,7 @@ public sealed class LanguageRebuildTests: IDisposable {
             _fixture.HandlerCount.Should().Be(handlers, "only the new window's handlers are left");
 
             english = applier.ApplyLanguage("en");
-            await Gui.WaitUntil(() => hebrew.IsDestroyed);
+            await Gui.WaitUntil(() => hebrew.IsDisposed);
 
             english!.LayoutDirection.Should().Be(LayoutDirection.LeftToRight);
             english.TorrentList.FocusedTorrent!.Id.Should().Be("b");
@@ -80,7 +80,7 @@ public sealed class LanguageRebuildTests: IDisposable {
         var rebuilt = _fixture.Applier!.ApplyLanguage("he")!;
 
         try {
-            await Gui.WaitUntil(() => old.IsDestroyed);
+            await Gui.WaitUntil(() => old.IsDisposed);
             rebuilt.TorrentList.StopUpdating();
 
             // From a thread-pool thread, as the engine raises it; the old window's handler would touch a dead window.
@@ -95,7 +95,7 @@ public sealed class LanguageRebuildTests: IDisposable {
             rebuilt.Dispose();
         }
 
-        await Gui.WaitUntil(() => rebuilt.IsDestroyed);
+        await Gui.WaitUntil(() => rebuilt.IsDisposed);
     });
 
     [Fact]
@@ -128,7 +128,7 @@ public sealed class LanguageRebuildTests: IDisposable {
 
             closedWith.Should().Be(StandardId.Ok, "Apply with a new language closes the dialog");
             _fixture.Settings.ReadBack().General.Language.Should().Be("he");
-            await Gui.WaitUntil(() => old.IsDestroyed && host.Current is not null);
+            await Gui.WaitUntil(() => old.IsDisposed && host.Current is not null);
 
             rebuilt = host.Current;
             rebuilt.Should().NotBeSameAs(old);

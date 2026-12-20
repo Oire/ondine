@@ -161,7 +161,7 @@ internal static class Program {
                         // Once the event loop runs; started minimized, it waits for a start the user sees.
                         Application.Post(() => host.Current?.OfferVpnProtection());
                     } else if (!settingsService.Current.General.CloseToTray) {
-                        mainWindow.Iconize();
+                        mainWindow.IsMinimized = true;
                         mainWindow.Show();
                     }
 

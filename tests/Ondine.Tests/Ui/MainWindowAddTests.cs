@@ -37,7 +37,7 @@ public sealed class MainWindowAddTests: IDisposable {
             window.Dispose();
         }
 
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
     });
 
     [Fact]
@@ -105,7 +105,7 @@ public sealed class MainWindowAddTests: IDisposable {
             List<(string Message, MessageDialogStyle Style)> shown = [];
             window.ShowModalDialog = dialog => {
                 var box = dialog.Should().BeOfType<MessageDialog>().Subject;
-                shown.Add((box.Message, box.MessageDialogStyle));
+                shown.Add((box.Message, box.Style));
                 return StandardId.Ok;
             };
 
@@ -243,7 +243,7 @@ public sealed class MainWindowAddTests: IDisposable {
                 host.Current?.Dispose();
             }
 
-            await Gui.WaitUntil(() => first.IsDestroyed);
+            await Gui.WaitUntil(() => first.IsDisposed);
         });
     }
 
@@ -252,7 +252,7 @@ public sealed class MainWindowAddTests: IDisposable {
         var window = _fixture.Create();
         window.Show();
         window.Dispose();
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
 
         await window.AddAsync(Input(0, AddRequest.Magnet(Ubuntu)));
 

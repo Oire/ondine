@@ -58,9 +58,9 @@ internal static class WindowCapture {
         using var bmp = new MemoryStream();
         WriteBmp(bmp, pixels, width, new Rect(left, top, right - left, bottom - top), mirrored);
         bmp.Position = 0;
-        using var image = new Image();
-        image.LoadFile(bmp, BitmapType.Bmp).Should().BeTrue();
-        image.SaveFile(path, BitmapType.Png).Should().BeTrue();
+        using var image = Image.FromStream(bmp, BitmapType.Bmp);
+        image.Should().NotBeNull();
+        image!.SaveFile(path, BitmapType.Png).Should().BeTrue();
     }
 
     /// <summary>Has Windows draw the window into a 32-bit top-down bitmap, and returns its pixels.</summary>

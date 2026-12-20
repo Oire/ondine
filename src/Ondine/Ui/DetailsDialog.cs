@@ -51,7 +51,7 @@ internal sealed class DetailsDialog: Dialog {
 
         // General: one read-only field per fact, each with its label just before it.
         var general = new Panel(Pages);
-        var form = new FlexGridSizer(2, gap, gap);
+        var form = new FlexGridSizer(2, new Size(gap, gap));
         NameField = AddField(general, form, _("&Name:"), TitleFor(details));
         FolderField = AddField(general, form, _("Fol&der:"), details.SavePath);
         SizeField = AddField(general, form, _("&Size:"), details.HasMetadata
@@ -85,7 +85,7 @@ internal sealed class DetailsDialog: Dialog {
 
         FitList(FileList, _fileHeadings, details.Files.Select(FileCells), narrow: true);
         if (FileList.ItemCount > 0) {
-            FileList.Focus(0);
+            FileList.FocusedItem = 0;
         }
 
         filesPage.Sizer = ListPage(filesLabel, FileList, null, gap);
@@ -202,14 +202,14 @@ internal sealed class DetailsDialog: Dialog {
                 peers = await _torrents.GetPeersAsync(_details.Id).ConfigureAwait(true);
             } catch (Exception ex) when (ex is not OperationCanceledException) {
                 Logger.Error(ex, "Reloading the peers of torrent {Id} failed", _details.Id);
-                if (!IsDestroyed) {
+                if (!IsDisposed) {
                     Announcer.Announce(_("Can't reload the peers."), AnnouncementPriority.Medium);
                 }
 
                 return;
             }
 
-            if (IsDestroyed) {
+            if (IsDisposed) {
                 return;
             }
 
@@ -300,16 +300,22 @@ internal sealed class DetailsDialog: Dialog {
         }
 
         if (PeerList.FocusedItem != target) {
-            PeerList.Focus(target);
+            PeerList.FocusedItem = target;
         }
     }
 
-    /// <summary>A label and a read-only field after it, in the form's two columns.</summary>
+    /// <summary>
+    /// A label and a read-only field after it, in the form's two columns. Tab reaches the field, so a screen reader
+    /// reads it as the user moves through the form.
+    /// </summary>
     private static TextCtrl AddField(Window page, FlexGridSizer form, string label, string value,
         bool multiLine = false) {
         var text = new StaticText(page, label);
         var style = TextCtrlStyle.ReadOnly | (multiLine ? TextCtrlStyle.MultiLine | TextCtrlStyle.DontWrap : TextCtrlStyle.None);
         var field = new TextCtrl(page, value, style: style);
+
+        // wxWidgets leaves a read-only single-line field out of the Tab order on Windows.
+        field.EnableFocusFromKeyboard();
         var width = page.GetTextExtent(new string('x', 60)).Width;
         field.MinSize = new Size(width, multiLine ? page.GetTextExtent("x").Height * 6 : -1);
         form.Add(text, multiLine ? SizerFlags.Default : SizerFlags.Default.CenterVertical());
@@ -338,7 +344,7 @@ internal sealed class DetailsDialog: Dialog {
     /// <summary>The columns of a list, each as wide as its heading until <see cref="FitList"/> fits it.</summary>
     private static void AddColumns(ListView list, string[] headings, int[] rightAligned) {
         for (var column = 0; column < headings.Length; column++) {
-            var format = rightAligned.Contains(column) ? ListColumnFormat.Right : ListColumnFormat.Left;
+            var format = rightAligned.Contains(column) ? ListColumnAlignment.Right : ListColumnAlignment.Left;
             list.AppendColumn(headings[column], format, Columns.FitHeading);
         }
     }

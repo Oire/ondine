@@ -107,7 +107,7 @@ internal static class Gui {
         try {
             await body(frame);
         } finally {
-            if (!frame.IsDestroyed) {
+            if (!frame.IsDisposed) {
                 frame.Destroy();
             }
         }
@@ -141,7 +141,7 @@ internal static class Gui {
     /// </summary>
     public static void EndModalLater(Dialog dialog, int id) =>
         _ = Task.Delay(TimeSpan.FromSeconds(3)).ContinueWith(_ => Application.Post(() => {
-            if (!dialog.IsDestroyed && dialog.IsModal) {
+            if (!dialog.IsDisposed && dialog.IsModal) {
                 dialog.EndModal(id);
             }
         }), TaskScheduler.Default);

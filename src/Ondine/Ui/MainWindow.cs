@@ -19,7 +19,7 @@ namespace Oire.Ondine.Ui;
 /// <remarks>
 /// The engine, the kill switch and the metered-network watch raise their events on thread-pool threads, so every
 /// handler here goes through <see cref="Application.Post"/>. <see cref="Dispose"/>, and closing the window,
-/// remove every handler it added and stop its timer: wxKit 0.1.1 windows have no destroy hook of their own.
+/// remove every handler it added, stop its timer and free the context menu.
 /// </remarks>
 internal sealed class MainWindow: Frame, IDisposable {
     /// <summary>The size the window first opens at, in device-independent pixels.</summary>
@@ -124,7 +124,7 @@ internal sealed class MainWindow: Frame, IDisposable {
         statusBar?.SetStatusWidths([-2, -3, -4]);
         MenuBar = BuildMenuBar();
 
-        // Built once and kept: wxKit 0.1.1 frees a menu only when a menu bar owns it.
+        // Built once and kept; no menu bar owns it, so Release frees it.
         _contextMenu = new Menu();
         AddTorrentItems(Level("Context menu"), _contextMenu);
         ShowPopupMenu = (menu, position) => TorrentList.PopupMenu(menu, position);
@@ -176,7 +176,7 @@ internal sealed class MainWindow: Frame, IDisposable {
 
         // An update the quiet check found while the window was hidden in the tray is told of when it comes back.
         Activated += (_, e) => {
-            if (e.Active) {
+            if (e.IsActive) {
                 TellPendingUpdate();
                 TellUnreadableList();
             }
@@ -508,7 +508,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     /// was started.
     /// </summary>
     public void BringToFront() {
-        if (IsIconized) {
+        if (IsMinimized) {
             Restore();
         }
 
@@ -526,7 +526,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     }
 
     /// <summary>Whether the window is the one in front, which the keyboard goes to, shown and not minimized.</summary>
-    public bool IsInFront => IsShown && !IsIconized && GetForegroundWindow() == NativeHandle;
+    public bool IsInFront => IsShown && !IsMinimized && GetForegroundWindow() == NativeHandle;
 
     /// <summary>
     /// Raised when the window really closes, Ondine with it: closed with close to tray off, File or the tray's
@@ -554,7 +554,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     /// </summary>
     public void Dispose() {
         Release();
-        if (!IsDestroyed && !IsBeingDeleted) {
+        if (!IsDisposed && !IsBeingDeleted) {
             Destroy();
         }
     }
@@ -570,7 +570,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     /// text.
     /// </summary>
     internal static ParsedInput ReadClipboard() {
-        if (Clipboard.HasFiles && Clipboard.GetFiles() is { Length: > 0 } files) {
+        if (Clipboard.HasFiles && Clipboard.GetFiles() is { Count: > 0 } files) {
             return InputParser.ParsePaths(files);
         }
 
@@ -600,7 +600,7 @@ internal sealed class MainWindow: Frame, IDisposable {
 
     /// <summary>File, then Open torrent file: picks one or more <c>.torrent</c> files and adds them.</summary>
     internal async Task OpenTorrentFilesAsync() {
-        string[] paths;
+        IReadOnlyList<string> paths;
         using (var dialog = new FileDialog(
             this,
             _("Open torrent files"),
@@ -738,7 +738,7 @@ internal sealed class MainWindow: Frame, IDisposable {
             Version = about.Version,
             Description = $"{about.Description}\n{about.License}",
             Copyright = about.Copyright,
-            WebSite = about.WebSite,
+            WebSite = new Uri(about.WebSite),
         };
         AboutBox.Show(info, this);
     }
@@ -835,7 +835,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     /// </summary>
     internal void OfferUpdate(UpdateInfo update) {
         ArgumentNullException.ThrowIfNull(update);
-        if (IsAlive && _modalDepth == 0 && !_showingUpdate && IsShown && !IsIconized) {
+        if (IsAlive && _modalDepth == 0 && !_showingUpdate && IsShown && !IsMinimized) {
             PostIfAlive(() => ShowUpdate(update));
             return;
         }
@@ -917,7 +917,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     /// Ondine's, without opening it: Help, then Check for updates opens it.
     /// </summary>
     private void TellPendingUpdate() {
-        if (PendingUpdate is null || !IsAlive || _modalDepth > 0 || _showingUpdate || !IsShown || IsIconized) {
+        if (PendingUpdate is null || !IsAlive || _modalDepth > 0 || _showingUpdate || !IsShown || IsMinimized) {
             return;
         }
 
@@ -938,12 +938,12 @@ internal sealed class MainWindow: Frame, IDisposable {
     /// else of Ondine's.
     /// </summary>
     private void TellUnreadableList() {
-        if (!_unreadableListPending || !IsAlive || _modalDepth > 0 || !IsShown || IsIconized) {
+        if (!_unreadableListPending || !IsAlive || _modalDepth > 0 || !IsShown || IsMinimized) {
             return;
         }
 
         PostIfAlive(() => {
-            if (_unreadableListPending && _modalDepth == 0 && IsShown && !IsIconized) {
+            if (_unreadableListPending && _modalDepth == 0 && IsShown && !IsMinimized) {
                 _unreadableListPending = false;
                 ShowError(UnreadableListMessage);
             }
@@ -1043,7 +1043,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     /// <summary>Shows only the torrents <paramref name="filter"/> lets through and saves it, without a word.</summary>
     private void ShowFilter(ListFilter filter) {
         TorrentList.SetFilter(filter);
-        _filterItems[filter].Checked = true;
+        _filterItems[filter].IsChecked = true;
         var index = Array.IndexOf(Filters, filter);
         if (FilterChoice.Selection != index) {
             FilterChoice.Selection = index;
@@ -1103,7 +1103,7 @@ internal sealed class MainWindow: Frame, IDisposable {
     // Raised on a thread-pool thread.
     private void OnNetworkChanged(object? sender, EventArgs e) => PostIfAlive(UpdateStatusBar);
 
-    private bool IsAlive => !_released && !IsDestroyed;
+    private bool IsAlive => !_released && !IsDisposed;
 
     /// <summary>
     /// Runs <paramref name="action"/> on the GUI thread, unless the window is gone by then. Called from any
@@ -1124,12 +1124,13 @@ internal sealed class MainWindow: Frame, IDisposable {
         _killSwitch.StateChanged -= OnNetworkChanged;
         _metered.Changed -= OnNetworkChanged;
         TorrentList.Dispose();
+        _contextMenu.Dispose();
     }
 
     private void UpdateListName() {
         var name = ListName(TorrentList.Model.Filter);
         if (_listLabel.Label != name) {
-            _listLabel.SetLabel(name);
+            _listLabel.Label = name;
             _panel.Layout();
         }
 
@@ -1234,7 +1235,7 @@ internal sealed class MainWindow: Frame, IDisposable {
             _filterItems[filter] = AddItem(showItems, show, label, () => SetFilter(filter), kind: MenuItemKind.Radio);
         }
 
-        _filterItems[TorrentList.Model.Filter].Checked = true;
+        _filterItems[TorrentList.Model.Filter].IsChecked = true;
         viewItems.Add(view.AppendSubMenu(show, _("&Show")));
 
         var sort = new Menu();
@@ -1268,21 +1269,20 @@ internal sealed class MainWindow: Frame, IDisposable {
 
         _menuLevels.RemoveAll(static level => level.Name.StartsWith("View", StringComparison.Ordinal));
 
-        // wxKit 0.1.1 has no way to free the menu this hands back, so it stays allocated; it's small, and
-        // replaced only when the user changes the columns.
-        bar.Replace(ViewMenuPosition, BuildViewMenu(), _("&View"));
+        // The old menu comes back with no menu bar owning it, so it's freed here.
+        bar.Replace(ViewMenuPosition, BuildViewMenu(), _("&View"))?.Dispose();
     }
 
     private void CheckSortItems() {
         if (TorrentList.Model.SortBy is { } column && _sortItems.TryGetValue(column, out var item)) {
-            item.Checked = true;
+            item.IsChecked = true;
         } else if (_addedOrderItem is not null) {
-            _addedOrderItem.Checked = true;
+            _addedOrderItem.IsChecked = true;
         }
 
         var directionItem = TorrentList.Model.Direction == SortDirection.Descending ? _descendingItem : _ascendingItem;
         if (directionItem is not null) {
-            directionItem.Checked = true;
+            directionItem.IsChecked = true;
         }
     }
 

@@ -33,12 +33,10 @@ public sealed class NativeIconTests {
     });
 
     [Fact]
-    public Task ABitmapWithNothingInIt_GivesWindowsStandardIcon_WhichIsNeverFreed() => Gui.Run(() => {
-        using var empty = new Bitmap();
+    public Task WindowsStandardIcon_IsNeverFreed() => Gui.Run(() => {
+        // From falls back on it for a bitmap it can't read, which wxKit 0.2 no longer lets a test make.
+        var icon = LoadIcon(0, StandardApplicationIcon);
 
-        var icon = NativeIcon.From(empty);
-
-        icon.Should().Be(LoadIcon(0, StandardApplicationIcon));
         NativeIcon.Destroy(icon);
         NativeIcon.Destroy(0);
         GetIconInfo(icon, out var info).Should().BeTrue("the shared icon is still there");

@@ -91,7 +91,30 @@ public sealed class DetailsDialogTests {
             info.Name.Should().Be(label.Replace("&", "", StringComparison.Ordinal), info.ToString());
             info.Role.Should().Be(AccessibleRole.Text, info.ToString());
             field.IsEditable.Should().BeFalse(label);
+            field.CanAcceptFocusFromKeyboard.Should().BeTrue($"Tab reaches {label}");
             field.Value.Should().Be(value, label);
+        }
+    });
+
+    [Fact]
+    public Task Tab_MovesThroughEveryGeneralField_InOrder() => Gui.WithFrame(async frame => {
+        using var dialog = Create(frame);
+        dialog.Show();
+        dialog.Raise();
+        await Gui.WaitUntil(() => dialog.IsShownOnScreen);
+        dialog.NameField.SetFocus();
+        await Gui.WaitUntil(() => ReferenceEquals(Window.FindFocus(), dialog.NameField));
+
+        // Through wxWidgets' own handling of the key, as the user presses it.
+        TextCtrl[] next = [
+            dialog.FolderField, dialog.SizeField, dialog.AddedField, dialog.InfoHashField, dialog.CommentField,
+            dialog.TrackersField,
+        ];
+        foreach (var field in next) {
+            var from = Window.FindFocus()!;
+            WindowMessages.PostKeyDown(from.NativeHandle, WindowMessages.Tab);
+            await Gui.WaitUntil(() => !ReferenceEquals(Window.FindFocus(), from));
+            Window.FindFocus().Should().BeSameAs(field, $"Tab from {AccessibilityInfo.Of(from).Name}");
         }
     });
 
@@ -167,7 +190,7 @@ public sealed class DetailsDialogTests {
             .SelectMany(page => dialog.Pages.GetPage(page)!.Children)
             .Concat(dialog.Children)
             .Select(static child => child switch {
-                StaticText text and not LiveRegion => text.Label,
+                StaticText text => text.Label,
                 Button button => button.Label,
                 _ => null,
             })
@@ -215,7 +238,7 @@ public sealed class DetailsDialogTests {
     public Task F5OnThePeersTab_ReloadsThePeers_AndSaysHowMany() => Gui.WithFrame(async frame => {
         using var dialog = Create(frame, peers: Peers(2));
         _service.PeerList = Peers(12);
-        dialog.Pages.SetSelection(DetailsDialog.PeersPage);
+        dialog.Pages.Selection = DetailsDialog.PeersPage;
 
         var refresh = dialog.HandleKey(KeyCode.F5, KeyModifiers.None);
 
@@ -237,7 +260,7 @@ public sealed class DetailsDialogTests {
         using var dialog = Create(frame);
 
         dialog.HandleKey(KeyCode.F5, KeyModifiers.None).Should().BeNull("the General tab has nothing to reload");
-        dialog.Pages.SetSelection(DetailsDialog.PeersPage);
+        dialog.Pages.Selection = DetailsDialog.PeersPage;
         dialog.HandleKey(KeyCode.F5, KeyModifiers.Control).Should().BeNull();
         dialog.HandleKey(KeyCode.Escape, KeyModifiers.None).Should().BeNull("Escape still closes the dialog");
         _service.PeerReads.Should().BeEmpty();
@@ -260,7 +283,7 @@ public sealed class DetailsDialogTests {
     [Fact]
     public Task AReload_KeepsTheFocusOnTheSamePeer() => Gui.WithFrame(async frame => {
         using var dialog = Create(frame, peers: [Peer("a:1"), Peer("b:1"), Peer("c:1")]);
-        dialog.PeerList.Focus(1);
+        dialog.PeerList.FocusedItem = 1;
         dialog.PeerList.Select(1);
 
         // b moved down a row, and its numbers changed.

@@ -23,18 +23,18 @@ public sealed class LayoutTests {
             // Placed by hand, wrongly, on purpose: each control has one of the problems the inspector looks for.
             var panel = new Panel(frame);
             frame.ClientSize = frame.FromDip(new Size(400, 300));
-            panel.SetSize(0, 0, frame.ClientSize.Width, frame.ClientSize.Height);
+            panel.Rect = new Rect(0, 0, frame.ClientSize.Width, frame.ClientSize.Height);
             var first = new Button(panel, "&First");
             var second = new Button(panel, "&Second");
-            first.SetSize(10, 10, first.BestSize.Width, first.BestSize.Height);
-            second.SetSize(20, 15, second.BestSize.Width, second.BestSize.Height);
+            first.Rect = new Rect(10, 10, first.BestSize.Width, first.BestSize.Height);
+            second.Rect = new Rect(20, 15, second.BestSize.Width, second.BestSize.Height);
             var stray = new CheckBox(panel, "S&tray");
-            stray.SetSize(panel.ClientSize.Width - 10, 200, stray.BestSize.Width, stray.BestSize.Height);
+            stray.Rect = new Rect(panel.ClientSize.Width - 10, 200, stray.BestSize.Width, stray.BestSize.Height);
             var clipped = new StaticText(panel, "A label much longer than the room it was given");
-            clipped.SetSize(10, 120, clipped.BestSize.Width / 2, clipped.BestSize.Height);
+            clipped.Rect = new Rect(10, 120, clipped.BestSize.Width / 2, clipped.BestSize.Height);
             var empty = new TextCtrl(panel, "");
-            empty.SetSize(10, 160, 0, 20);
-            new LiveRegion(panel).SetSize(0, 0, 0, 0);
+            empty.Rect = new Rect(10, 160, 0, 20);
+            _ = new LiveRegion(panel) { Rect = new Rect(0, 0, 0, 0) };
             frame.Show();
             await Gui.WaitUntil(() => frame.IsShownOnScreen);
 

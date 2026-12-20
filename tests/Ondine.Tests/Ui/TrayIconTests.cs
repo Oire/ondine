@@ -41,12 +41,12 @@ public sealed class TrayIconTests: IDisposable {
                     current.Dispose();
                 }
 
-                if (!window.IsDestroyed) {
+                if (!window.IsDisposed) {
                     window.Dispose();
                 }
             }
 
-            await Gui.WaitUntil(() => window.IsDestroyed);
+            await Gui.WaitUntil(() => window.IsDisposed);
         });
 
     private Task WithTray(Action<MainWindowHost, MainWindow, TrayIcon> body, bool closeToTray = false) =>
@@ -91,7 +91,7 @@ public sealed class TrayIconTests: IDisposable {
             Notify(tray, notification);
             await Gui.WaitUntil(() => window.IsShown);
 
-            window.IsIconized.Should().BeFalse();
+            window.IsMinimized.Should().BeFalse();
             _shell.Menus.Should().BeEmpty();
         }, closeToTray: true);
 
@@ -112,7 +112,7 @@ public sealed class TrayIconTests: IDisposable {
         _shell.Choose = Item("E&xit");
 
         Notify(tray, NotifyIconService.WmContextMenu, 100, 100);
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
 
         tray.IsDisposed.Should().BeTrue();
         _shell.Calls.Should().EndWith("delete");
@@ -172,7 +172,7 @@ public sealed class TrayIconTests: IDisposable {
             window.Dispose();
         }
 
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
     });
 
     [Fact]
@@ -200,7 +200,7 @@ public sealed class TrayIconTests: IDisposable {
 
         window.Close();
 
-        window.IsDestroyed.Should().BeFalse();
+        window.IsDisposed.Should().BeFalse();
         window.IsBeingDeleted.Should().BeFalse();
         window.IsShown.Should().BeFalse();
         host.Current.Should().BeSameAs(window);
@@ -212,7 +212,7 @@ public sealed class TrayIconTests: IDisposable {
         window.Show();
 
         window.Close();
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
 
         tray.IsDisposed.Should().BeTrue("no icon is left in the tray once Ondine ends");
         host.Current.Should().BeNull();
@@ -224,12 +224,12 @@ public sealed class TrayIconTests: IDisposable {
         _closeToTray = true;
         window.Close();
         window.IsShown.Should().BeFalse();
-        window.IsDestroyed.Should().BeFalse();
+        window.IsDisposed.Should().BeFalse();
 
         _closeToTray = false;
         tray.CloseToTray.Should().BeFalse();
         window.Close();
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
     });
 
     [Fact]
@@ -237,7 +237,7 @@ public sealed class TrayIconTests: IDisposable {
         window.Show();
 
         tray.Exit();
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
 
         tray.IsDisposed.Should().BeTrue();
     }, closeToTray: true);
@@ -248,7 +248,7 @@ public sealed class TrayIconTests: IDisposable {
         var exit = window.MenuItemsOf("File").Single(static item => item.Label.StartsWith("E&xit", StringComparison.Ordinal));
 
         WindowMessages.ChooseMenuItem(window.NativeHandle, exit.Id);
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
 
         tray.IsDisposed.Should().BeTrue();
     }, closeToTray: true);
@@ -262,7 +262,7 @@ public sealed class TrayIconTests: IDisposable {
         tray.ShowWindow();
 
         window.IsShown.Should().BeTrue();
-        window.IsIconized.Should().BeFalse();
+        window.IsMinimized.Should().BeFalse();
     }, closeToTray: true);
 
     [Fact]
@@ -282,7 +282,7 @@ public sealed class TrayIconTests: IDisposable {
 
         rebuilt.Close();
 
-        rebuilt.IsDestroyed.Should().BeFalse();
+        rebuilt.IsDisposed.Should().BeFalse();
         rebuilt.IsShown.Should().BeFalse();
         tray.IsDisposed.Should().BeFalse();
     }, closeToTray: true);

@@ -124,7 +124,7 @@ internal sealed class SettingsApplier {
             return null;
         }
 
-        var inFront = old.IsShown && !old.IsIconized;
+        var inFront = old.IsShown && !old.IsMinimized;
         var window = _host.Rebuild();
         if (Tray is { IsDisposed: false } tray) {
             tray.RebuildMenu();

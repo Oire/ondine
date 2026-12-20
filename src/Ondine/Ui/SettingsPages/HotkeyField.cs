@@ -25,6 +25,9 @@ internal sealed class HotkeyField: TextCtrl {
         : base(parent, TextFor(hotkey), style: TextCtrlStyle.ReadOnly) {
         _announcer = announcer ?? throw new ArgumentNullException(nameof(announcer));
         Hotkey = hotkey;
+
+        // wxWidgets leaves a read-only single-line field out of the Tab order on Windows.
+        EnableFocusFromKeyboard();
         CharHook += (_, e) => {
             if (!HandleKey(e.KeyCode, e.Modifiers)) {
                 e.Skip();
@@ -117,7 +120,7 @@ internal sealed class HotkeyField: TextCtrl {
             held |= HotkeyModifiers.Shift;
         }
 
-        if (modifiers.HasFlag(KeyModifiers.Win)) {
+        if (modifiers.HasFlag(KeyModifiers.Meta)) {
             held |= HotkeyModifiers.Win;
         }
 

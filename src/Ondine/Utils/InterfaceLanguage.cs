@@ -35,13 +35,14 @@ internal static class InterfaceLanguage {
     public static string Apply(string? language) {
         var requested = LanguageList.Resolve(language);
 
-        // Use's own loader reads the entry assembly, which in tests is the test program, so the catalogs are
-        // read from the assembly that embeds them; otherwise this is what Translations.Use does.
+        // Translations.Use reads wxWidgets' own catalogs from the entry assembly, which in tests is the test
+        // program, so both are read from the assembly that embeds them; otherwise this is what Use does. With no
+        // Domain set, _ also looks in wxWidgets' catalog, as Use's translations don't.
         Translations translations = new(new EmbeddedTranslationsLoader(typeof(InterfaceLanguage).Assembly));
 
         try {
             translations.Language = requested;
-            translations.AddStdCatalog();
+            translations.AddStandardCatalog();
 
             if (!translations.AddCatalog(App.Name)) {
                 Log.Warning("Interface language: no catalog for {Language}", requested ?? "the system's language");

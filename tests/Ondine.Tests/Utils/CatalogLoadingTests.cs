@@ -119,7 +119,7 @@ public class CatalogLoadingTests {
             frame.Destroy();
         }
 
-        await Gui.WaitUntil(() => frame.IsDestroyed);
+        await Gui.WaitUntil(() => frame.IsDisposed);
     });
 
     [Fact]

@@ -176,7 +176,7 @@ public sealed class UpdateDialogTests {
         List<ShownMessage> shown = [];
         dialog.ShowModalDialog = box => {
             var message = box.Should().BeOfType<MessageDialog>().Subject;
-            shown.Add(new ShownMessage(message.Message, message.MessageDialogStyle));
+            shown.Add(new ShownMessage(message.Message, message.Style));
             return StandardId.Ok;
         };
 

@@ -97,7 +97,7 @@ internal sealed class TorrentListView: ListView, IDisposable {
 
     /// <summary>Takes a snapshot now and shows it.</summary>
     public void RefreshNow() {
-        if (_disposed || IsDestroyed) {
+        if (_disposed || IsDisposed) {
             return;
         }
 
@@ -160,9 +160,9 @@ internal sealed class TorrentListView: ListView, IDisposable {
     /// <summary>The text of a cell, as the list shows it.</summary>
     public string CellText(int row, ColumnId column) => Columns.Cell(Model.Rows[row], column);
 
-    protected override string OnGetItemText(long item, long column) =>
+    protected override string OnGetItemText(int item, int column) =>
         item >= 0 && item < Model.Rows.Count && column >= 0 && column < _columns.Count
-            ? Columns.Cell(Model.Rows[(int)item], _columns[(int)column])
+            ? Columns.Cell(Model.Rows[item], _columns[column])
             : String.Empty;
 
     /// <summary>
@@ -171,7 +171,7 @@ internal sealed class TorrentListView: ListView, IDisposable {
     /// even when nothing is selected; Space goes on to the list, which selects the focused row, and the
     /// ItemActivated it brings is let go.
     /// </summary>
-    private void OnKeyDown(object? sender, KeyEvent e) {
+    private void OnKeyDown(object? sender, KeyEventArgs e) {
         _spaceDown = e.KeyCode == KeyCode.Space;
         if (!HandleKey(e.KeyCode, e.Modifiers)) {
             e.Skip();
@@ -218,7 +218,7 @@ internal sealed class TorrentListView: ListView, IDisposable {
     private void Apply(ListSelection selection) {
         var count = Model.Rows.Count;
         if (ItemCount != count) {
-            SetItemCount(count);
+            ItemCount = count;
         }
 
         if (count > 0) {
@@ -227,15 +227,15 @@ internal sealed class TorrentListView: ListView, IDisposable {
 
         var wanted = selection.Selected.ToHashSet();
         foreach (var index in SelectedIndexes().Where(index => !wanted.Contains(index))) {
-            Select(index, on: false);
+            Select(index, select: false);
         }
 
         foreach (var index in wanted.Where(index => !IsSelected(index))) {
-            Select(index, on: true);
+            Select(index, select: true);
         }
 
         if (selection.Focused >= 0 && FocusedItem != selection.Focused) {
-            Focus(selection.Focused);
+            FocusedItem = selection.Focused;
         }
     }
 
