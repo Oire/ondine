@@ -37,10 +37,8 @@ programs you already use. So Ondine has:
 
 Download the setup program from [ondine.oire.dev](https://ondine.oire.dev) and run it.
 
-Requirements:
-
-- Windows 10 (version 2004 or later) or Windows 11, x64.
-- The .NET 10 Runtime. If it is missing, Setup downloads and installs it for you.
+Requirements: Windows 10 (version 2004 or later) or Windows 11, x64. Nothing else: Ondine is a
+single native program and brings everything it needs, so Setup downloads nothing.
 
 Setup installs Ondine for everyone who uses the computer, so Windows asks for administrator
 permission. It adds an Oire folder to the Start menu with two shortcuts: Ondine, and Ondine User
@@ -210,7 +208,9 @@ dotnet format Ondine.slnx   # --verify-no-changes is what CI runs
 out. The screenshot tests write images of every window for review and run only on request, which
 is why the everyday test command leaves them out.
 
-The installer is built with [Inno Setup 6](https://jrsoftware.org/isinfo.php):
+The installer is built with [Inno Setup 6](https://jrsoftware.org/isinfo.php). Ondine is published
+with Native AOT, which needs the Microsoft C++ linker: install Visual Studio or its Build Tools
+with the "Desktop development with C++" workload.
 
 ```powershell
 ./installer/Build-Installer.ps1 -AllowDirty
@@ -222,6 +222,43 @@ procedure is in `CLAUDE.md` (Releasing).
 
 See `src/Ondine/locale/README.md` for the translation workflow and `CLAUDE.md` for the
 conventions this repository follows.
+
+## Privacy
+
+Ondine has no accounts, no analytics, no advertising and no telemetry. Your torrent list, your
+settings and Ondine's logs stay on your computer. Ondine goes online for the torrents you add, as
+every BitTorrent client does, and to check for updates. Remember that BitTorrent is public: the
+trackers and peers of a torrent see your IP address (your VPN's, with VPN protection on). The
+details are in the [privacy policy](PRIVACY.md).
+
+## Legal notice
+
+Ondine is a tool, like a web browser or an FTP client: it downloads and shares the files of the
+torrents you give it, and nothing else. It comes with no content, and it has no search for
+torrents. Neither Ondine, nor its website, nor this repository hosts, indexes, links to or
+recommends any torrent, and Oire Software never learns which torrents you add.
+
+BitTorrent has many lawful uses: Linux distributions and other free software, public domain and
+Creative Commons works, game updates, and files of your own. Downloading or sharing material
+without the permission of whoever holds its rights is illegal in many countries.
+
+- **You are responsible for how you use Ondine.** You alone decide what you download and share,
+  and it is up to you to make sure you have the right to, under the laws that apply to you.
+- **Seeding is sharing.** While Ondine seeds a torrent, it uploads it to other people. In many
+  countries, sharing a work without permission is treated more severely than downloading it.
+- **The kill switch is not a license or a disguise.** It keeps Ondine's traffic on the VPN you
+  choose. It doesn't make anything legal that isn't, it doesn't make you anonymous, and your VPN
+  provider still sees your traffic.
+- **Oire Software doesn't endorse or encourage infringing copyright** or any other unlawful use of
+  Ondine. Issues and requests about getting particular copyrighted content are closed.
+- **No warranty, no liability.** As the [Apache License 2.0](LICENSE) says in its sections 7 and 8,
+  Ondine is provided "as is", without warranties or conditions of any kind, and, unless the law
+  that applies requires otherwise, neither Oire Software nor any contributor is liable for any
+  damages that arise from using it or from being unable to use it. You use Ondine at your own
+  risk.
+
+Oire Software holds no torrents and no files shared with Ondine, so it can't remove them. A notice
+about material shared over BitTorrent belongs with whoever shares or hosts it.
 
 ## License
 

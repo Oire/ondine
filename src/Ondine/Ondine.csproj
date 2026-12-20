@@ -6,13 +6,15 @@
          metered connections. Windows x64 only in v1. -->
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <SelfContained>false</SelfContained>
-    <!-- One ondine.exe holding every managed assembly, as PlanCake ships. Native libraries stay
-         beside it (wxkitnative.dll), and so do the files marked ExcludeFromSingleFile below;
-         Build-Installer.ps1 lists what ships. -->
-    <PublishSingleFile>true</PublishSingleFile>
-    <!-- Native AOT is unverified for MonoTorrent, so Ondine runs on the regular runtime. -->
-    <PublishAot>false</PublishAot>
+    <!-- dotnet publish makes one native ondine.exe, as SIC! ships: the .NET runtime, every
+         managed assembly and wxWidgets (wxkitnative.dll's static build) are linked in, so Setup
+         installs no .NET runtime. The sounds, the manual and the licenses stay beside the exe;
+         Build-Installer.ps1 lists what ships. Publishing needs the MSVC linker (Visual Studio's
+         "Desktop development with C++"). An AOT build of the loopback download test (two engines
+         and a UDP tracker on 127.0.0.1) passed with MonoTorrent 3.9.0-alpha.unstable.rev0000.
+         SelfContained is left unset: publishing with PublishAot makes it self-contained, and a
+         build stays framework-dependent, which the test project needs to reference it. -->
+    <PublishAot>true</PublishAot>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>ondine</AssemblyName>
@@ -64,6 +66,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Mono.Nat's one trim warning, aimed at the method it names rather than silenced for every
+         package: see the file. -->
+    <IlcArg Include="--substitution:$(MSBuildThisFileDirectory)ILLink.Substitutions.xml" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The test project reaches into internal helpers (App.DataFolderFor and the like) so it
          can point file paths at a temporary folder instead of the developer's %APPDATA%. -->
     <InternalsVisibleTo Include="Ondine.Tests" />
@@ -77,8 +85,8 @@
     <!-- Both pins are exact on purpose: moving either is a deliberate change. MonoTorrent's
          alpha targets net8.0, and the source to read is its tag release-v3.9.0-alpha-0000. -->
     <PackageReference Include="MonoTorrent" Version="3.9.0-alpha.unstable.rev0000" />
-    <!-- NetSparkle's core only: Ondine shows its own wxKit dialogs, so no UI package. Single-file
-         publish bundles it, and Chaos.NaCl with it, into ondine.exe. -->
+    <!-- NetSparkle's core only: Ondine shows its own wxKit dialogs, so no UI package. The AOT
+         publish links it, and Chaos.NaCl with it, into ondine.exe. -->
     <PackageReference Include="NetSparkleUpdater.SparkleUpdater" Version="3.1.0" />
     <PackageReference Include="Serilog" Version="4.4.2" />
     <PackageReference Include="Serilog.Formatting.Compact" Version="3.1.0" />
@@ -100,11 +108,11 @@
   <ItemGroup>
     <!-- One WAV per background event, played from sounds\ next to ondine.exe; SoundFilesTests checks
          every SoundEvent has its file, and its credit in THIRD-PARTY-NOTICES.txt. -->
-    <None Update="sounds\*.wav" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Update="sounds\*.wav" CopyToOutputDirectory="PreserveNewest" />
     <!-- The user manual, help\<code>\manual.html next to ondine.exe, one per language: Help, then User manual
-         opens it in the default browser, so it has to be a real file, not a part of the single-file bundle.
+         opens it in the default browser, so it has to be a real file, not a part of ondine.exe.
          ManualLocator finds it; ManualLocatorTests checks every language's manual reaches the output. -->
-    <None Update="help\**\*" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Update="help\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
@@ -115,12 +123,10 @@
     <None Include="..\..\LICENSE">
       <Link>LICENSE.txt</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </None>
     <None Include="..\..\THIRD-PARTY-NOTICES.txt">
       <Link>THIRD-PARTY-NOTICES.txt</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </None>
   </ItemGroup>
 

@@ -54,6 +54,12 @@ public class AboutInfoTests {
     }
 
     [Fact]
+    public void TheResponsibilityLine_SaysTheUserAnswersForWhatTheyDownloadAndShare() {
+        AboutInfo.For(Ondine).Responsibility.Should()
+            .Be("You are responsible for what you download and share with Ondine.");
+    }
+
+    [Fact]
     public void TheWebsite_IsOndinesOwn() {
         AboutInfo.For(Ondine).WebSite.Should().Be("https://ondine.oire.dev");
     }

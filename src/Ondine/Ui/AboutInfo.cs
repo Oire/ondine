@@ -24,6 +24,9 @@ internal sealed record AboutInfo {
     /// <summary>The license line.</summary>
     public required string License { get; init; }
 
+    /// <summary>The line that says who answers for what Ondine downloads and shares: its user.</summary>
+    public required string Responsibility { get; init; }
+
     public required string WebSite { get; init; }
 
     /// <summary>The About box's contents for <paramref name="assembly"/>, Ondine's own.</summary>
@@ -36,6 +39,7 @@ internal sealed record AboutInfo {
             Description = _("An accessible BitTorrent client with a VPN kill switch."),
             Copyright = CopyrightLine,
             License = _("Licensed under the Apache License, Version 2.0."),
+            Responsibility = _("You are responsible for what you download and share with Ondine."),
             WebSite = WebSiteAddress,
         };
     }

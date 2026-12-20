@@ -732,11 +732,12 @@ internal sealed class MainWindow: Frame, IDisposable {
     internal void ShowAbout() {
         var about = AboutInfo.For(typeof(MainWindow).Assembly);
 
-        // The license line goes with the description: a license of its own would be a collapsed pane.
+        // The license and responsibility lines go with the description: a license of its own would be a collapsed
+        // pane.
         var info = new AboutDialogInfo {
             Name = about.Name,
             Version = about.Version,
-            Description = $"{about.Description}\n{about.License}",
+            Description = $"{about.Description}\n{about.License}\n{about.Responsibility}",
             Copyright = about.Copyright,
             WebSite = new Uri(about.WebSite),
         };

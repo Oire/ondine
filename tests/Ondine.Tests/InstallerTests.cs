@@ -84,9 +84,16 @@ public partial class InstallerTests {
     }
 
     [Fact]
-    public void Files_ShipTheExeWxKitsNativeLibraryTheSoundsAndTheLicenses() {
+    public void Files_ShipTheExeTheSoundsTheManualAndTheLicenses() {
         ShippedItems().Should().Contain(
-            [$"{AssemblyName()}.exe", "wxkitnative.dll", "sounds", "help", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt"]);
+            [$"{AssemblyName()}.exe", "sounds", "help", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt"]);
+    }
+
+    [Fact]
+    public void Files_LeaveWxKitsNativeLibraryOut_AndSetupDeletesTheOneEarlierBuildsLeft() {
+        ShippedItems().Should().NotContain("wxkitnative.dll", "the AOT publish links wxWidgets into the exe");
+        SectionLines(File.ReadLines(ScriptPath()), "InstallDelete").Should().Contain(
+            @"Type: files; Name: ""{app}\wxkitnative.dll""");
     }
 
     [Fact]
@@ -252,12 +259,20 @@ public partial class InstallerTests {
     }
 
     [Fact]
-    public void Dependencies_AreTheBaseDotNetRuntimeOnly() {
+    public void Setup_DownloadsNoDependency() {
         var code = File.ReadAllText(ScriptPath());
-        var added = DependencyCall().Matches(code).Select(match => match.Groups[1].Value).ToList();
 
-        added.Should().Equal(["DotNet100"],
-            "Ondine uses neither WinForms nor WPF, so it needs neither the Desktop Runtime nor WebView2");
+        DependencyCall().IsMatch(code).Should().BeFalse("ondine.exe is a Native AOT build with the .NET runtime in it");
+        code.Should().NotContain("CodeDependencies.iss");
+        File.Exists(Path.Combine(InstallerFolder(), "CodeDependencies.iss")).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Project_PublishesNativeAot_SinceSetupInstallsNoRuntime() {
+        var project = File.ReadAllText(Path.Combine(InstallerFolder(), "..", "src", "Ondine", "Ondine.csproj"));
+
+        project.Should().Contain("<PublishAot>true</PublishAot>")
+            .And.NotContain("<PublishSingleFile>", "single-file is the framework-dependent build Setup no longer supports");
     }
 
     [Fact]
@@ -312,8 +327,8 @@ public partial class InstallerTests {
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex MagnetKey();
 
-    /// <summary>A call that adds a dependency for Setup to download, such as <c>Dependency_AddDotNet100;</c>.</summary>
-    [GeneratedRegex(@"^\s*Dependency_Add(\w+);", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    /// <summary>A use of InnoDependencyInstaller, such as <c>Dependency_AddDotNet100;</c>.</summary>
+    [GeneratedRegex(@"\bDependency_\w+", RegexOptions.CultureInvariant)]
     private static partial Regex DependencyCall();
 
     /// <summary>The list in <c>$ShippedItems = @("…", "…")</c>.</summary>

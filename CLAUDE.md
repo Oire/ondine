@@ -236,13 +236,22 @@ run `dotnet format Ondine.slnx` before pushing.
     sparse file, and does the preallocation itself because `DiskWriter` makes every data file
     sparse: check the new version for both;
   - then run `BindingTests`, `StatusMapperTests` (every `TorrentState` value mapped) and the
-    loopback download tests, and the leak test in `docs/leak-testing.md`.
-- Native AOT is off (`PublishAot` false): it's unverified for MonoTorrent.
-- `ondine.exe` is published single-file. A file that has to sit beside it is marked
-  `ExcludeFromSingleFile` in `Ondine.csproj` and listed in both `$ShippedItems`
-  (`installer/Build-Installer.ps1`) and `[Files]` (`installer/ondine.iss`). `InstallerTests` checks
-  the two lists match, and the script refuses publish items it doesn't know. A new runtime package
-  gets its license in `THIRD-PARTY-NOTICES.txt`; `ThirdPartyNoticesTests` checks every one is there.
+    loopback download tests, and the leak test in `docs/leak-testing.md`;
+  - then publish (Native AOT) and check that it raises no new trim or AOT warning, and that
+    `src/Ondine/ILLink.Substitutions.xml` (Mono.Nat's one warning) still names a real method.
+- `ondine.exe` is published with **Native AOT** (`PublishAot`, as SIC! ships): one native exe with
+  the .NET runtime and wxWidgets linked in, so Setup installs no .NET runtime and there is no
+  `wxkitnative.dll`. `SelfContained` stays unset, so a build is framework-dependent and the tests
+  can reference it. Publishing needs the MSVC linker (Visual Studio's "Desktop development with
+  C++"); `Build-Installer.ps1` puts `vswhere.exe` on `PATH`, without which the link fails. Code
+  stays trim- and AOT-safe: no reflection over Ondine's own types, JSON only through the source
+  generated contexts (`SettingsJsonContext`, `TorrentStorageJsonContext`); the analyzers are on in
+  every build, and their warnings are errors.
+- A file that has to sit beside `ondine.exe` is copied to the output by `Ondine.csproj` and listed
+  in both `$ShippedItems` (`installer/Build-Installer.ps1`) and `[Files]` (`installer/ondine.iss`).
+  `InstallerTests` checks the two lists match, and the script refuses publish items it doesn't
+  know. A new runtime package gets its license in `THIRD-PARTY-NOTICES.txt`;
+  `ThirdPartyNoticesTests` checks every one is there.
 - `NetSparkleUpdater.SparkleUpdater` is pinned to `3.1.0`, its core only: no UI package.
 
 ## Updates
@@ -268,9 +277,9 @@ run `dotnet format Ondine.slnx` before pushing.
 ## Releasing
 
 By hand on the maintainer's machine; CI never builds a release. The installer needs
-[Inno Setup 6](https://jrsoftware.org/isinfo.php), signing needs the Azure Artifact Signing client tools and
-`installer/signing.json` (gitignored; copy `signing.example.json`), and `-Deploy` needs `installer/deploy.json`
-(gitignored; copy `deploy.example.json`).
+[Inno Setup 6](https://jrsoftware.org/isinfo.php) and the MSVC linker (for the AOT publish), signing needs the Azure
+Artifact Signing client tools and `installer/signing.json` (gitignored; copy `signing.example.json`), and `-Deploy`
+needs `installer/deploy.json` (gitignored; copy `deploy.example.json`).
 
 **Before the first release:** make sure the update key's private half, `keys/NetSparkle_Ed25519.priv`, is backed
 up off the machine (losing it strands every installed copy). The first cycle needs no opening tag:

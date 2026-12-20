@@ -9,7 +9,7 @@ listed below. Each one is distributed under its own license, reproduced here.
 
 Components:
 
-- .NET application host
+- The .NET runtime
 - MonoTorrent
 - Mono.Nat
 - ReusableTasks
@@ -20,14 +20,15 @@ Components:
 - Microsoft.Windows.SDK.NET.Ref (Microsoft.Windows.SDK.NET.dll and WinRT.Runtime.dll)
 - wxWidgets
 - zlib, libpng, libjpeg, libtiff, PCRE2, libwebp, NanoSVG, the WebView2 loader,
-  Scintilla and Lexilla, built into wxkitnative.dll with wxWidgets
+  Scintilla and Lexilla, linked into ondine.exe with wxWidgets
 - Sounds by Kenney (CC0), in the sounds folder
 
 ==============================================================================
-.NET application host
+The .NET runtime
 ==============================================================================
 
-The native launcher at the start of ondine.exe, from the .NET runtime.
+The runtime and the base class libraries, compiled into ondine.exe with Native
+AOT.
 https://github.com/dotnet/runtime
 License: MIT
 
@@ -318,7 +319,7 @@ WxKit and WxKit.Native.win-x64
 ==============================================================================
 
 The .NET bindings to wxWidgets that Ondine's interface is built with, and their
-native part, wxkitnative.dll.
+native part, linked into ondine.exe.
 https://github.com/trypsynth/wxkit
 License: MIT
 
@@ -386,7 +387,7 @@ SOFTWARE.
 wxWidgets
 ==============================================================================
 
-The interface library inside wxkitnative.dll: version 3.3.4, with the fixes
+The interface library linked into ondine.exe: version 3.3.4, with the fixes
 WxKit applies.
 https://www.wxwidgets.org
 License: the wxWindows Library Licence, version 3.1, below. It is the GNU
@@ -451,7 +452,7 @@ terms.
 zlib
 ==============================================================================
 
-Compression, built into wxkitnative.dll. Version 1.3.2.
+Compression, linked into ondine.exe. Version 1.3.2.
 https://zlib.net
 License: the zlib license
 
@@ -484,7 +485,7 @@ Copyright notice:
 libpng
 ==============================================================================
 
-PNG images, built into wxkitnative.dll. Version 1.6.59.
+PNG images, linked into ondine.exe. Version 1.6.59.
 http://www.libpng.org/pub/png/libpng.html
 License: the PNG Reference Library License, version 2
 
@@ -629,7 +630,7 @@ be appreciated.
 libjpeg
 ==============================================================================
 
-JPEG images, built into wxkitnative.dll: release 10 of the Independent JPEG
+JPEG images, linked into ondine.exe: release 10 of the Independent JPEG
 Group's software. This software is based in part on the work of the
 Independent JPEG Group.
 https://www.ijg.org
@@ -697,7 +698,7 @@ but is also freely distributable.
 libtiff
 ==============================================================================
 
-TIFF images, built into wxkitnative.dll. Version 4.7.2.
+TIFF images, linked into ondine.exe. Version 4.7.2.
 https://libtiff.gitlab.io/libtiff/
 License: the libtiff license
 
@@ -757,7 +758,7 @@ WARRANTIES OF MERCHANTIBILITY AND FITNESS FOR A PARTICULAR PURPOSE.
 PCRE2
 ==============================================================================
 
-Regular expressions, built into wxkitnative.dll. Version 10.49.
+Regular expressions, linked into ondine.exe. Version 10.49.
 https://github.com/PCRE2Project/pcre2
 License: the BSD 3-clause license, with the PCRE2 exception
 
@@ -872,7 +873,7 @@ PCRE2 independently.
 libwebp
 ==============================================================================
 
-WebP images, built into wxkitnative.dll. Version 1.6.0.
+WebP images, linked into ondine.exe. Version 1.6.0.
 https://chromium.googlesource.com/webm/libwebp
 License: the BSD 3-clause license
 
@@ -912,7 +913,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 NanoSVG
 ==============================================================================
 
-SVG images, built into wxkitnative.dll.
+SVG images, linked into ondine.exe.
 https://github.com/memononen/nanosvg
 License: the zlib license
 
@@ -940,7 +941,7 @@ misrepresented as being the original software.
 WebView2 loader
 ==============================================================================
 
-The loader of Microsoft Edge WebView2, built into wxkitnative.dll from the
+The loader of Microsoft Edge WebView2, linked into ondine.exe from the
 WebView2 SDK 1.0.3485.44.
 https://learn.microsoft.com/microsoft-edge/webview2/
 License: Microsoft's BSD 3-clause license, followed by its own notices
@@ -1067,7 +1068,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 Scintilla and Lexilla
 ==============================================================================
 
-The styled text control and its lexers, built into wxkitnative.dll: Scintilla
+The styled text control and its lexers, linked into ondine.exe: Scintilla
 5.0.0 and Lexilla 5.5.4.
 https://www.scintilla.org
 License: Neil Hodgson's permission notice

@@ -2,8 +2,9 @@
 # Ondine installer build script
 # Copyright (c) 2026 Oire Software.
 #
-# Publishes Ondine (Release, win-x64, single file, framework-dependent) and builds the Inno Setup
-# installer from installer\ondine.iss. The build compiles the translation catalogs and embeds
+# Publishes Ondine (Release, win-x64, Native AOT: one self-contained ondine.exe, so Setup installs
+# no .NET runtime) and builds the Inno Setup installer from installer\ondine.iss. The AOT publish
+# needs the MSVC linker: Visual Studio or its Build Tools with "Desktop development with C++". The build compiles the translation catalogs and embeds
 # them in ondine.exe, so there is no translation step here. Optionally it writes a signed
 # appcast.xml for NetSparkle updates (-Appcast), and uploads the installer and the appcast to the
 # download server over SCP (-Deploy, which reads installer\deploy.json and implies -Appcast).
@@ -63,13 +64,12 @@ $OutputDir = Join-Path $ScriptDir "Output"
 $BuildOutputPath = Join-Path $ProjectDir "bin\Release"
 $PublishOutputPath = Join-Path $BuildOutputPath "publish"
 
-# What ships (ondine.iss lists the same set in [Files]; InstallerTests checks). The single-file
-# publish leaves everything but the exe beside it: wxkitnative.dll (wxKit's native library, which
-# a single-file bundle cannot hold), sounds\ (one WAV per background event), help\ (the user
-# manual, help\<code>\manual.html, which Help > User manual opens in the browser), and LICENSE.txt
-# (the repository's LICENSE, renamed by the .csproj so Notepad and Explorer know it as text) and
-# THIRD-PARTY-NOTICES.txt.
-$ShippedItems = @("ondine.exe", "wxkitnative.dll", "sounds", "help", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt")
+# What ships (ondine.iss lists the same set in [Files]; InstallerTests checks). The AOT publish
+# links the .NET runtime, every assembly and wxWidgets into ondine.exe, and leaves beside it
+# sounds\ (one WAV per background event), help\ (the user manual, help\<code>\manual.html, which
+# Help > User manual opens in the browser), and LICENSE.txt (the repository's LICENSE, renamed by
+# the .csproj so Notepad and Explorer know it as text) and THIRD-PARTY-NOTICES.txt.
+$ShippedItems = @("ondine.exe", "sounds", "help", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt")
 
 # What the publish folder also holds and does not ship. Anything else stops the build: a new file
 # there (another native library after a wxKit update, say) has to be shipped or listed here.
@@ -252,7 +252,15 @@ if (!$SkipBuild) {
         Remove-Item -Path $BuildOutputPath -Recurse -Force
     }
 
-    Write-Host "Publishing Ondine (Release, win-x64)..." -ForegroundColor Yellow
+    # The AOT publish finds the MSVC linker through Visual Studio's vcvarsall.bat, which calls
+    # vswhere.exe by name: without the Visual Studio Installer folder on PATH, its "not recognized"
+    # message ends up in the linker's command and the link fails.
+    $VsInstallerDir = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer"
+    if (!(Get-Command vswhere.exe -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $VsInstallerDir "vswhere.exe"))) {
+        $env:Path = "$env:Path;$VsInstallerDir"
+    }
+
+    Write-Host "Publishing Ondine (Release, win-x64, Native AOT)..." -ForegroundColor Yellow
 
     try {
         $PublishArgs = @(
