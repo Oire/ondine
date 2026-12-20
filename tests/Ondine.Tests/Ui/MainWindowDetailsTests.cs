@@ -22,7 +22,7 @@ public sealed class MainWindowDetailsTests: IDisposable {
             window.Dispose();
         }
 
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
     });
 
     private Task WithWindow(Action<MainWindow> body) => WithWindow(window => {
@@ -82,7 +82,7 @@ public sealed class MainWindowDetailsTests: IDisposable {
         return WithWindow(window => {
             var list = window.TorrentList;
             list.FocusTorrent("b");
-            list.Select(1, on: false);
+            list.Select(1, select: false);
             list.SelectedTorrents.Should().BeEmpty();
             list.FocusedItem.Should().Be(1);
             var shown = CaptureDetails(window);
@@ -98,7 +98,7 @@ public sealed class MainWindowDetailsTests: IDisposable {
     [InlineData((int)KeyCode.Return, KeyModifiers.Control)]
     [InlineData((int)KeyCode.Return, KeyModifiers.Alt)]
     [InlineData((int)KeyCode.Return, KeyModifiers.Shift)]
-    [InlineData((int)KeyCode.Return, KeyModifiers.Win)]
+    [InlineData((int)KeyCode.Return, KeyModifiers.Meta)]
     [InlineData((int)KeyCode.NumpadEnter, KeyModifiers.Control | KeyModifiers.Alt)]
     [InlineData((int)KeyCode.Space, KeyModifiers.None)]
     [InlineData((int)KeyCode.Down, KeyModifiers.None)]
@@ -171,7 +171,7 @@ public sealed class MainWindowDetailsTests: IDisposable {
         return WithWindow(window => {
             var list = window.TorrentList;
             list.FocusTorrent("c");
-            list.Select(2, on: false);
+            list.Select(2, select: false);
             var shown = CaptureDetails(window);
 
             WindowMessages.TypeSpace(list.NativeHandle);
@@ -204,7 +204,7 @@ public sealed class MainWindowDetailsTests: IDisposable {
         return WithWindow(window => {
             var list = window.TorrentList;
             list.FocusTorrent("a");
-            list.Select(0, on: false);
+            list.Select(0, select: false);
             var shown = CaptureDetails(window);
 
             // With nothing selected, Space reaches the list as a plain key, not as ItemActivated.
@@ -222,8 +222,8 @@ public sealed class MainWindowDetailsTests: IDisposable {
 
         return WithWindow(async window => {
             window.TorrentList.FocusTorrent("b");
-            window.TorrentList.Select(0, on: true);
-            window.TorrentList.Select(2, on: true);
+            window.TorrentList.Select(0, select: true);
+            window.TorrentList.Select(2, select: true);
             var shown = CaptureDetails(window);
 
             await window.ShowDetailsAsync();
@@ -269,7 +269,7 @@ public sealed class MainWindowDetailsTests: IDisposable {
             List<ShownMessage> shown = [];
             window.ShowModalDialog = dialog => {
                 var box = dialog.Should().BeOfType<MessageDialog>().Subject;
-                shown.Add(new ShownMessage(box.Message, box.MessageDialogStyle));
+                shown.Add(new ShownMessage(box.Message, box.Style));
                 return StandardId.Ok;
             };
 

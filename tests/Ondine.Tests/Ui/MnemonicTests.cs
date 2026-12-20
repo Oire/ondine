@@ -79,7 +79,7 @@ public sealed class MnemonicTests {
             window.Dispose();
         }
 
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
     });
 
     [Theory]

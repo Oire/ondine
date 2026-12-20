@@ -46,7 +46,7 @@ public class ColumnsDialogTests {
     [Fact]
     public Task MovingAColumn_KeepsTheFocusOnIt_AndAnnouncesItsPosition() => Gui.WithFrame(frame => {
         using var dialog = new ColumnsDialog(frame, Default);
-        dialog.ColumnList.Focus(9);
+        dialog.ColumnList.FocusedItem = 9;
 
         dialog.MoveUp();
 
@@ -67,15 +67,15 @@ public class ColumnsDialogTests {
     public Task MovingPastTheEnds_SaysSo() => Gui.WithFrame(frame => {
         using var dialog = new ColumnsDialog(frame, Default);
 
-        dialog.ColumnList.Focus(9);
+        dialog.ColumnList.FocusedItem = 9;
         dialog.MoveDown();
         dialog.Announcer.LastMessage.Should().Be("Ratio is already at the bottom");
 
-        dialog.ColumnList.Focus(1);
+        dialog.ColumnList.FocusedItem = 1;
         dialog.MoveUp();
         dialog.Announcer.LastMessage.Should().Be("Status is already at the top");
 
-        dialog.ColumnList.Focus(0);
+        dialog.ColumnList.FocusedItem = 0;
         dialog.MoveDown();
         dialog.Announcer.LastMessage.Should().Be("Name always comes first");
         dialog.Items.Select(static item => item.Id).Should().Equal(Default);

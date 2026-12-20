@@ -163,7 +163,7 @@ internal sealed class UpdateDialog: Dialog {
             _download = null;
         }
 
-        if (IsDestroyed) {
+        if (IsDisposed) {
             return;
         }
 
@@ -186,7 +186,7 @@ internal sealed class UpdateDialog: Dialog {
     /// <see cref="AnnouncementStep"/> percent it passes.
     /// </summary>
     internal void ShowProgress(double fraction) {
-        if (IsDestroyed || !Double.IsFinite(fraction)) {
+        if (IsDisposed || !Double.IsFinite(fraction)) {
             return;
         }
 

@@ -66,7 +66,7 @@ internal sealed class SettingsDialog: Dialog {
         MinSize = Size;
         CenterOnParent();
 
-        Pages.SetSelection((int)page);
+        Pages.Selection = (int)page;
         FirstField(page).SetFocus();
     }
 
@@ -118,7 +118,7 @@ internal sealed class SettingsDialog: Dialog {
                 continue;
             }
 
-            Pages.SetSelection((int)page);
+            Pages.Selection = (int)page;
             ShowMessage(error.Message, MessageDialogStyle.IconWarning);
             error.Field.SetFocus();
             return null;
@@ -147,7 +147,7 @@ internal sealed class SettingsDialog: Dialog {
         var result = await PutInForceAsync().ConfigureAwait(true);
         if (result is { LanguageChanged: true } && !IsBeingDeleted && IsModal) {
             EndModal(StandardId.Ok);
-        } else if (result is { LanguageChanged: false, Problems.Count: 0 } && !IsDestroyed) {
+        } else if (result is { LanguageChanged: false, Problems.Count: 0 } && !IsDisposed) {
             // Nothing on the screen changes, so without this a screen reader user can't tell Apply did anything.
             Announcer.Announce(_("Settings applied"), AnnouncementPriority.Medium);
         }
@@ -180,7 +180,7 @@ internal sealed class SettingsDialog: Dialog {
         }
 
         LanguageChanged |= result.LanguageChanged;
-        if (result.Problems.Count > 0 && !IsDestroyed) {
+        if (result.Problems.Count > 0 && !IsDisposed) {
             ShowMessage(String.Join("\n", result.Problems), MessageDialogStyle.IconError);
         }
 

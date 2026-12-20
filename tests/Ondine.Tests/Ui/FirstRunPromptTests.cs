@@ -20,13 +20,13 @@ public sealed class FirstRunPromptTests: IDisposable {
         using var dialog = FirstRunPrompt.Create(frame);
 
         dialog.HasCustomLabels.Should().BeTrue();
-        dialog.OKLabel.Should().Be("&Set up VPN protection");
+        dialog.OkLabel.Should().Be("&Set up VPN protection");
         dialog.CancelLabel.Should().Be("&Not now");
         dialog.Caption.Should().Be("Ondine");
         dialog.Message.Should().Be(FirstRunPrompt.Message);
-        dialog.MessageDialogStyle.Should().HaveFlag(MessageDialogStyle.Ok);
-        dialog.MessageDialogStyle.Should().HaveFlag(MessageDialogStyle.Cancel, "Escape returns Cancel");
-        dialog.MessageDialogStyle.Should().HaveFlag(MessageDialogStyle.IconQuestion);
+        dialog.Style.Should().HaveFlag(MessageDialogStyle.Ok);
+        dialog.Style.Should().HaveFlag(MessageDialogStyle.Cancel, "Escape returns Cancel");
+        dialog.Style.Should().HaveFlag(MessageDialogStyle.IconQuestion);
     });
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class FirstRunPromptTests: IDisposable {
             window.Dispose();
         }
 
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
     });
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class FirstRunPromptTests: IDisposable {
             window.Dispose();
         }
 
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
     });
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class FirstRunPromptTests: IDisposable {
             window.ShowModalDialog = dialog => {
                 if (dialog is MessageDialog box) {
                     shown.Add(box.Message);
-                    box.MessageDialogStyle.Should().HaveFlag(MessageDialogStyle.IconWarning);
+                    box.Style.Should().HaveFlag(MessageDialogStyle.IconWarning);
                     return StandardId.Ok;
                 }
 
@@ -126,7 +126,7 @@ public sealed class FirstRunPromptTests: IDisposable {
                 window.Dispose();
             }
 
-            await Gui.WaitUntil(() => window.IsDestroyed);
+            await Gui.WaitUntil(() => window.IsDisposed);
         });
     }
 
@@ -149,7 +149,7 @@ public sealed class FirstRunPromptTests: IDisposable {
                 window.Dispose();
             }
 
-            await Gui.WaitUntil(() => window.IsDestroyed);
+            await Gui.WaitUntil(() => window.IsDisposed);
         });
     }
 }

@@ -30,7 +30,7 @@ public sealed class MainWindowUnreadableListTests: IDisposable {
             window.Dispose();
         }
 
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
     });
 
     /// <summary>The message boxes shown, each closed with OK; any other dialog is closed with Cancel.</summary>
@@ -38,7 +38,7 @@ public sealed class MainWindowUnreadableListTests: IDisposable {
         List<ShownMessage> shown = [];
         window.ShowModalDialog = dialog => {
             if (dialog is MessageDialog box) {
-                shown.Add(new ShownMessage(box.Message, box.MessageDialogStyle));
+                shown.Add(new ShownMessage(box.Message, box.Style));
                 return StandardId.Ok;
             }
 

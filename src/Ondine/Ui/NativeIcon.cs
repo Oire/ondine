@@ -5,7 +5,7 @@ namespace Oire.Ondine.Ui;
 
 /// <summary>
 /// A Windows icon handle (<c>HICON</c>) made from a wxWidgets bitmap, for the notification icon, which the shell
-/// takes only as a handle. wxKit 0.1.1 gives no native handle of a bitmap or an icon, so the pixels are copied.
+/// takes only as a handle. The pixels are copied into an icon of its own, which Ondine frees.
 /// </summary>
 internal static class NativeIcon {
     /// <summary>The version <c>CreateIconFromResourceEx</c> asks for.</summary>
@@ -37,10 +37,12 @@ internal static class NativeIcon {
             var row = (height - 1 - y) * width * 4;
             for (var x = 0; x < width; x++) {
                 var at = row + (x * 4);
-                pixels[at] = image.GetBlue(x, y);
-                pixels[at + 1] = image.GetGreen(x, y);
-                pixels[at + 2] = image.GetRed(x, y);
-                pixels[at + 3] = hasAlpha ? image.GetAlpha(x, y) : (byte)255;
+                var pixel = new Point(x, y);
+                var color = image.GetRgb(pixel);
+                pixels[at] = color.B;
+                pixels[at + 1] = color.G;
+                pixels[at + 2] = color.R;
+                pixels[at + 3] = hasAlpha ? image.GetAlpha(pixel) : (byte)255;
             }
         }
 

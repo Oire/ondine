@@ -19,7 +19,7 @@ public sealed class MainWindowHostTests: IDisposable {
         host.Current.Should().BeSameAs(window);
 
         window.Dispose();
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
         host.Current.Should().BeNull();
     });
 
@@ -33,7 +33,7 @@ public sealed class MainWindowHostTests: IDisposable {
             window.Dispose();
         }
 
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
     });
 
     [Fact]
@@ -47,7 +47,7 @@ public sealed class MainWindowHostTests: IDisposable {
 
         var rebuilt = host.Rebuild();
         try {
-            await Gui.WaitUntil(() => old.IsDestroyed);
+            await Gui.WaitUntil(() => old.IsDisposed);
 
             host.Current.Should().BeSameAs(rebuilt);
             rebuilt.Should().NotBeSameAs(old);
@@ -62,7 +62,7 @@ public sealed class MainWindowHostTests: IDisposable {
             rebuilt.Dispose();
         }
 
-        await Gui.WaitUntil(() => rebuilt.IsDestroyed);
+        await Gui.WaitUntil(() => rebuilt.IsDisposed);
         _fixture.HandlerCount.Should().Be(0);
     });
 
@@ -78,7 +78,7 @@ public sealed class MainWindowHostTests: IDisposable {
             rebuilt.Dispose();
         }
 
-        await Gui.WaitUntil(() => old.IsDestroyed && rebuilt.IsDestroyed);
+        await Gui.WaitUntil(() => old.IsDisposed && rebuilt.IsDisposed);
     });
 
     [Fact]
@@ -98,6 +98,6 @@ public sealed class MainWindowHostTests: IDisposable {
             rebuilt?.Dispose();
         }
 
-        await Gui.WaitUntil(() => old.IsDestroyed && (rebuilt?.IsDestroyed ?? true));
+        await Gui.WaitUntil(() => old.IsDisposed && (rebuilt?.IsDisposed ?? true));
     });
 }

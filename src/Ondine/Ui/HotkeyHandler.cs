@@ -89,7 +89,7 @@ internal sealed class HotkeyHandler: IDisposable {
             return;
         }
 
-        var action = WindowToggle.Decide(window.IsShown, window.IsIconized, IsInFront(window), _closeToTray());
+        var action = WindowToggle.Decide(window.IsShown, window.IsMinimized, IsInFront(window), _closeToTray());
         switch (action) {
             case WindowToggleAction.Show:
                 window.ShowAndFocus();
@@ -98,7 +98,7 @@ internal sealed class HotkeyHandler: IDisposable {
                 window.Hide();
                 break;
             default:
-                window.Iconize();
+                window.IsMinimized = true;
                 break;
         }
     }

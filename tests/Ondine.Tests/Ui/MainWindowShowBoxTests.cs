@@ -31,7 +31,7 @@ public sealed class MainWindowShowBoxTests: IDisposable {
             window.Dispose();
         }
 
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
     });
 
     private Task WithWindow(Action<MainWindow> body) => WithWindow(window => {
@@ -119,7 +119,7 @@ public sealed class MainWindowShowBoxTests: IDisposable {
             window.Dispose();
         }
 
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
     });
 
     [Fact]
@@ -131,7 +131,7 @@ public sealed class MainWindowShowBoxTests: IDisposable {
 
             window.TorrentList.Model.Filter.Should().Be(ListFilter.Paused);
             window.TorrentList.ItemCount.Should().Be(1);
-            window.MenuItemsOf("View, Show")[(int)ListFilter.Paused].Checked.Should().BeTrue();
+            window.MenuItemsOf("View, Show")[(int)ListFilter.Paused].IsChecked.Should().BeTrue();
             window.ListLabel.Should().Be("T&orrents: Paused");
             AccessibilityInfo.Of(window.TorrentList).Name.Should().Be("Torrents: Paused");
             _fixture.Settings.ReadBack().View.Filter.Should().Be(ListFilter.Paused);
@@ -149,7 +149,7 @@ public sealed class MainWindowShowBoxTests: IDisposable {
 
             window.FilterChoice.StringSelection.Should().Be("Downloading");
             window.TorrentList.Model.Filter.Should().Be(ListFilter.Downloading);
-            window.MenuItemsOf("View, Show")[(int)ListFilter.Downloading].Checked.Should().BeTrue();
+            window.MenuItemsOf("View, Show")[(int)ListFilter.Downloading].IsChecked.Should().BeTrue();
             window.Announcer.LastMessage.Should().Be("Showing Downloading, 1 torrent");
         });
     }
@@ -188,7 +188,7 @@ public sealed class MainWindowShowBoxTests: IDisposable {
 
         return WithWindow(window => {
             window.FilterChoice.StringSelection.Should().Be("With errors");
-            window.MenuItemsOf("View, Show")[(int)ListFilter.WithErrors].Checked.Should().BeTrue();
+            window.MenuItemsOf("View, Show")[(int)ListFilter.WithErrors].IsChecked.Should().BeTrue();
         });
     }
 

@@ -29,7 +29,7 @@ public sealed class MainWindowUpdateTests: IDisposable {
             window.Dispose();
         }
 
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
     });
 
     /// <summary>The versions of the Update available dialogs shown, each closed with Later.</summary>
@@ -49,7 +49,7 @@ public sealed class MainWindowUpdateTests: IDisposable {
     [Fact]
     public Task CheckForUpdates_IsEnabled_AndSaysWhatTheCheckFound() => WithWindow(async window => {
         var item = CheckForUpdatesItem(window);
-        item.Enabled.Should().BeTrue();
+        item.IsEnabled.Should().BeTrue();
         List<string> shown = [];
         window.ShowModalDialog = dialog => {
             shown.Add(dialog.Should().BeOfType<MessageDialog>().Subject.Message);
@@ -73,7 +73,7 @@ public sealed class MainWindowUpdateTests: IDisposable {
 
         shown.Should().Equal("Ondine 1.1.0.4 is available. You have version "
             + AboutInfo.VersionOf(typeof(MainWindow).Assembly) + ".");
-        window.IsDestroyed.Should().BeFalse("Later leaves Ondine running");
+        window.IsDisposed.Should().BeFalse("Later leaves Ondine running");
     });
 
     [Theory]
@@ -181,9 +181,9 @@ public sealed class MainWindowUpdateTests: IDisposable {
 
         try {
             window.ShowUpdate(FakeUpdateService.Sample);
-            await Gui.WaitUntil(() => window.IsDestroyed);
+            await Gui.WaitUntil(() => window.IsDisposed);
         } finally {
-            if (!window.IsDestroyed) {
+            if (!window.IsDisposed) {
                 window.Dispose();
             }
         }
@@ -202,7 +202,7 @@ public sealed class MainWindowUpdateTests: IDisposable {
         window.ShowUpdate(FakeUpdateService.Sample);
 
         exiting.Should().Be(0);
-        window.IsDestroyed.Should().BeFalse();
+        window.IsDisposed.Should().BeFalse();
         _fixture.Updates.Installs.Should().BeEmpty();
         return Task.CompletedTask;
     });
@@ -212,7 +212,7 @@ public sealed class MainWindowUpdateTests: IDisposable {
         List<ShownMessage> shown = [];
         window.ShowModalDialog = dialog => {
             var box = dialog.Should().BeOfType<MessageDialog>().Subject;
-            shown.Add(new ShownMessage(box.Message, box.MessageDialogStyle));
+            shown.Add(new ShownMessage(box.Message, box.Style));
             window.Announcer.LastMessage.Should().BeNull("the announcement comes after the box");
             return StandardId.Ok;
         };
@@ -230,7 +230,7 @@ public sealed class MainWindowUpdateTests: IDisposable {
         List<ShownMessage> shown = [];
         window.ShowModalDialog = dialog => {
             var box = dialog.Should().BeOfType<MessageDialog>().Subject;
-            shown.Add(new ShownMessage(box.Message, box.MessageDialogStyle));
+            shown.Add(new ShownMessage(box.Message, box.Style));
             return StandardId.Ok;
         };
 

@@ -16,10 +16,10 @@ internal sealed class DescriptionProvider: Accessible {
     private readonly string _description;
     private readonly bool _keyEntry;
 
-    /// <param name="window">The control described; it keeps this object as long as it exists.</param>
     /// <param name="description">The note's text.</param>
     /// <param name="keyEntry">Whether the control records the keys pressed in it, and so isn't read-only.</param>
-    public DescriptionProvider(Window window, string description, bool keyEntry = false) : base(window) {
+    /// <remarks>Given to the control described through <see cref="Window.Accessible"/>, which keeps it.</remarks>
+    public DescriptionProvider(string description, bool keyEntry = false) {
         _description = description ?? throw new ArgumentNullException(nameof(description));
         _keyEntry = keyEntry;
     }

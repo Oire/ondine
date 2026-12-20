@@ -117,7 +117,7 @@ internal sealed class HotkeyField: TextCtrl {
             held |= HotkeyModifiers.Shift;
         }
 
-        if (modifiers.HasFlag(KeyModifiers.Win)) {
+        if (modifiers.HasFlag(KeyModifiers.Meta)) {
             held |= HotkeyModifiers.Win;
         }
 

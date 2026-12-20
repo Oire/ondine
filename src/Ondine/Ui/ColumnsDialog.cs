@@ -24,11 +24,11 @@ internal sealed class ColumnsDialog: Dialog {
         var label = new StaticText(this, _("&Columns to show:"));
         ColumnList = new ListView(
             this,
-            style: ListCtrlStyle.Report | ListCtrlStyle.SingleSel | ListCtrlStyle.NoHeader
+            style: ListCtrlStyle.Report | ListCtrlStyle.SingleSelection | ListCtrlStyle.NoHeader
         );
         // Screen readers don't take a list's name from the label before it.
         ColumnList.SetAccessibleName(_("Columns to show"));
-        ColumnList.EnableCheckBoxes();
+        ColumnList.HasCheckBoxes = true;
         ColumnList.AppendColumn(_("Column"), width: Columns.FitHeading);
         Fill();
         FitListToRows();
@@ -65,7 +65,7 @@ internal sealed class ColumnsDialog: Dialog {
         Fit();
         CenterOnParent();
 
-        ColumnList.Focus(0);
+        ColumnList.FocusedItem = 0;
         ColumnList.Select(0);
         ColumnList.SetFocus();
     }
@@ -169,8 +169,8 @@ internal sealed class ColumnsDialog: Dialog {
         ShowRow(to);
 
         // The focus follows the moved column, so pressing the button again moves it further.
-        ColumnList.Select(from, on: false);
-        ColumnList.Focus(to);
+        ColumnList.Select(from, select: false);
+        ColumnList.FocusedItem = to;
         ColumnList.Select(to);
         Announcer.Announce(_("{0} moved to position {1}", heading, to + 1), AnnouncementPriority.Medium);
     }

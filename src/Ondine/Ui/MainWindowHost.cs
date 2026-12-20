@@ -20,7 +20,7 @@ internal sealed class MainWindowHost {
     public event EventHandler? Exiting;
 
     /// <summary>The main window, or null before <see cref="Create"/> and once it's gone.</summary>
-    public MainWindow? Current => _current is { IsDestroyed: false, IsBeingDeleted: false } ? _current : null;
+    public MainWindow? Current => _current is { IsDisposed: false, IsBeingDeleted: false } ? _current : null;
 
     /// <summary>
     /// Whether closing the main window hides it in the tray instead, asked each time; every window the host makes
@@ -49,7 +49,7 @@ internal sealed class MainWindowHost {
         var next = Make();
 
         if (old is not null) {
-            if (!old.IsMaximized && !old.IsIconized) {
+            if (!old.IsMaximized && !old.IsMinimized) {
                 next.Position = old.Position;
                 next.Size = old.Size;
             }
@@ -60,11 +60,11 @@ internal sealed class MainWindowHost {
             next.TorrentList.Choose(focused, old.TorrentList.SelectedTorrents.Select(static torrent => torrent.Id));
 
             if (old.IsMaximized) {
-                next.Maximize();
+                next.IsMaximized = true;
             }
 
-            if (old.IsIconized) {
-                next.Iconize();
+            if (old.IsMinimized) {
+                next.IsMinimized = true;
             }
 
             if (old.IsShown) {

@@ -44,7 +44,7 @@ public sealed class MainWindowManualTests: IDisposable {
             window.Dispose();
         }
 
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
     });
 
     private Task WithWindow(string language, Action<MainWindow, List<string>> body) =>
@@ -66,7 +66,7 @@ public sealed class MainWindowManualTests: IDisposable {
         List<ShownMessage> shown = [];
         window.ShowModalDialog = dialog => {
             var box = dialog.Should().BeOfType<MessageDialog>().Subject;
-            shown.Add(new ShownMessage(box.Message, box.MessageDialogStyle));
+            shown.Add(new ShownMessage(box.Message, box.Style));
             return StandardId.Ok;
         };
         return shown;
@@ -83,7 +83,7 @@ public sealed class MainWindowManualTests: IDisposable {
         return WithWindow("fr", (window, opened) => {
             var shown = CaptureMessages(window);
             var item = UserManualItem(window);
-            item.Enabled.Should().BeTrue();
+            item.IsEnabled.Should().BeTrue();
 
             // Through wxWidgets' own handling of the menu command.
             WindowMessages.ChooseMenuItem(window.NativeHandle, item.Id);
@@ -156,6 +156,6 @@ public sealed class MainWindowManualTests: IDisposable {
             window.Dispose();
         }
 
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
     });
 }

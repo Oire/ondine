@@ -49,7 +49,7 @@ public class HotkeyFieldTests {
         field.HandleKey(KeyCode.F12, KeyModifiers.Alt).Should().BeTrue();
         field.Value.Should().Be("Alt+F12");
 
-        field.HandleKey(KeyCode.PageDown, KeyModifiers.Control | KeyModifiers.Win).Should().BeTrue();
+        field.HandleKey(KeyCode.PageDown, KeyModifiers.Control | KeyModifiers.Meta).Should().BeTrue();
         field.Value.Should().Be("Ctrl+Win+PageDown");
     });
 
@@ -69,7 +69,7 @@ public class HotkeyFieldTests {
     [InlineData('5', KeyModifiers.None)]
     [InlineData((int)KeyCode.F5, KeyModifiers.None)]
     [InlineData((int)KeyCode.Space, KeyModifiers.None)]
-    [InlineData((int)KeyCode.Delete, KeyModifiers.Win)]
+    [InlineData((int)KeyCode.Delete, KeyModifiers.Meta)]
     public Task AKeyWithoutCtrlOrAlt_IsRefused_AndTheFieldSaysWhy(int key, KeyModifiers modifiers) =>
         WithField(field => {
             field.HandleKey((KeyCode)key, modifiers).Should().BeTrue("the key is taken, so it does nothing else");

@@ -28,7 +28,7 @@ public sealed class HotkeyHandlerTests: IDisposable {
             window.Dispose();
         }
 
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
     });
 
     [Fact]
@@ -81,17 +81,17 @@ public sealed class HotkeyHandlerTests: IDisposable {
         _registrar.Press();
 
         window.IsShown.Should().BeTrue();
-        window.IsIconized.Should().BeFalse();
+        window.IsMinimized.Should().BeFalse();
     });
 
     [Fact]
     public Task TheKey_RestoresAMinimizedWindow() => WithHandler((handler, window) => {
         window.Show();
-        window.Iconize();
+        window.IsMinimized = true;
 
         _registrar.Press();
 
-        window.IsIconized.Should().BeFalse();
+        window.IsMinimized.Should().BeFalse();
     });
 
     [Fact]
@@ -103,7 +103,7 @@ public sealed class HotkeyHandlerTests: IDisposable {
         _registrar.Press();
 
         window.IsShown.Should().BeFalse();
-        window.IsDestroyed.Should().BeFalse();
+        window.IsDisposed.Should().BeFalse();
     });
 
     [Fact]
@@ -113,7 +113,7 @@ public sealed class HotkeyHandlerTests: IDisposable {
 
         _registrar.Press();
 
-        window.IsIconized.Should().BeTrue();
+        window.IsMinimized.Should().BeTrue();
     });
 
     [Fact]
@@ -125,7 +125,7 @@ public sealed class HotkeyHandlerTests: IDisposable {
         _registrar.Press();
 
         window.IsShown.Should().BeTrue();
-        window.IsIconized.Should().BeFalse();
+        window.IsMinimized.Should().BeFalse();
     });
 
     [Fact]

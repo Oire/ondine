@@ -32,7 +32,7 @@ public sealed class MainWindowActionsTests: IDisposable {
             window.Dispose();
         }
 
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
     });
 
     private Task WithWindow(Action<MainWindow> body) => WithWindow(window => {
@@ -46,7 +46,7 @@ public sealed class MainWindowActionsTests: IDisposable {
         window.TorrentList.FocusTorrent(ids[0]);
         foreach (var id in ids.Skip(1)) {
             var row = list.Model.Rows.ToList().FindIndex(torrent => torrent.Id == id);
-            list.Select(row, on: true);
+            list.Select(row, select: true);
         }
     }
 
@@ -55,7 +55,7 @@ public sealed class MainWindowActionsTests: IDisposable {
         List<ShownMessage> shown = [];
         window.ShowModalDialog = dialog => {
             var box = dialog.Should().BeOfType<MessageDialog>().Subject;
-            shown.Add(new ShownMessage(box.Message, box.MessageDialogStyle));
+            shown.Add(new ShownMessage(box.Message, box.Style));
             return id;
         };
         return shown;
@@ -217,7 +217,7 @@ public sealed class MainWindowActionsTests: IDisposable {
             List<string> errors = [];
             window.ShowModalDialog = dialog => {
                 var box = (MessageDialog)dialog;
-                if (box.MessageDialogStyle.HasFlag(MessageDialogStyle.IconError)) {
+                if (box.Style.HasFlag(MessageDialogStyle.IconError)) {
                     errors.Add(box.Message);
                     return StandardId.Ok;
                 }
@@ -266,7 +266,7 @@ public sealed class MainWindowActionsTests: IDisposable {
             window.ShowModalDialog = dialog => {
                 var box = (MessageDialog)dialog;
                 messages.Add(box.Message);
-                if (box.MessageDialogStyle.HasFlag(MessageDialogStyle.IconError)) {
+                if (box.Style.HasFlag(MessageDialogStyle.IconError)) {
                     announcedAtTheError = window.Announcer.LastMessage;
                     return StandardId.Ok;
                 }
@@ -538,8 +538,8 @@ public sealed class MainWindowActionsTests: IDisposable {
             "P&ause all",
             "Resu&me all"
         );
-        torrent.Should().OnlyContain(static item => item.Enabled);
-        window.MenuItemsOf("Context menu").Should().OnlyContain(static item => item.Enabled);
+        torrent.Should().OnlyContain(static item => item.IsEnabled);
+        window.MenuItemsOf("Context menu").Should().OnlyContain(static item => item.IsEnabled);
     });
 
     [Fact]

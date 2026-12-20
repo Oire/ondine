@@ -87,7 +87,7 @@ public sealed class SettingsDialogTests: IDisposable {
     [Fact]
     public Task TheNotes_AreTheDescriptionsOfTheControlsTheyExplain() => WithDialog(dialog => {
         static string? DescriptionOf(Window control) =>
-            control.AccessibleObject.Should().BeOfType<DescriptionProvider>().Subject.Description;
+            control.Accessible.Should().BeOfType<DescriptionProvider>().Subject.Description;
 
         DescriptionOf(dialog.General.HotkeyField).Should().Be(
             "To change the key, press the new one in the field, with Ctrl or Alt. Backspace turns it off.");
@@ -104,10 +104,10 @@ public sealed class SettingsDialogTests: IDisposable {
         AccessibilityInfo.Of(dialog.Connection.MaxActiveSeeds).Name
             .Should().Be("Maximum active seeds (0 for no limit):");
         AccessibilityInfo.Of(dialog.Vpn.UseProtection).Name.Should().Be("Use VPN protection (the kill switch)");
-        var hotkey = (DescriptionProvider)dialog.General.HotkeyField.AccessibleObject!;
+        var hotkey = (DescriptionProvider)dialog.General.HotkeyField.Accessible!;
         hotkey.State.Should().NotBeNull();
         hotkey.State!.Value.HasFlag(AccessibleStates.ReadOnly).Should().BeFalse();
-        ((DescriptionProvider)dialog.Connection.MaxActiveSeeds.AccessibleObject!).State.Should().BeNull(
+        ((DescriptionProvider)dialog.Connection.MaxActiveSeeds.Accessible!).State.Should().BeNull(
             "every other control keeps its standard state");
     });
 
@@ -229,7 +229,7 @@ public sealed class SettingsDialogTests: IDisposable {
         List<ShownMessage> shown = [];
         dialog.ShowModalDialog = box => {
             var message = (MessageDialog)box;
-            shown.Add(new ShownMessage(message.Message, message.MessageDialogStyle));
+            shown.Add(new ShownMessage(message.Message, message.Style));
             return StandardId.Ok;
         };
         var applied = 0;
@@ -480,7 +480,7 @@ public sealed class SettingsDialogTests: IDisposable {
         List<ShownMessage> shown = [];
         dialog.ShowModalDialog = box => {
             var message = (MessageDialog)box;
-            shown.Add(new ShownMessage(message.Message, message.MessageDialogStyle));
+            shown.Add(new ShownMessage(message.Message, message.Style));
             return StandardId.Ok;
         };
         List<AppSettings> applied = [];
@@ -558,6 +558,6 @@ public sealed class SettingsDialogTests: IDisposable {
             window.Dispose();
         }
 
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
     });
 }

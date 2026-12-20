@@ -152,7 +152,7 @@ internal sealed class WindowCatalog: IDisposable {
 
     /// <summary>Destroys every window built, and the parent, and waits until wxWidgets has.</summary>
     public async Task CloseAsync() {
-        foreach (var window in _built.Where(static window => !window.IsDestroyed)) {
+        foreach (var window in _built.Where(static window => !window.IsDisposed)) {
             // The main window's Dispose takes its handlers off the fakes too.
             if (window is IDisposable disposable) {
                 disposable.Dispose();
@@ -161,11 +161,11 @@ internal sealed class WindowCatalog: IDisposable {
             }
         }
 
-        if (!Parent.IsDestroyed) {
+        if (!Parent.IsDisposed) {
             Parent.Destroy();
         }
 
-        await Gui.WaitUntil(() => _built.All(static window => window.IsDestroyed) && Parent.IsDestroyed);
+        await Gui.WaitUntil(() => _built.All(static window => window.IsDisposed) && Parent.IsDisposed);
         Dispose();
     }
 
@@ -220,7 +220,7 @@ internal sealed class WindowCatalog: IDisposable {
             },
         ];
         var dialog = new DetailsDialog(Parent, Fixture.Service, details, peers);
-        dialog.Pages.SetSelection(page);
+        dialog.Pages.Selection = page;
         return dialog;
     }
 

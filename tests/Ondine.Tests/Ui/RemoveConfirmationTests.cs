@@ -60,12 +60,12 @@ public class RemoveConfirmationTests {
         dialog.CancelLabel.Should().Be("Cancel");
 
         // With Cancel in the style, Escape and the close button return the Cancel id.
-        dialog.MessageDialogStyle.Should().HaveFlag(MessageDialogStyle.Cancel);
-        dialog.MessageDialogStyle.Should().HaveFlag(MessageDialogStyle.YesNo);
+        dialog.Style.Should().HaveFlag(MessageDialogStyle.Cancel);
+        dialog.Style.Should().HaveFlag(MessageDialogStyle.YesNo);
 
         // Yes, the button that keeps the files, is the default.
-        dialog.MessageDialogStyle.Should().NotHaveFlag(MessageDialogStyle.NoDefault);
-        dialog.MessageDialogStyle.Should().NotHaveFlag(MessageDialogStyle.CancelDefault);
+        dialog.Style.Should().NotHaveFlag(MessageDialogStyle.NoDefault);
+        dialog.Style.Should().NotHaveFlag(MessageDialogStyle.CancelDefault);
     });
 
     [Fact]

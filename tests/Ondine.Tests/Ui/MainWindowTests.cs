@@ -35,7 +35,7 @@ public sealed class MainWindowTests: IDisposable {
         }
 
         // wxWidgets destroys a top-level window when it next goes idle.
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
     });
 
     private Task WithWindow(Action<MainWindow> body) => WithWindow(window => {
@@ -43,13 +43,10 @@ public sealed class MainWindowTests: IDisposable {
         return Task.CompletedTask;
     });
 
-    /// <summary>wxWidgets' <c>wxLIST_MASK_TEXT</c>, which asks <c>GetColumn</c> for the heading.</summary>
-    private const long ListMaskText = 0x0002;
-
     internal static string Heading(ListCtrl list, int column) {
-        using var item = new ListItem { Mask = ListMaskText };
-        list.GetColumn(column, item).Should().BeTrue();
-        return item.Text;
+        using var item = list.GetColumn(column);
+        item.Should().NotBeNull();
+        return item!.Text;
     }
 
     [Fact]
@@ -65,7 +62,7 @@ public sealed class MainWindowTests: IDisposable {
         window.Show();
 
         window.Dispose();
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
 
         // Gui.Run fails the test too, but saying it here keeps the point of the test visible.
         Gui.TakeUnhandled().Should().BeEmpty();
@@ -74,14 +71,14 @@ public sealed class MainWindowTests: IDisposable {
 
     [Fact]
     public Task BringToFront_ShowsAndRestoresAMinimizedWindow() => WithWindow(window => {
-        window.Iconize();
+        window.IsMinimized = true;
         window.Show();
-        window.IsIconized.Should().BeTrue("a copy started with --minimized opens minimized");
+        window.IsMinimized.Should().BeTrue("a copy started with --minimized opens minimized");
 
         window.BringToFront();
 
         window.IsShown.Should().BeTrue();
-        window.IsIconized.Should().BeFalse();
+        window.IsMinimized.Should().BeFalse();
         return Task.CompletedTask;
     }, show: false);
 
@@ -213,7 +210,7 @@ public sealed class MainWindowTests: IDisposable {
             probe.AppendColumn(String.Empty, width: 50);
             probe.AppendColumn(String.Empty, width: 50);
             probe.AppendColumn(String.Empty, width: 50);
-            var row = 0L;
+            var row = 0;
             foreach (var value in values) {
                 probe.InsertItem(row, String.Empty);
                 probe.SetItem(row, 1, value);
@@ -487,7 +484,7 @@ public sealed class MainWindowTests: IDisposable {
 
             // Hides Status, then moves Ratio to just below Name.
             columns.ColumnList.CheckItem(1, false);
-            columns.ColumnList.Focus(9);
+            columns.ColumnList.FocusedItem = 9;
             for (var move = 0; move < 8; move++) {
                 columns.MoveUp();
             }
@@ -530,7 +527,7 @@ public sealed class MainWindowTests: IDisposable {
         _fixture.HandlerCount.Should().Be(5, "three engine events, the kill switch and the metered state");
 
         window.Dispose();
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
 
         _fixture.HandlerCount.Should().Be(0);
         var torrent = Torrents.Make("a");
@@ -553,7 +550,7 @@ public sealed class MainWindowTests: IDisposable {
         window.Show();
 
         window.Close();
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
 
         _fixture.HandlerCount.Should().Be(0);
     });
@@ -568,7 +565,7 @@ public sealed class MainWindowTests: IDisposable {
         _fixture.KillSwitch.Change(KillSwitchState.Protected);
         window.Dispose();
 
-        await Gui.WaitUntil(() => window.IsDestroyed);
+        await Gui.WaitUntil(() => window.IsDisposed);
         await Task.Delay(100);
         Gui.TakeUnhandled().Should().BeEmpty();
     });

@@ -25,7 +25,7 @@ UI decision. The target is WCAG 2.2 AA, read through WCAG2ICT, with JAWS and NVD
   menu, the tray icon) has a keyboard equivalent. No exceptions.
 - **Confirmations close with Escape, meaning No.** Every yes-or-no question is a
   `MessageDialog` whose style includes `Cancel`, so Escape returns the Cancel id. Custom button
-  labels go through `SetYesNoCancelLabels` / `SetOKCancelLabels` (shown as a native task dialog
+  labels go through `SetYesNoCancelLabels` / `SetOkCancelLabels` (shown as a native task dialog
   on Windows). wxKit offers no command links, "Don't ask again" checkbox or expandable details,
   so Ondine doesn't use them.
 - **Announcements:**
@@ -198,14 +198,14 @@ run `dotnet format Ondine.slnx` before pushing.
 ## wxKit facts that shape the code
 
 - **The list** is a `ListView` with `ListCtrlStyle.Report | ListCtrlStyle.Virtual`, fed from
-  Ondine's own ordered list through `OnGetItemText`: `GetItemData` and `SortItems` aren't bound.
+  Ondine's own ordered list through `OnGetItemText`: `SortItems` isn't bound.
   wxWidgets raises `ItemActivated` on Enter and Space, only while a row is selected, and on
   double-click, so `TorrentListView` takes Enter itself and raises `RowOpened` (Details opens for
   the focused row), drops the Space one (Space only selects), and passes the double-click on.
-- **No hotkey event:** `RegisterHotKey` is bound but `wxEVT_HOTKEY` isn't, and there is no hook
-  into a window's procedure, so Ondine registers its global hotkey on a hidden message-only
-  window of its own.
-- **No sound class:** WAV files play through `winmm`'s `PlaySound` (P/Invoke, asynchronous).
+- **The global hotkey** is registered on a hidden message-only window of Ondine's own, written
+  when wxKit had no hotkey event; 0.2 raises `Window.HotKeyPressed`, which Ondine doesn't use yet.
+- **Sounds:** WAV files play through `winmm`'s `PlaySound` (P/Invoke, asynchronous), written
+  before wxKit 0.2 added `Sound`.
 - **Toasts** need `NotificationMessage.MswUseToasts(shortcutPath, appId)` once, with the
   **absolute** path of the Start-menu shortcut the installer made: wxWidgets creates a missing
   shortcut, pointing at the running exe, and rewrites one with another AppUserModelID.
@@ -217,11 +217,10 @@ run `dotnet format Ondine.slnx` before pushing.
   takes it out on a crash.
 - **Single instance:** `SingleInstance.Claim(name, args)` returns null when another copy took
   the arguments; `MessageReceived` delivers them on the GUI thread.
-- **Upgrading to wxKit 0.2** renames `MenuItem.Checked`/`Enabled` to `IsChecked`/`IsEnabled`.
 
 ## Dependencies
 
-- `WxKit` is pinned to `0.1.1` and `MonoTorrent` to `3.9.0-alpha.unstable.rev0000` (read its
+- `WxKit` is pinned to `0.2.0-preview.5` and `MonoTorrent` to `3.9.0-alpha.unstable.rev0000` (read its
   source at tag `release-v3.9.0-alpha-0000`). Moving either is a deliberate change, never a
   floating version. When moving MonoTorrent, check:
   - the settings API (`EngineSettingsBuilder`; on master the settings are records) and

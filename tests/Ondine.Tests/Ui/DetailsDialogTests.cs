@@ -167,7 +167,7 @@ public sealed class DetailsDialogTests {
             .SelectMany(page => dialog.Pages.GetPage(page)!.Children)
             .Concat(dialog.Children)
             .Select(static child => child switch {
-                StaticText text and not LiveRegion => text.Label,
+                StaticText text => text.Label,
                 Button button => button.Label,
                 _ => null,
             })
@@ -215,7 +215,7 @@ public sealed class DetailsDialogTests {
     public Task F5OnThePeersTab_ReloadsThePeers_AndSaysHowMany() => Gui.WithFrame(async frame => {
         using var dialog = Create(frame, peers: Peers(2));
         _service.PeerList = Peers(12);
-        dialog.Pages.SetSelection(DetailsDialog.PeersPage);
+        dialog.Pages.Selection = DetailsDialog.PeersPage;
 
         var refresh = dialog.HandleKey(KeyCode.F5, KeyModifiers.None);
 
@@ -237,7 +237,7 @@ public sealed class DetailsDialogTests {
         using var dialog = Create(frame);
 
         dialog.HandleKey(KeyCode.F5, KeyModifiers.None).Should().BeNull("the General tab has nothing to reload");
-        dialog.Pages.SetSelection(DetailsDialog.PeersPage);
+        dialog.Pages.Selection = DetailsDialog.PeersPage;
         dialog.HandleKey(KeyCode.F5, KeyModifiers.Control).Should().BeNull();
         dialog.HandleKey(KeyCode.Escape, KeyModifiers.None).Should().BeNull("Escape still closes the dialog");
         _service.PeerReads.Should().BeEmpty();
@@ -260,7 +260,7 @@ public sealed class DetailsDialogTests {
     [Fact]
     public Task AReload_KeepsTheFocusOnTheSamePeer() => Gui.WithFrame(async frame => {
         using var dialog = Create(frame, peers: [Peer("a:1"), Peer("b:1"), Peer("c:1")]);
-        dialog.PeerList.Focus(1);
+        dialog.PeerList.FocusedItem = 1;
         dialog.PeerList.Select(1);
 
         // b moved down a row, and its numbers changed.

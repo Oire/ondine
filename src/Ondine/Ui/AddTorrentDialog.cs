@@ -50,9 +50,9 @@ internal sealed class AddTorrentDialog: Dialog {
 
             // Screen readers don't take a list's name from the label before it.
             FileList.SetAccessibleName(_("Files to download"));
-            FileList.EnableCheckBoxes();
+            FileList.HasCheckBoxes = true;
             FileList.AppendColumn(_("File"), width: Columns.FitHeading);
-            FileList.AppendColumn(_("Size"), ListColumnFormat.Right, Columns.FitHeading);
+            FileList.AppendColumn(_("Size"), ListColumnAlignment.Right, Columns.FitHeading);
 
             for (var row = 0; row < files.Count; row++) {
                 FileList.InsertItem(row, files[row].Path);
@@ -83,7 +83,7 @@ internal sealed class AddTorrentDialog: Dialog {
         CenterOnParent();
 
         if (FileList is { ItemCount: > 0 }) {
-            FileList.Focus(0);
+            FileList.FocusedItem = 0;
         }
 
         FolderField.SetFocus();
