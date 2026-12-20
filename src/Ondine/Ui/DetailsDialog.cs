@@ -304,12 +304,18 @@ internal sealed class DetailsDialog: Dialog {
         }
     }
 
-    /// <summary>A label and a read-only field after it, in the form's two columns.</summary>
+    /// <summary>
+    /// A label and a read-only field after it, in the form's two columns. Tab reaches the field, so a screen reader
+    /// reads it as the user moves through the form.
+    /// </summary>
     private static TextCtrl AddField(Window page, FlexGridSizer form, string label, string value,
         bool multiLine = false) {
         var text = new StaticText(page, label);
         var style = TextCtrlStyle.ReadOnly | (multiLine ? TextCtrlStyle.MultiLine | TextCtrlStyle.DontWrap : TextCtrlStyle.None);
         var field = new TextCtrl(page, value, style: style);
+
+        // wxWidgets leaves a read-only single-line field out of the Tab order on Windows.
+        field.EnableFocusFromKeyboard();
         var width = page.GetTextExtent(new string('x', 60)).Width;
         field.MinSize = new Size(width, multiLine ? page.GetTextExtent("x").Height * 6 : -1);
         form.Add(text, multiLine ? SizerFlags.Default : SizerFlags.Default.CenterVertical());

@@ -206,6 +206,9 @@ run `dotnet format Ondine.slnx` before pushing.
   when wxKit had no hotkey event; 0.2 raises `Window.HotKeyPressed`, which Ondine doesn't use yet.
 - **Sounds:** WAV files play through `winmm`'s `PlaySound` (P/Invoke, asynchronous), written
   before wxKit 0.2 added `Sound`.
+- **Read-only text fields:** wxWidgets leaves a read-only single-line `TextCtrl` out of the Tab
+  order on Windows. Every one Ondine shows calls `EnableFocusFromKeyboard()`, so the keyboard and
+  screen readers reach it; `KeyboardFocusTests` checks every window.
 - **Toasts** need `NotificationMessage.MswUseToasts(shortcutPath, appId)` once, with the
   **absolute** path of the Start-menu shortcut the installer made: wxWidgets creates a missing
   shortcut, pointing at the running exe, and rewrites one with another AppUserModelID.

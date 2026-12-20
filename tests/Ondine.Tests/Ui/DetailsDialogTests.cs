@@ -91,7 +91,30 @@ public sealed class DetailsDialogTests {
             info.Name.Should().Be(label.Replace("&", "", StringComparison.Ordinal), info.ToString());
             info.Role.Should().Be(AccessibleRole.Text, info.ToString());
             field.IsEditable.Should().BeFalse(label);
+            field.CanAcceptFocusFromKeyboard.Should().BeTrue($"Tab reaches {label}");
             field.Value.Should().Be(value, label);
+        }
+    });
+
+    [Fact]
+    public Task Tab_MovesThroughEveryGeneralField_InOrder() => Gui.WithFrame(async frame => {
+        using var dialog = Create(frame);
+        dialog.Show();
+        dialog.Raise();
+        await Gui.WaitUntil(() => dialog.IsShownOnScreen);
+        dialog.NameField.SetFocus();
+        await Gui.WaitUntil(() => ReferenceEquals(Window.FindFocus(), dialog.NameField));
+
+        // Through wxWidgets' own handling of the key, as the user presses it.
+        TextCtrl[] next = [
+            dialog.FolderField, dialog.SizeField, dialog.AddedField, dialog.InfoHashField, dialog.CommentField,
+            dialog.TrackersField,
+        ];
+        foreach (var field in next) {
+            var from = Window.FindFocus()!;
+            WindowMessages.PostKeyDown(from.NativeHandle, WindowMessages.Tab);
+            await Gui.WaitUntil(() => !ReferenceEquals(Window.FindFocus(), from));
+            Window.FindFocus().Should().BeSameAs(field, $"Tab from {AccessibilityInfo.Of(from).Name}");
         }
     });
 
