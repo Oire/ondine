@@ -56,6 +56,12 @@ public sealed class MainWindowTests: IDisposable {
     });
 
     [Fact]
+    public Task MainWindow_HasOndinesIcon_InEverySize() => WithWindow(window => {
+        // The title bar, the taskbar and Alt+Tab each take the size that fits.
+        window.Icons.Select(static icon => icon.Width).Should().BeEquivalentTo([16, 20, 24, 32, 40, 48, 64, 256]);
+    });
+
+    [Fact]
     public Task MainWindow_IsDestroyedWithoutAnUnhandledException() => Gui.Run(async () => {
         var window = _fixture.Create();
         window.Show();

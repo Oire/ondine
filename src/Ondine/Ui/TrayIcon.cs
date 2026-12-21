@@ -31,7 +31,6 @@ internal sealed class TrayIcon: IDisposable {
     private readonly Func<bool> _closeToTray;
     private readonly INotificationSink? _toasts;
     private readonly NotifyIconService _icon;
-    private readonly Bitmap _picture;
     private readonly nint _nativePicture;
     private readonly Timer _timer = new();
     private readonly List<(string? Label, Action? Action)> _items = [];
@@ -56,9 +55,7 @@ internal sealed class TrayIcon: IDisposable {
         _closeToTray = closeToTray ?? throw new ArgumentNullException(nameof(closeToTray));
         _toasts = toasts;
 
-        // A placeholder until Ondine has an icon of its own.
-        _picture = ArtProvider.GetBitmap(ArtId.GoDown, ArtClient.Other, new Size(16, 16)) ?? new Bitmap(16, 16);
-        _nativePicture = NativeIcon.From(_picture);
+        _nativePicture = AppIcon.ForTray();
         _icon = new NotifyIconService(shell ?? new WindowsTrayShell());
 
         _host.HideOnClose = () => !_disposed && _closeToTray();
@@ -186,7 +183,6 @@ internal sealed class TrayIcon: IDisposable {
         _timer.Dispose();
         _icon.Dispose();
         NativeIcon.Destroy(_nativePicture);
-        _picture.Dispose();
     }
 
     /// <summary>Brings the tooltip up to date, changing the icon only when the text changed.</summary>

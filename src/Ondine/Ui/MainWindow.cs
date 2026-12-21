@@ -85,6 +85,9 @@ internal sealed class MainWindow: Frame, IDisposable {
         _adapters = adapters ?? throw new ArgumentNullException(nameof(adapters));
         _updates = updates ?? throw new ArgumentNullException(nameof(updates));
         var view = settings.Current.View;
+        if (AppIcon.ForWindow() is { Count: > 0 } icons) {
+            Icons = icons;
+        }
 
         // A panel gives the frame its standard background and keyboard navigation.
         _panel = new Panel(this);

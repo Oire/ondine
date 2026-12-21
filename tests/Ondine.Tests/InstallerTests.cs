@@ -112,6 +112,16 @@ public partial class InstallerTests {
     }
 
     [Fact]
+    public void Setup_ShowsOndinesIcon_AndTheManualsCopyOfIt() {
+        var setup = SectionLines(File.ReadLines(ScriptPath()), "Setup").ToList();
+
+        setup.Should().Contain(@"SetupIconFile=..\src\Ondine\ondine.ico")
+            .And.Contain(@"WizardSmallImageFile=..\src\Ondine\help\logo.png");
+        File.Exists(Path.Combine(InstallerFolder(), "..", "src", "Ondine", "ondine.ico")).Should().BeTrue();
+        File.Exists(Path.Combine(InstallerFolder(), "..", "src", "Ondine", "help", "logo.png")).Should().BeTrue();
+    }
+
+    [Fact]
     public void ExeName_IsTheAssemblysName() {
         Define("MyAppExeName").Should().Be($"{AssemblyName()}.exe");
     }

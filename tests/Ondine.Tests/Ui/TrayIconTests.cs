@@ -78,6 +78,14 @@ public sealed class TrayIconTests: IDisposable {
         tray.Icon.IsShown.Should().BeTrue();
     });
 
+    [Fact]
+    public Task TheIcon_IsOndinesOwn_AtTheSizeWindowsShowsSmallIconsAt() => WithTray((_, _, _) => {
+        var icon = _shell.LastAdd!.Value.Icon;
+
+        icon.Should().NotBe(NativeIcon.StandardIcon);
+        NativeIconTests.SizeOf(icon).Should().Be((AppIcon.SmallIconSize, AppIcon.SmallIconSize));
+    });
+
     [Theory]
     [InlineData(NotifyIconService.NinKeySelect)]
     [InlineData(NotifyIconService.NinSelect)]
