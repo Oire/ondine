@@ -53,7 +53,7 @@ public sealed class FirstRunPromptTests: IDisposable {
         window.ShowModalDialog = dialog => {
             shown.Add(dialog.GetType().Name);
             if (dialog is SettingsDialog settings) {
-                page = (SettingsPage)settings.Pages.Selection;
+                page = (SettingsPage)settings.Pages.SelectedIndex;
                 return StandardId.Cancel;
             }
 
@@ -113,7 +113,7 @@ public sealed class FirstRunPromptTests: IDisposable {
                 }
 
                 var settings = dialog.Should().BeOfType<SettingsDialog>().Subject;
-                shown.Add(((SettingsPage)settings.Pages.Selection).ToString());
+                shown.Add(((SettingsPage)settings.Pages.SelectedIndex).ToString());
                 return StandardId.Cancel;
             };
 

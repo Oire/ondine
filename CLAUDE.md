@@ -19,13 +19,13 @@ UI decision. The target is WCAG 2.2 AA, read through WCAG2ICT, with JAWS and NVD
 - **Labels:** every input control gets a visible `StaticText` label created **immediately
   before** it; wxKit takes a control's accessible name from the `StaticText` created just before
   it. The one exception is lists: screen readers don't take a list's (`ListView`'s) name from a
-  preceding label, so every list also gets `Window.SetAccessibleName`, with the label's words.
+  preceding label, so every list also sets `Window.AccessibleName` to the label's words.
   Keep the visible label as well.
 - **Keyboard alternatives:** every mouse interaction (drag and drop, double-click, context
   menu, the tray icon) has a keyboard equivalent. No exceptions.
 - **Confirmations close with Escape, meaning No.** Every yes-or-no question is a
   `MessageDialog` whose style includes `Cancel`, so Escape returns the Cancel id. Custom button
-  labels go through `SetYesNoCancelLabels` / `SetOkCancelLabels` (shown as a native task dialog
+  labels go through `YesLabel`, `NoLabel`, `OkLabel` and `CancelLabel` (shown as a native task dialog
   on Windows). wxKit offers no command links, "Don't ask again" checkbox or expandable details,
   so Ondine doesn't use them.
 - **Announcements:**
@@ -223,7 +223,7 @@ run `dotnet format Ondine.slnx` before pushing.
 
 ## Dependencies
 
-- `WxKit` is pinned to `0.2.0-preview.5` and `MonoTorrent` to `3.9.0-alpha.unstable.rev0000` (read its
+- `WxKit` is pinned to `0.2.0-preview.7` and `MonoTorrent` to `3.9.0-alpha.unstable.rev0000` (read its
   source at tag `release-v3.9.0-alpha-0000`). Moving either is a deliberate change, never a
   floating version. When moving MonoTorrent, check:
   - the settings API (`EngineSettingsBuilder`; on master the settings are records) and

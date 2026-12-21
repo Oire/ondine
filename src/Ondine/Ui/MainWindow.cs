@@ -95,8 +95,8 @@ internal sealed class MainWindow: Frame, IDisposable {
         // The Show box and the Add button come before the list, in the tab order too.
         _showLabel = new StaticText(_panel, _("&Show:"));
         FilterChoice = new Choice(_panel, Filters.Select(Formatting.FilterName));
-        FilterChoice.Selection = Array.IndexOf(Filters, view.Filter);
-        FilterChoice.SelectionChanged += (_, _) => ChooseFilterAt(FilterChoice.Selection);
+        FilterChoice.SelectedIndex = Array.IndexOf(Filters, view.Filter);
+        FilterChoice.SelectionChanged += (_, _) => ChooseFilterAt(FilterChoice.SelectedIndex);
         AddButton = new Button(_panel, _("&Add torrent file..."));
         AddButton.Click += async (_, _) => await OpenTorrentFilesAsync().ConfigureAwait(true);
 
@@ -135,12 +135,12 @@ internal sealed class MainWindow: Frame, IDisposable {
         TorrentList.RowOpened += async (_, _) => await ShowDetailsAsync().ConfigureAwait(true);
 
         // Right-click, the context menu key and Shift+F10 all raise it.
-        TorrentList.ContextMenu += (_, _) => ShowContextMenu();
+        TorrentList.ContextMenuRequested += (_, _) => ShowContextMenu();
         TorrentList.Refreshed += (_, _) => UpdateStatusBar();
         Closing += (_, e) => {
             // Close to tray: the close button and Alt+F4 hide the window; File, then Exit always exits.
-            if (!_exiting && e.CanVeto && HideOnClose()) {
-                e.Veto();
+            if (!_exiting && e.CanCancel && HideOnClose()) {
+                e.Cancel = true;
                 Hide();
                 return;
             }
@@ -164,8 +164,8 @@ internal sealed class MainWindow: Frame, IDisposable {
 
         // Files dropped anywhere on the window; Windows hands a drop to the nearest window that accepts files.
         foreach (var target in new Window[] { this, _panel, TorrentList }) {
-            target.DragAcceptFiles(true);
-            target.DropFiles += async (_, e) => await AddDroppedFilesAsync(e.Files).ConfigureAwait(true);
+            target.AcceptsDroppedFiles = true;
+            target.FilesDropped += async (_, e) => await AddDroppedFilesAsync(e.Files).ConfigureAwait(true);
         }
 
         _torrents.TorrentAdded += OnTorrentEvent;
@@ -226,7 +226,7 @@ internal sealed class MainWindow: Frame, IDisposable {
         get {
             var bar = MenuBar ?? throw new InvalidOperationException("The window has no menu bar.");
             List<MenuLevel> levels = [
-                new("Menu bar", [.. Enumerable.Range(0, bar.MenuCount).Select(bar.GetMenuLabel)]),
+                new("Menu bar", [.. Enumerable.Range(0, bar.Menus.Count).Select(bar.GetMenuLabel)]),
             ];
             levels.AddRange(_menuLevels.Select(static level =>
                 new MenuLevel(level.Name, [.. level.Items.Select(static item => item.Label)])));
@@ -495,7 +495,7 @@ internal sealed class MainWindow: Frame, IDisposable {
         var focused = TorrentList.FocusedItem;
         if (focused >= 0 && focused < TorrentList.ItemCount) {
             TorrentList.EnsureVisible(focused);
-            if (TorrentList.TryGetItemRect(focused, out var rect)) {
+            if (TorrentList.GetItemRect(focused) is { } rect) {
                 return new Point(rect.X, rect.Y + rect.Height);
             }
         }
@@ -1046,8 +1046,8 @@ internal sealed class MainWindow: Frame, IDisposable {
         TorrentList.SetFilter(filter);
         _filterItems[filter].IsChecked = true;
         var index = Array.IndexOf(Filters, filter);
-        if (FilterChoice.Selection != index) {
-            FilterChoice.Selection = index;
+        if (FilterChoice.SelectedIndex != index) {
+            FilterChoice.SelectedIndex = index;
         }
 
         SaveView(view => view with { Filter = filter });
@@ -1136,7 +1136,7 @@ internal sealed class MainWindow: Frame, IDisposable {
         }
 
         // Screen readers don't take a list's name from its label, so it gets the label's words, without the &.
-        TorrentList.SetAccessibleName(name.Replace("&", "", StringComparison.Ordinal));
+        TorrentList.AccessibleName = name.Replace("&", "", StringComparison.Ordinal);
     }
 
     private void UpdateStatusBar() {

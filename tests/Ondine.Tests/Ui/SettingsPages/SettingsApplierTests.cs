@@ -376,7 +376,7 @@ public sealed class SettingsApplierTests: IDisposable {
         window.ShowModalDialog = dialog => {
             if (dialog is SettingsDialog settings) {
                 settings.General.StartWithWindows.IsChecked = true;
-                settings.General.Language.Selection = 5;
+                settings.General.Language.SelectedIndex = 5;
                 settings.Connection.Port.Value = "6881";
                 settings.Connection.MaxActiveSeeds.Value = "2";
                 settings.Connection.PauseOnMetered.IsChecked = false;

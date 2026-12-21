@@ -101,7 +101,7 @@ internal sealed class SingleInstanceService: IDisposable {
 
     private void OnMessageReceived(object? sender, SingleInstanceMessageEventArgs e) {
         // The later copy made its paths full, so the folder here only matters for one that didn't.
-        var input = InputParser.ParseArguments(e.Message, Environment.CurrentDirectory);
+        var input = InputParser.ParseArguments(e.Arguments, Environment.CurrentDirectory);
         Log.Information(
             "Single instance: another copy handed over {Requests} torrent(s), {Ignored} ignored item(s)",
             input.Requests.Count, input.IgnoredCount

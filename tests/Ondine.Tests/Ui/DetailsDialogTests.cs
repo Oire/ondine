@@ -55,9 +55,9 @@ public sealed class DetailsDialogTests {
     public Task TheTabs_AreGeneralFilesAndPeers() => Gui.WithFrame(frame => {
         using var dialog = Create(frame);
 
-        dialog.Pages.PageCount.Should().Be(3);
+        dialog.Pages.Pages.Count.Should().Be(3);
         Enumerable.Range(0, 3).Select(dialog.Pages.GetPageText).Should().Equal("General", "Files", "Peers");
-        dialog.Pages.Selection.Should().Be(0, "it opens on General");
+        dialog.Pages.SelectedIndex.Should().Be(0, "it opens on General");
     });
 
     [Fact]
@@ -83,7 +83,7 @@ public sealed class DetailsDialogTests {
             (dialog.CommentField, "&Comment:", "Desktop image for amd64"),
         ];
 
-        var page = dialog.Pages.GetPage(0)!;
+        var page = dialog.Pages.Pages[0];
         var children = page.Children.ToList();
         foreach (var (field, label, value) in fields.Append((dialog.TrackersField, "&Trackers:", dialog.TrackersField.Value))) {
             children[children.IndexOf(field) - 1].Should().BeOfType<StaticText>().Which.Label.Should().Be(label);
@@ -167,7 +167,7 @@ public sealed class DetailsDialogTests {
         using var dialog = Create(frame, peers: [Peer("203.0.113.5:51413")]);
 
         foreach (var list in new[] { dialog.FileList, dialog.PeerList }) {
-            for (var column = 0; column < list.ColumnCount; column++) {
+            for (var column = 0; column < list.Columns.Count; column++) {
                 var heading = MainWindowTests.Heading(list, column);
                 var width = list.GetColumnWidth(column);
                 width.Should().BeGreaterThan(dialog.GetTextExtent(heading).Width, heading);
@@ -186,8 +186,8 @@ public sealed class DetailsDialogTests {
     public Task TheMnemonics_DifferFromEachOther() => Gui.WithFrame(frame => {
         using var dialog = Create(frame);
 
-        var labels = Enumerable.Range(0, dialog.Pages.PageCount)
-            .SelectMany(page => dialog.Pages.GetPage(page)!.Children)
+        var labels = Enumerable.Range(0, dialog.Pages.Pages.Count)
+            .SelectMany(page => dialog.Pages.Pages[page].Children)
             .Concat(dialog.Children)
             .Select(static child => child switch {
                 StaticText text => text.Label,
@@ -238,7 +238,7 @@ public sealed class DetailsDialogTests {
     public Task F5OnThePeersTab_ReloadsThePeers_AndSaysHowMany() => Gui.WithFrame(async frame => {
         using var dialog = Create(frame, peers: Peers(2));
         _service.PeerList = Peers(12);
-        dialog.Pages.Selection = DetailsDialog.PeersPage;
+        dialog.Pages.SelectedIndex = DetailsDialog.PeersPage;
 
         var refresh = dialog.HandleKey(KeyCode.F5, KeyModifiers.None);
 
@@ -260,7 +260,7 @@ public sealed class DetailsDialogTests {
         using var dialog = Create(frame);
 
         dialog.HandleKey(KeyCode.F5, KeyModifiers.None).Should().BeNull("the General tab has nothing to reload");
-        dialog.Pages.Selection = DetailsDialog.PeersPage;
+        dialog.Pages.SelectedIndex = DetailsDialog.PeersPage;
         dialog.HandleKey(KeyCode.F5, KeyModifiers.Control).Should().BeNull();
         dialog.HandleKey(KeyCode.Escape, KeyModifiers.None).Should().BeNull("Escape still closes the dialog");
         _service.PeerReads.Should().BeEmpty();

@@ -33,7 +33,8 @@ internal static class FirstRunPrompt {
                 | (settingsUnreadable ? MessageDialogStyle.IconWarning : MessageDialogStyle.IconQuestion)
                 | MessageDialogStyle.Center
         );
-        dialog.SetOkCancelLabels(_("&Set up VPN protection"), _("&Not now"));
+        dialog.OkLabel = _("&Set up VPN protection");
+        dialog.CancelLabel = _("&Not now");
         return dialog;
     }
 

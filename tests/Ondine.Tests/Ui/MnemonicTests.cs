@@ -38,8 +38,8 @@ public sealed class MnemonicTests {
                 var window = catalog.Build(entry);
                 foreach (var notebook in WindowTree.Visible(window).OfType<Notebook>()) {
                     var known = tabs.TryGetValue(entry.Type, out var seen) ? seen.Opened : [];
-                    known.Add(notebook.Selection);
-                    tabs[entry.Type] = (notebook.PageCount, known);
+                    known.Add(notebook.SelectedIndex);
+                    tabs[entry.Type] = (notebook.Pages.Count, known);
                 }
             }
 

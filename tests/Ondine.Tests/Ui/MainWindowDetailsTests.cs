@@ -189,7 +189,9 @@ public sealed class MainWindowDetailsTests: IDisposable {
             var list = window.TorrentList;
             list.FocusTorrent("a");
             var shown = CaptureDetails(window);
-            list.TryGetItemRect(2, out var row).Should().BeTrue();
+            var found = list.GetItemRect(2);
+            found.Should().NotBeNull();
+            var row = found!.Value;
 
             WindowMessages.DoubleClick(list.NativeHandle, row.X + (row.Width / 4), row.Y + (row.Height / 2));
 
@@ -209,7 +211,9 @@ public sealed class MainWindowDetailsTests: IDisposable {
 
             // With nothing selected, Space reaches the list as a plain key, not as ItemActivated.
             WindowMessages.TypeSpace(list.NativeHandle);
-            list.TryGetItemRect(1, out var row).Should().BeTrue();
+            var found = list.GetItemRect(1);
+            found.Should().NotBeNull();
+            var row = found!.Value;
             WindowMessages.DoubleClick(list.NativeHandle, row.X + (row.Width / 4), row.Y + (row.Height / 2));
 
             shown.Select(static dialog => dialog.Title).Should().Equal("b");

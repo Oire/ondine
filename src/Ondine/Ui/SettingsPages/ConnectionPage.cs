@@ -75,7 +75,7 @@ internal sealed class ConnectionPage: Panel {
             _("Stop at a ratio"),
             _("Stop after seeding for a number of hours"),
         ]);
-        SeedingGoal.Selection = Math.Max(Array.IndexOf(Goals, goal.Kind), 0);
+        SeedingGoal.SelectedIndex = Math.Max(Array.IndexOf(Goals, goal.Kind), 0);
         SeedingGoal.SelectionChanged += (_, _) => EnableGoalFields();
         Ratio = PageLayout.AddTextField(this, goalForm, _("Stop at &ratio:"), Number(goal.Ratio), 6);
         Hours = PageLayout.AddTextField(this, goalForm, _("Stop after this many &hours:"), Number(goal.Hours), 6);
@@ -108,7 +108,7 @@ internal sealed class ConnectionPage: Panel {
     internal TextCtrl Hours { get; }
 
     /// <summary>The seeding goal chosen.</summary>
-    public SeedingGoalKind GoalKind => Goals[Math.Clamp(SeedingGoal.Selection, 0, Goals.Length - 1)];
+    public SeedingGoalKind GoalKind => Goals[Math.Clamp(SeedingGoal.SelectedIndex, 0, Goals.Length - 1)];
 
     /// <summary>What's wrong with the page, or null when it can be saved: the first field out of range.</summary>
     public FieldError? Check() =>

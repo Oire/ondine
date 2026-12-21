@@ -69,7 +69,7 @@ internal static class ListLayout {
         }
 
         // wxWidgets asserts on the rectangle of a row that isn't there.
-        var rowHeight = list.ItemCount > 0 && list.TryGetItemRect(0, out var row)
+        var rowHeight = list.ItemCount > 0 && list.GetItemRect(0) is { } row
             ? row.Height
             : owner.GetTextExtent("x").Height + owner.FromDip(4);
 

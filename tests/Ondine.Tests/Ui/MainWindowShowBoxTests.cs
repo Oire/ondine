@@ -40,7 +40,7 @@ public sealed class MainWindowShowBoxTests: IDisposable {
     });
 
     private static void Pick(MainWindow window, int index) {
-        window.FilterChoice.Selection = index;
+        window.FilterChoice.SelectedIndex = index;
         WindowMessages.ChangeChoice(window.FilterChoice.Parent!.NativeHandle, window.FilterChoice.Id,
             window.FilterChoice.NativeHandle);
     }
@@ -55,10 +55,10 @@ public sealed class MainWindowShowBoxTests: IDisposable {
         info.Role.Should().Be(AccessibleRole.ComboBox, info.ToString());
         info.Name.Should().Be("Show:", info.ToString());
         window.ShowLabel.Should().Be("&Show:");
-        window.FilterChoice.Strings.Should().Equal("All", "Downloading", "Seeding", "Paused", "With errors");
-        window.FilterChoice.Strings.Should().Equal(window.MenuItemsOf("View, Show")
+        window.FilterChoice.Items.Should().Equal("All", "Downloading", "Seeding", "Paused", "With errors");
+        window.FilterChoice.Items.Should().Equal(window.MenuItemsOf("View, Show")
             .Select(static item => item.Label.Replace("&", "", StringComparison.Ordinal)));
-        window.FilterChoice.Selection.Should().Be(0);
+        window.FilterChoice.SelectedIndex.Should().Be(0);
     });
 
     [Fact]
@@ -147,7 +147,7 @@ public sealed class MainWindowShowBoxTests: IDisposable {
         return WithWindow(window => {
             WindowMessages.PressKey(window.FilterChoice.NativeHandle, WindowMessages.Down);
 
-            window.FilterChoice.StringSelection.Should().Be("Downloading");
+            window.FilterChoice.SelectedItem.Should().Be("Downloading");
             window.TorrentList.Model.Filter.Should().Be(ListFilter.Downloading);
             window.MenuItemsOf("View, Show")[(int)ListFilter.Downloading].IsChecked.Should().BeTrue();
             window.Announcer.LastMessage.Should().Be("Showing Downloading, 1 torrent");
@@ -160,11 +160,11 @@ public sealed class MainWindowShowBoxTests: IDisposable {
 
         return WithWindow(window => {
             window.SetFilter(ListFilter.Seeding);
-            window.FilterChoice.Selection.Should().Be((int)ListFilter.Seeding);
-            window.FilterChoice.StringSelection.Should().Be("Seeding");
+            window.FilterChoice.SelectedIndex.Should().Be((int)ListFilter.Seeding);
+            window.FilterChoice.SelectedItem.Should().Be("Seeding");
 
             window.SetFilter(ListFilter.WithErrors);
-            window.FilterChoice.StringSelection.Should().Be("With errors");
+            window.FilterChoice.SelectedItem.Should().Be("With errors");
         });
     }
 
@@ -173,12 +173,12 @@ public sealed class MainWindowShowBoxTests: IDisposable {
         UseSettings(new AppSettings { View = new ViewSettings { Filter = ListFilter.Seeding } });
 
         return WithWindow(async window => {
-            window.FilterChoice.StringSelection.Should().Be("Seeding");
+            window.FilterChoice.SelectedItem.Should().Be("Seeding");
 
             await window.AddDroppedFilesAsync([@"C:\Linux.torrent"]);
 
             window.TorrentList.Model.Filter.Should().Be(ListFilter.All);
-            window.FilterChoice.StringSelection.Should().Be("All");
+            window.FilterChoice.SelectedItem.Should().Be("All");
         });
     }
 
@@ -187,7 +187,7 @@ public sealed class MainWindowShowBoxTests: IDisposable {
         UseSettings(new AppSettings { View = new ViewSettings { Filter = ListFilter.WithErrors } });
 
         return WithWindow(window => {
-            window.FilterChoice.StringSelection.Should().Be("With errors");
+            window.FilterChoice.SelectedItem.Should().Be("With errors");
             window.MenuItemsOf("View, Show")[(int)ListFilter.WithErrors].IsChecked.Should().BeTrue();
         });
     }

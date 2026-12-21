@@ -98,7 +98,7 @@ internal sealed class VpnPage: Panel {
 
     /// <summary>The adapter chosen, or null when none is.</summary>
     public (string Name, string Id)? ChosenAdapter =>
-        Adapter.Selection >= 0 && Adapter.Selection < _choices.Count ? _choices[Adapter.Selection] : null;
+        Adapter.SelectedIndex >= 0 && Adapter.SelectedIndex < _choices.Count ? _choices[Adapter.SelectedIndex] : null;
 
     /// <summary>The kill switch's state in words: "Off", "Protected by the VPN" or why it blocks.</summary>
     public static string StateText(KillSwitchState state, string? reason) => state switch {
@@ -145,7 +145,7 @@ internal sealed class VpnPage: Panel {
         ShowAdapters(chosen?.Name, chosen?.Id);
         ShowState();
         _announcer.Announce(
-            _n("Refreshed, {0} adapter", "Refreshed, {0} adapters", Adapter.Count, Adapter.Count),
+            _n("Refreshed, {0} adapter", "Refreshed, {0} adapters", Adapter.Items.Count, Adapter.Items.Count),
             AnnouncementPriority.Medium
         );
     }
@@ -185,7 +185,7 @@ internal sealed class VpnPage: Panel {
             ? (String.IsNullOrEmpty(name) ? -1 : 0)
             : _choices.FindIndex(choice => choice.Name == found.Name && choice.Id == found.Id);
         if (selection >= 0) {
-            Adapter.Selection = selection;
+            Adapter.SelectedIndex = selection;
         }
     }
 

@@ -27,7 +27,7 @@ internal sealed class ColumnsDialog: Dialog {
             style: ListCtrlStyle.Report | ListCtrlStyle.SingleSelection | ListCtrlStyle.NoHeader
         );
         // Screen readers don't take a list's name from the label before it.
-        ColumnList.SetAccessibleName(_("Columns to show"));
+        ColumnList.AccessibleName = _("Columns to show");
         ColumnList.HasCheckBoxes = true;
         ColumnList.AppendColumn(_("Column"), width: Columns.FitHeading);
         Fill();
@@ -93,7 +93,7 @@ internal sealed class ColumnsDialog: Dialog {
     /// themselves, so all the columns show without scrolling at any DPI.
     /// </summary>
     private void FitListToRows() {
-        if (!ColumnList.TryGetItemRect(0, out var row)) {
+        if (ColumnList.GetItemRect(0) is not { } row) {
             return;
         }
 
