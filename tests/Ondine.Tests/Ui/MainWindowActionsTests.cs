@@ -557,7 +557,9 @@ public sealed class MainWindowActionsTests: IDisposable {
             window.ShowContextMenu();
 
             popups.Should().ContainSingle();
-            window.TorrentList.TryGetItemRect(1, out var row).Should().BeTrue();
+            var found = window.TorrentList.GetItemRect(1);
+            found.Should().NotBeNull();
+            var row = found!.Value;
             popups[0].Position.Should().Be(new Point(row.X, row.Y + row.Height), "it opens under the focused row");
 
             var labels = window.MenuItemsOf("Context menu").Select(static item => item.Label);

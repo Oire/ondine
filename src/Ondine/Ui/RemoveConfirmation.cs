@@ -25,7 +25,9 @@ internal static class RemoveConfirmation {
             // Yes, the first button, is the default: it keeps the files.
             MessageDialogStyle.YesNo | MessageDialogStyle.Cancel | MessageDialogStyle.Center
         );
-        dialog.SetYesNoCancelLabels(_("&Remove, keep files"), _("Remove and &delete files"), _("Cancel"));
+        dialog.YesLabel = _("&Remove, keep files");
+        dialog.NoLabel = _("Remove and &delete files");
+        dialog.CancelLabel = _("Cancel");
         return dialog;
     }
 

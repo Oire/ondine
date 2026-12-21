@@ -72,7 +72,7 @@ internal sealed class DetailsDialog: Dialog {
         FileList = new ListView(filesPage, style: ListCtrlStyle.Report);
 
         // Screen readers don't take a list's name from the label before it.
-        FileList.SetAccessibleName(_("Files"));
+        FileList.AccessibleName = _("Files");
         _fileHeadings = [_("File"), _("Size"), _("Progress")];
         AddColumns(FileList, _fileHeadings, rightAligned: [1, 2]);
         for (var row = 0; row < details.Files.Count; row++) {
@@ -95,7 +95,7 @@ internal sealed class DetailsDialog: Dialog {
         var peersPage = new Panel(Pages);
         var peersLabel = new StaticText(peersPage, _("&Peers:"));
         PeerList = new ListView(peersPage, style: ListCtrlStyle.Report);
-        PeerList.SetAccessibleName(_("Peers"));
+        PeerList.AccessibleName = _("Peers");
         _peerHeadings = [
             _("Address"), _("Client"), _("Direction"), _("Progress"), _("Download speed"), _("Upload speed"), _("Seed"),
         ];
@@ -184,7 +184,7 @@ internal sealed class DetailsDialog: Dialog {
     /// wait for. Any other key, or F5 on another tab, gives null and goes on to wxWidgets, so Escape still closes.
     /// </summary>
     internal Task? HandleKey(KeyCode key, KeyModifiers modifiers) =>
-        IsRefreshKey(key, modifiers) && Pages.Selection == PeersPage ? RefreshPeersAsync() : null;
+        IsRefreshKey(key, modifiers) && Pages.SelectedIndex == PeersPage ? RefreshPeersAsync() : null;
 
     /// <summary>
     /// Reloads the peers and says how many there are: "Refreshed, 12 peers". The focus and the selection stay on
@@ -256,9 +256,9 @@ internal sealed class DetailsDialog: Dialog {
         var focusedIndex = (int)PeerList.FocusedItem;
         var focused = focusedIndex >= 0 && focusedIndex < _peers.Count ? _peers[focusedIndex].Address : null;
         HashSet<string> selected = [];
-        for (var index = PeerList.FirstSelected; index >= 0; index = PeerList.GetNextSelected(index)) {
+        foreach (var index in PeerList.SelectedIndices) {
             if (index < _peers.Count) {
-                selected.Add(_peers[(int)index].Address);
+                selected.Add(_peers[index].Address);
             }
         }
 

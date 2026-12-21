@@ -220,7 +220,7 @@ internal sealed class WindowCatalog: IDisposable {
             },
         ];
         var dialog = new DetailsDialog(Parent, Fixture.Service, details, peers);
-        dialog.Pages.Selection = page;
+        dialog.Pages.SelectedIndex = page;
         return dialog;
     }
 

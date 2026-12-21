@@ -49,7 +49,7 @@ internal sealed class AddTorrentDialog: Dialog {
             FileList = new ListView(this, style: ListCtrlStyle.Report);
 
             // Screen readers don't take a list's name from the label before it.
-            FileList.SetAccessibleName(_("Files to download"));
+            FileList.AccessibleName = _("Files to download");
             FileList.HasCheckBoxes = true;
             FileList.AppendColumn(_("File"), width: Columns.FitHeading);
             FileList.AppendColumn(_("Size"), ListColumnAlignment.Right, Columns.FitHeading);

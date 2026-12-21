@@ -44,9 +44,8 @@ public sealed class MainWindowTests: IDisposable {
     });
 
     internal static string Heading(ListCtrl list, int column) {
-        using var item = list.GetColumn(column);
-        item.Should().NotBeNull();
-        return item!.Text;
+        using var item = list.Columns[column];
+        return item.Text;
     }
 
     [Fact]
@@ -134,11 +133,11 @@ public sealed class MainWindowTests: IDisposable {
         return WithWindow(window => {
             var list = window.TorrentList;
 
-            list.ColumnCount.Should().Be(3);
+            list.Columns.Count.Should().Be(3);
             Enumerable.Range(0, 3).Select(column => Heading(list, column))
                 .Should().Equal("Name", "Ratio", "Download speed");
 
-            for (var column = 0; column < list.ColumnCount; column++) {
+            for (var column = 0; column < list.Columns.Count; column++) {
                 var heading = Heading(list, column);
                 list.GetColumnWidth(column).Should().BeGreaterThanOrEqualTo(
                     list.GetTextExtent(heading).Width,
@@ -152,8 +151,8 @@ public sealed class MainWindowTests: IDisposable {
     public Task EveryColumn_FitsItsHeading_InTheDefaultView() => WithWindow(window => {
         var list = window.TorrentList;
 
-        list.ColumnCount.Should().Be(ViewSettings.DefaultColumns.Count);
-        for (var column = 0; column < list.ColumnCount; column++) {
+        list.Columns.Count.Should().Be(ViewSettings.DefaultColumns.Count);
+        for (var column = 0; column < list.Columns.Count; column++) {
             var heading = Heading(list, column);
             list.GetColumnWidth(column).Should().BeGreaterThanOrEqualTo(list.GetTextExtent(heading).Width, heading);
         }
@@ -164,8 +163,8 @@ public sealed class MainWindowTests: IDisposable {
     /// wxWidgets' "fit the heading" stretches a column to the whole list while it's the last one.
     /// </summary>
     private static void EachColumnFitsItsHeadingAndSamplesOnly(TorrentListView list) {
-        list.ColumnCount.Should().BeGreaterThan(0);
-        for (var column = 0; column < list.ColumnCount; column++) {
+        list.Columns.Count.Should().BeGreaterThan(0);
+        for (var column = 0; column < list.Columns.Count; column++) {
             var heading = Heading(list, column);
             var text = Columns.Samples(list.VisibleColumns[column]).Append(heading)
                 .Max(sample => list.GetTextExtent(sample).Width);
@@ -235,7 +234,7 @@ public sealed class MainWindowTests: IDisposable {
             var list = window.TorrentList;
             ApplyAllColumns(window);
 
-            for (var column = 1; column < list.ColumnCount; column++) {
+            for (var column = 1; column < list.Columns.Count; column++) {
                 var id = list.VisibleColumns[column];
                 var samples = Columns.Samples(id).ToList();
                 var cells = Enumerable.Range(0, list.Model.Rows.Count).Select(row => list.CellText(row, id));
@@ -247,7 +246,7 @@ public sealed class MainWindowTests: IDisposable {
 
     /// <summary>Shows every column, so each one's width is checked.</summary>
     private static void ApplyAllColumns(MainWindow window) {
-        if (window.TorrentList.ColumnCount < Enum.GetValues<ColumnId>().Length) {
+        if (window.TorrentList.Columns.Count < Enum.GetValues<ColumnId>().Length) {
             window.ApplyColumns(Enum.GetValues<ColumnId>());
         }
     }
@@ -274,7 +273,7 @@ public sealed class MainWindowTests: IDisposable {
 
         window.ApplyColumns(columns);
 
-        list.ColumnCount.Should().Be(Columns.Arrange(columns).Count);
+        list.Columns.Count.Should().Be(Columns.Arrange(columns).Count);
         EachColumnFitsItsHeadingAndSamplesOnly(list);
     });
 
@@ -474,7 +473,7 @@ public sealed class MainWindowTests: IDisposable {
 
         _fixture.Settings.ReadBack().View.Columns.Should().Equal(before);
         window.TorrentList.VisibleColumns.Should().Equal(before);
-        window.TorrentList.ColumnCount.Should().Be(before.Count);
+        window.TorrentList.Columns.Count.Should().Be(before.Count);
     });
 
     [Fact]

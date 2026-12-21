@@ -26,7 +26,7 @@ internal sealed class GeneralPage: Panel {
         string[] names = [_("System"), .. LanguageList.SupportedCodes.Select(LanguageList.NativeName)];
         Language = PageLayout.AddChoice(this, languageForm, _("Interface &language:"), names);
         var resolved = LanguageList.Resolve(settings.Language);
-        Language.Selection = resolved is null ? 0 : _languages.IndexOf(resolved);
+        Language.SelectedIndex = resolved is null ? 0 : _languages.IndexOf(resolved);
         PageLayout.Add(column, this, languageForm);
 
         StartWithWindows = PageLayout.CheckBox(this, _("&Start Ondine when I sign in to Windows"),
@@ -89,7 +89,7 @@ internal sealed class GeneralPage: Panel {
     internal Func<Dialog, int> ShowModalDialog { get; set; } = static dialog => dialog.ShowModal();
 
     /// <summary>The language chosen, as the settings write it: <c>System</c> or a code such as <c>fr</c>.</summary>
-    public string LanguageSetting => _languages[Math.Clamp(Language.Selection, 0, _languages.Count - 1)];
+    public string LanguageSetting => _languages[Math.Clamp(Language.SelectedIndex, 0, _languages.Count - 1)];
 
     /// <summary>What's wrong with the page, or null when it can be saved.</summary>
     public FieldError? Check() => DownloadFolder.Value.Trim().Length == 0

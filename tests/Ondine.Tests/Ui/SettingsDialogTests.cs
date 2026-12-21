@@ -45,10 +45,10 @@ public sealed class SettingsDialogTests: IDisposable {
 
     [Fact]
     public Task TheTabs_AreGeneralConnectionVpnProtectionAndNotifications() => WithDialog(dialog => {
-        Enumerable.Range(0, dialog.Pages.PageCount).Select(dialog.Pages.GetPageText)
+        Enumerable.Range(0, dialog.Pages.Pages.Count).Select(dialog.Pages.GetPageText)
             .Should().Equal("General", "Connection", "VPN protection", "Notifications");
         dialog.Title.Should().Be("Settings");
-        dialog.Pages.Selection.Should().Be((int)SettingsPage.General);
+        dialog.Pages.SelectedIndex.Should().Be((int)SettingsPage.General);
     });
 
     [Fact]
@@ -149,7 +149,7 @@ public sealed class SettingsDialogTests: IDisposable {
         };
 
         return WithDialog(dialog => {
-            dialog.General.Language.StringSelection.Should().Be("Français");
+            dialog.General.Language.SelectedItem.Should().Be("Français");
             dialog.General.StartWithWindows.IsChecked.Should().BeTrue();
             dialog.General.CloseToTray.IsChecked.Should().BeFalse();
             dialog.General.ReserveDiskSpace.IsChecked.Should().BeTrue();
@@ -166,7 +166,7 @@ public sealed class SettingsDialogTests: IDisposable {
             dialog.Connection.Hours.IsEnabled.Should().BeFalse("only the chosen goal's field can be changed");
 
             dialog.Vpn.UseProtection.IsChecked.Should().BeTrue();
-            dialog.Vpn.Adapter.StringSelection.Should().Be("WireGuard (WireGuard adapter)");
+            dialog.Vpn.Adapter.SelectedItem.Should().Be("WireGuard (WireGuard adapter)");
             dialog.Vpn.AutoResume.IsChecked.Should().BeTrue();
 
             dialog.Notifications.Finished.IsChecked.Should().BeTrue();
@@ -178,28 +178,28 @@ public sealed class SettingsDialogTests: IDisposable {
 
     [Fact]
     public Task TheLanguageChoice_ListsSystemFirst_ThenEachLanguageInItself() => WithDialog(dialog => {
-        dialog.General.Language.Strings.Should().Equal(
+        dialog.General.Language.Items.Should().Equal(
             "System", "English", "Русский", "Українська", "Français", "עברית", "Deutsch");
-        dialog.General.Language.Selection.Should().Be(0);
+        dialog.General.Language.SelectedIndex.Should().Be(0);
         dialog.General.LanguageSetting.Should().Be("System");
 
-        dialog.General.Language.Selection = 5;
+        dialog.General.Language.SelectedIndex = 5;
         dialog.General.LanguageSetting.Should().Be("he");
     });
 
     [Fact]
     public Task Collect_TakesWhatEveryPageShows() => WithDialog(dialog => {
-        dialog.General.Language.Selection = 3;
+        dialog.General.Language.SelectedIndex = 3;
         dialog.General.CloseToTray.IsChecked = true;
         dialog.General.DownloadFolder.Value = @"  E:\Downloads  ";
         dialog.General.HotkeyField.HandleKey(KeyCode.F11, KeyModifiers.Control | KeyModifiers.Alt);
         dialog.Connection.Port.Value = "51413";
         dialog.Connection.UploadLimit.Value = "100";
         dialog.Connection.MaxActiveSeeds.Value = "3";
-        dialog.Connection.SeedingGoal.Selection = 2;
+        dialog.Connection.SeedingGoal.SelectedIndex = 2;
         dialog.Connection.Hours.Value = "48";
         dialog.Vpn.UseProtection.IsChecked = true;
-        dialog.Vpn.Adapter.Selection = 1;
+        dialog.Vpn.Adapter.SelectedIndex = 1;
         dialog.Notifications.Errors.IsChecked = false;
 
         var settings = dialog.Collect();
@@ -243,7 +243,7 @@ public sealed class SettingsDialogTests: IDisposable {
 
         shown.Should().ContainSingle().Which.Message.Should().Be("The port must be a whole number from 0 to 65535.");
         shown[0].Style.Should().HaveFlag(MessageDialogStyle.IconWarning);
-        dialog.Pages.Selection.Should().Be((int)SettingsPage.Connection, "the page with the field is shown");
+        dialog.Pages.SelectedIndex.Should().Be((int)SettingsPage.Connection, "the page with the field is shown");
         applied.Should().Be(0);
     });
 
@@ -286,10 +286,10 @@ public sealed class SettingsDialogTests: IDisposable {
         page.Hours.Value = "0";
         page.Check().Should().BeNull("Keep seeding uses neither");
 
-        page.SeedingGoal.Selection = 1;
+        page.SeedingGoal.SelectedIndex = 1;
         page.Check()!.Message.Should().Be("The ratio must be a number from 0.1 to 100.");
 
-        page.SeedingGoal.Selection = 2;
+        page.SeedingGoal.SelectedIndex = 2;
         page.Check()!.Message.Should().Be("The hours must be a number from 1 to 10000.");
 
         page.Hours.Value = "12.5";
@@ -304,7 +304,7 @@ public sealed class SettingsDialogTests: IDisposable {
         _adapters.Clear();
 
         return WithDialog(dialog => {
-            dialog.Vpn.Adapter.Count.Should().Be(0);
+            dialog.Vpn.Adapter.Items.Count.Should().Be(0);
             dialog.Vpn.Check().Should().BeNull("with protection off, no adapter is needed");
 
             dialog.Vpn.UseProtection.IsChecked = true;
@@ -321,24 +321,24 @@ public sealed class SettingsDialogTests: IDisposable {
         };
 
         return WithDialog(dialog => {
-            dialog.Vpn.Adapter.Strings.Should().Equal(
+            dialog.Vpn.Adapter.Items.Should().Equal(
                 "AmneziaWG (not connected)", "WireGuard (WireGuard adapter)", "Ethernet (Ethernet adapter)");
-            dialog.Vpn.Adapter.Selection.Should().Be(0);
+            dialog.Vpn.Adapter.SelectedIndex.Should().Be(0);
             dialog.Vpn.WriteTo(settings.Vpn).Should().Be(settings.Vpn);
         }, settings);
     }
 
     [Fact]
     public Task Refresh_ReadsTheAdaptersAndTheStateAgain_KeepingTheChoice() => WithDialog(dialog => {
-        dialog.Vpn.Adapter.Selection = 1;
+        dialog.Vpn.Adapter.SelectedIndex = 1;
         dialog.Vpn.State.Value.Should().Be("Off");
 
         _adapters.Insert(0, FakeNetworkSource.Adapter("OpenVPN", "10.8.0.2"));
         _killSwitch.Change(KillSwitchState.Blocked, "WireGuard is not connected");
         dialog.Vpn.Refresh();
 
-        dialog.Vpn.Adapter.Strings.Should().HaveCount(3);
-        dialog.Vpn.Adapter.StringSelection.Should().Be("Ethernet (Ethernet adapter)");
+        dialog.Vpn.Adapter.Items.Should().HaveCount(3);
+        dialog.Vpn.Adapter.SelectedItem.Should().Be("Ethernet (Ethernet adapter)");
         dialog.Vpn.State.Value.Should().Be("Blocked: WireGuard is not connected");
         dialog.Announcer.LastMessage.Should().Be("Refreshed, 3 adapters");
     });
@@ -379,9 +379,9 @@ public sealed class SettingsDialogTests: IDisposable {
         UseLaptopAdapters();
 
         return WithDialog(dialog => {
-            dialog.Vpn.Adapter.Strings.Should().Equal(
+            dialog.Vpn.Adapter.Items.Should().Equal(
                 "BlancVPN (BlancVPN WireGuard)", "Wi-Fi (Intel(R) Wi-Fi 6E AX211 160MHz)");
-            dialog.Vpn.Adapter.Selection.Should().Be(-1, "no adapter was chosen yet");
+            dialog.Vpn.Adapter.SelectedIndex.Should().Be(-1, "no adapter was chosen yet");
         });
     }
 
@@ -390,12 +390,12 @@ public sealed class SettingsDialogTests: IDisposable {
         UseLaptopAdapters();
 
         return WithDialog(dialog => {
-            dialog.Vpn.Adapter.Selection = 1;
+            dialog.Vpn.Adapter.SelectedIndex = 1;
 
             ClickShowAll(dialog);
 
             dialog.Vpn.ShowAll.IsChecked.Should().BeTrue();
-            dialog.Vpn.Adapter.Strings.Should().Equal(
+            dialog.Vpn.Adapter.Items.Should().Equal(
                 "BlancVPN (BlancVPN WireGuard)",
                 "Wi-Fi (Intel(R) Wi-Fi 6E AX211 160MHz)",
                 "Ethernet (Intel(R) Ethernet Connection)",
@@ -408,7 +408,7 @@ public sealed class SettingsDialogTests: IDisposable {
 
             ClickShowAll(dialog);
 
-            dialog.Vpn.Adapter.Strings.Should().HaveCount(2);
+            dialog.Vpn.Adapter.Items.Should().HaveCount(2);
             dialog.Vpn.ChosenAdapter.Should().Be(("Wi-Fi", "{wifi}"));
             dialog.Vpn.Refresh();
             dialog.Announcer.LastMessage.Should().Be("Refreshed, 2 adapters");
@@ -423,11 +423,11 @@ public sealed class SettingsDialogTests: IDisposable {
         };
 
         return WithDialog(dialog => {
-            dialog.Vpn.Adapter.Strings.Should().Equal(
+            dialog.Vpn.Adapter.Items.Should().Equal(
                 "BlancVPN (BlancVPN WireGuard)",
                 "Wi-Fi (Intel(R) Wi-Fi 6E AX211 160MHz)",
                 "Ethernet (Intel(R) Ethernet Connection)");
-            dialog.Vpn.Adapter.StringSelection.Should().Be("Ethernet (Intel(R) Ethernet Connection)");
+            dialog.Vpn.Adapter.SelectedItem.Should().Be("Ethernet (Intel(R) Ethernet Connection)");
             dialog.Vpn.WriteTo(settings.Vpn).Should().Be(settings.Vpn);
         }, settings);
     }
@@ -451,9 +451,9 @@ public sealed class SettingsDialogTests: IDisposable {
         using var dialog = new SettingsDialog(frame, new AppSettings(), _killSwitch,
             static () => throw new InvalidOperationException("No adapters"), SettingsPage.Vpn);
 
-        dialog.Vpn.Adapter.Count.Should().Be(0);
+        dialog.Vpn.Adapter.Items.Count.Should().Be(0);
         ClickShowAll(dialog);
-        dialog.Vpn.Adapter.Count.Should().Be(0);
+        dialog.Vpn.Adapter.Items.Count.Should().Be(0);
         dialog.Vpn.Refresh();
         dialog.Announcer.LastMessage.Should().Be("Refreshed, 0 adapters");
     });
@@ -471,7 +471,7 @@ public sealed class SettingsDialogTests: IDisposable {
     public Task OpenedOnAPage_ShowsThatPage() => Gui.WithFrame(frame => {
         using var dialog = Create(frame, page: SettingsPage.Vpn);
 
-        dialog.Pages.Selection.Should().Be((int)SettingsPage.Vpn);
+        dialog.Pages.SelectedIndex.Should().Be((int)SettingsPage.Vpn);
     });
 
     [Fact]

@@ -66,7 +66,7 @@ internal sealed class SettingsDialog: Dialog {
         MinSize = Size;
         CenterOnParent();
 
-        Pages.Selection = (int)page;
+        Pages.SelectedIndex = (int)page;
         FirstField(page).SetFocus();
     }
 
@@ -118,7 +118,7 @@ internal sealed class SettingsDialog: Dialog {
                 continue;
             }
 
-            Pages.Selection = (int)page;
+            Pages.SelectedIndex = (int)page;
             ShowMessage(error.Message, MessageDialogStyle.IconWarning);
             error.Field.SetFocus();
             return null;

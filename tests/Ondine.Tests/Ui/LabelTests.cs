@@ -7,7 +7,7 @@ namespace Oire.Ondine.Tests.Ui;
 /// <summary>
 /// Every text field, choice, spin control and list in every window, and every button and check box, has a name a
 /// screen reader reads: from the label made just before it, from its own label, or, for a list, from
-/// <see cref="Window.SetAccessibleName"/>.
+/// <see cref="Window.AccessibleName"/>.
 /// </summary>
 public sealed class LabelTests {
     public static TheoryData<string> Windows() => WindowCatalog.Names();

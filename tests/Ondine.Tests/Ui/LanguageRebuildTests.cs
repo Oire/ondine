@@ -110,7 +110,7 @@ public sealed class LanguageRebuildTests: IDisposable {
                 return dialog.ShowModal();
             }
 
-            settings.General.Language.Selection = 5;
+            settings.General.Language.SelectedIndex = 5;
             // Apply, once the dialog's own loop runs: a posted call can come before it starts, when no loop would see
             // it close the dialog.
             Application.Post(async () => {

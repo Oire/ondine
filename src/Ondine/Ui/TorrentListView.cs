@@ -1,5 +1,8 @@
+using System.ComponentModel;
 using Oire.Ondine.Engine;
 using WxKit;
+// ListCtrl.Columns, the list's own columns, hides Ondine's Columns inside a list.
+using ColumnInfo = Oire.Ondine.Ui.Columns;
 
 namespace Oire.Ondine.Ui;
 
@@ -143,11 +146,11 @@ internal sealed class TorrentListView: ListView, IDisposable {
     /// values it typically shows, in the interface language; Name is then widened to fit the longest name.
     /// </summary>
     public void SetColumns(IEnumerable<ColumnId> columns) {
-        _columns = Columns.Arrange(columns);
+        _columns = ColumnInfo.Arrange(columns);
         DeleteAllColumns();
 
         foreach (var column in _columns) {
-            AppendColumn(Columns.Heading(column), width: 0);
+            AppendColumn(ColumnInfo.Heading(column), width: 0);
         }
 
         FitHeadings();
@@ -158,11 +161,11 @@ internal sealed class TorrentListView: ListView, IDisposable {
     }
 
     /// <summary>The text of a cell, as the list shows it.</summary>
-    public string CellText(int row, ColumnId column) => Columns.Cell(Model.Rows[row], column);
+    public string CellText(int row, ColumnId column) => ColumnInfo.Cell(Model.Rows[row], column);
 
     protected override string OnGetItemText(int item, int column) =>
         item >= 0 && item < Model.Rows.Count && column >= 0 && column < _columns.Count
-            ? Columns.Cell(Model.Rows[item], _columns[column])
+            ? ColumnInfo.Cell(Model.Rows[item], _columns[column])
             : String.Empty;
 
     /// <summary>
@@ -202,9 +205,9 @@ internal sealed class TorrentListView: ListView, IDisposable {
 
     private List<int> SelectedIndexes() {
         List<int> selected = [];
-        for (var index = FirstSelected; index >= 0; index = GetNextSelected(index)) {
+        foreach (var index in SelectedIndices) {
             if (index < Model.Rows.Count) {
-                selected.Add((int)index);
+                selected.Add(index);
             }
         }
 
@@ -241,11 +244,12 @@ internal sealed class TorrentListView: ListView, IDisposable {
 
     private void ShowSortIndicatorFor(ColumnId? column, SortDirection direction) {
         var index = column is { } id ? _columns.ToList().IndexOf(id) : -1;
-        if (index >= 0) {
-            ShowSortIndicator(index, direction == SortDirection.Ascending);
-        } else {
-            RemoveSortIndicator();
-        }
+        SortIndicator = index >= 0
+            ? new ListSortIndicator(
+                index,
+                direction == SortDirection.Ascending ? ListSortDirection.Ascending : ListSortDirection.Descending
+            )
+            : null;
     }
 
     /// <summary>
@@ -255,7 +259,7 @@ internal sealed class TorrentListView: ListView, IDisposable {
     private void FitHeadings() {
         var spare = (int)AppendColumn(String.Empty, width: 0);
         for (var column = 0; column < spare; column++) {
-            SetColumnWidth(column, Columns.FitHeading);
+            SetColumnWidth(column, ColumnInfo.FitHeading);
         }
 
         DeleteColumn(spare);
@@ -263,12 +267,12 @@ internal sealed class TorrentListView: ListView, IDisposable {
 
     /// <summary>
     /// Widens every column but Name, which <see cref="WidenNameColumn"/> takes care of, to fit its
-    /// <see cref="Columns.Samples"/>, so a value such as "Downloading" or "1023 MB" isn't cut short. Exact
+    /// <see cref="ColumnInfo.Samples"/>, so a value such as "Downloading" or "1023 MB" isn't cut short. Exact
     /// widths don't stretch the last column, as "fit the heading" does.
     /// </summary>
     private void FitSamples() {
         for (var column = 0; column < _columns.Count; column++) {
-            var needed = Columns.Samples(_columns[column])
+            var needed = ColumnInfo.Samples(_columns[column])
                 .Select(sample => GetTextExtent(sample).Width + CellPadding)
                 .DefaultIfEmpty(0)
                 .Max();
@@ -284,12 +288,12 @@ internal sealed class TorrentListView: ListView, IDisposable {
 
     /// <summary>Widens Name, never narrows it, to fit its heading and every name.</summary>
     private void WidenNameColumn() {
-        if (ColumnCount == 0) {
+        if (Columns.Count == 0) {
             return;
         }
 
         var needed = Model.All
-            .Select(torrent => GetTextExtent(Columns.Cell(torrent, ColumnId.Name)).Width + CellPadding)
+            .Select(torrent => GetTextExtent(ColumnInfo.Cell(torrent, ColumnId.Name)).Width + CellPadding)
             .DefaultIfEmpty(0)
             .Max();
 
