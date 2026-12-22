@@ -223,7 +223,8 @@ run `dotnet format Ondine.slnx` before pushing.
 - **The exe's icon:** the AOT publish merges wxWidgets' resources into `ondine.exe`, and its named
   icons (`WXICON_AAA` and others) come before `ApplicationIcon`'s numbered one, so Explorer showed
   wxWidgets' icon. `src/Ondine/AppIconFirst.targets` adds a copy of Ondine's icon group named
-  `AAAA`, wxWidgets' own convention, after wxKit's merge; remove it once wxKit does that itself.
+  `AAAA`, wxWidgets' own convention, after wxKit's merge; remove it once wxKit does that itself
+  (https://github.com/trypsynth/wxkit/pull/68).
 
 ## Dependencies
 

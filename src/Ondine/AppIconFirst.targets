@@ -10,7 +10,8 @@
     the application's icon "aaaa", which sorts before WXICON_AAA: this adds a copy of the app's icon group
     under that name. The copy is only the group's directory; it points at the same images.
 
-    Remove this file, and its Import in Ondine.csproj, once wxKit puts the application's icon first itself.
+    Remove this file, and its Import in Ondine.csproj, once wxKit puts the application's icon first itself
+    (https://github.com/trypsynth/wxkit/pull/68).
   -->
   <UsingTask TaskName="AddFirstIconGroup" TaskFactory="RoslynCodeTaskFactory"
              AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
