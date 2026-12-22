@@ -220,6 +220,11 @@ run `dotnet format Ondine.slnx` before pushing.
   takes it out on a crash.
 - **Single instance:** `SingleInstance.Claim(name, args)` returns null when another copy took
   the arguments; `MessageReceived` delivers them on the GUI thread.
+- **The exe's icon:** the AOT publish merges wxWidgets' resources into `ondine.exe`, and its named
+  icons (`WXICON_AAA` and others) come before `ApplicationIcon`'s numbered one, so Explorer showed
+  wxWidgets' icon. `src/Ondine/AppIconFirst.targets` adds a copy of Ondine's icon group named
+  `AAAA`, wxWidgets' own convention, after wxKit's merge; remove it once wxKit does that itself
+  (https://github.com/trypsynth/wxkit/pull/68).
 
 ## Dependencies
 
@@ -317,7 +322,11 @@ up off the machine (losing it strands every installed copy). The first cycle nee
   - `Utils/`: `Constants/` (`App`, `Logging`, `ExitCode`), languages, hotkeys.
   - `locale/`: `Ondine.pot`, `<code>/Ondine.po`, `scripts/`.
   - `sounds/`: one WAV per background event.
-  - `help/`: the user manual, `help/<code>/manual.html`.
+  - `help/`: the user manual, `help/<code>/manual.html`, and `help/logo.png`, the icon at 160 px, which
+    opens each manual's heading (`alt=""`: the heading says the name) and is the wizard's small picture.
+  - `ondine.ico`: the icon, eight sizes from 16 to 256 px. It goes into the exe (`ApplicationIcon`) and
+    Setup (`SetupIconFile`), and is embedded for the window and the tray (`Ui/AppIcon`). Made from a
+    PNG with SIC!'s Create Multi-size ICO (Application Icon preset); the PNG isn't in the repository.
 - `tests/Ondine.Tests/`: namespace `Oire.Ondine.Tests`, folders mirroring `src/Ondine/`.
 - `installer/`, `changelogs/`, `docs/`, and `Ondine.slnx` at the root. `docs/` holds the plans
   (`plans/`), the translation glossaries (`glossaries/`) and the kill switch's leak test

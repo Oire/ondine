@@ -106,6 +106,25 @@ public sealed partial class ManualLocatorTests {
         MainHeading().Matches(html).Should().ContainSingle("the page has one main heading");
     }
 
+    /// <summary>
+    /// Ondine's icon opens the main heading, with an empty text alternative: the heading already says the name, so a
+    /// screen reader skips the picture rather than read the name twice.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(SupportedLanguages))]
+    public void EachManual_ShowsTheIconInItsHeading_WhichScreenReadersSkip(string language) {
+        var heading = MainHeadingElement().Match(File.ReadAllText(OutputManual(language)));
+
+        heading.Success.Should().BeTrue();
+        var image = ImageElement().Match(heading.Groups["content"].Value);
+        image.Success.Should().BeTrue("the heading starts with the icon");
+        Attribute(image.Value, "src").Should().Be("../logo.png");
+        Attribute(image.Value, "alt").Should().BeEmpty();
+        Tag().Replace(heading.Groups["content"].Value, "").Trim().Should().Contain("Ondine");
+        File.Exists(Path.Combine(AppContext.BaseDirectory, ManualLocator.HelpFolderName, "logo.png")).Should()
+            .BeTrue("the build copies help\\logo.png next to the manuals' folders");
+    }
+
     private static string OutputManual(string language) =>
         Path.Combine(AppContext.BaseDirectory, ManualLocator.HelpFolderName, language, ManualLocator.ManualFileName);
 
@@ -122,4 +141,13 @@ public sealed partial class ManualLocatorTests {
 
     [GeneratedRegex(@"<h1\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex MainHeading();
+
+    [GeneratedRegex(@"<h1\b[^>]*>(?<content>.*?)</h1>", RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant)]
+    private static partial Regex MainHeadingElement();
+
+    [GeneratedRegex(@"^\s*<img\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ImageElement();
+
+    [GeneratedRegex(@"<[^>]+>", RegexOptions.CultureInvariant)]
+    private static partial Regex Tag();
 }

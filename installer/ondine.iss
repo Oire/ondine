@@ -60,15 +60,18 @@ Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
 
+; Ondine's icon for setup.exe and the wizard's title bar, and the manual's 160-pixel copy of it at
+; the top right of the wizard's pages. The shortcuts and Apps & features take the exe's own
+; (ApplicationIcon in Ondine.csproj), so the .ico doesn't ship.
+SetupIconFile=..\src\Ondine\ondine.ico
+WizardSmallImageFile=..\src\Ondine\help\logo.png
+
 ; Code signing: Build-Installer.ps1 passes /DSign and the "azure" sign tool command when
 ; installer\signing.json exists. SignedUninstaller signs the uninstaller too.
 #ifdef Sign
 SignTool=azure
 SignedUninstaller=yes
 #endif
-
-; Ondine has no icon of its own yet, so the wizard keeps Inno Setup's, and the shortcuts and
-; Apps & features take the exe's.
 
 ; Uninstall configuration
 UninstallDisplayName={#MyAppName} {#MyAppVersion}

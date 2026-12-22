@@ -1,0 +1,111 @@
+<Project>
+
+  <!--
+    Makes Ondine's icon the exe's first, which File Explorer, shortcuts and Apps & features show.
+
+    The AOT publish links wxWidgets' resources into ondine.exe, and wxKit merges them with the app's own
+    (_WxKitMergeResources in WxKit.targets). wxWidgets' icons are named (WXICON_AAA, WXICON_SMALL_FILE and so
+    on), the icon ApplicationIcon puts in the assembly is numbered (32512), and Windows lists named icons
+    before numbered ones, so the exe's first icon was wxWidgets' fallback. wxWidgets' own advice is to name
+    the application's icon "aaaa", which sorts before WXICON_AAA: this adds a copy of the app's icon group
+    under that name. The copy is only the group's directory; it points at the same images.
+
+    Remove this file, and its Import in Ondine.csproj, once wxKit puts the application's icon first itself
+    (https://github.com/trypsynth/wxkit/pull/68).
+  -->
+  <UsingTask TaskName="AddFirstIconGroup" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Resources ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.Collections.Generic" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        const string FirstName = "AAAA";
+        const ushort GroupIcon = 14;
+        var file = File.ReadAllBytes(Resources);
+        byte[] group = null;
+        byte[] tail = null;
+        var position = 0;
+        while (position + 8 <= file.Length) {
+            var dataSize = BitConverter.ToInt32(file, position);
+            var headerSize = BitConverter.ToInt32(file, position + 4);
+            var cursor = position + 8;
+            var typeIsId = BitConverter.ToUInt16(file, cursor) == 0xFFFF;
+            var type = typeIsId ? BitConverter.ToUInt16(file, cursor + 2) : (ushort)0;
+            if (typeIsId) {
+                cursor += 4;
+            } else {
+                while (BitConverter.ToUInt16(file, cursor) != 0) cursor += 2;
+                cursor += 2;
+            }
+
+            var nameIsId = BitConverter.ToUInt16(file, cursor) == 0xFFFF;
+            string name = null;
+            if (nameIsId) {
+                cursor += 4;
+            } else {
+                var start = cursor;
+                while (BitConverter.ToUInt16(file, cursor) != 0) cursor += 2;
+                name = Encoding.Unicode.GetString(file, start, cursor - start);
+                cursor += 2;
+            }
+
+            cursor = (cursor + 3) & ~3;
+            if (typeIsId && type == GroupIcon) {
+                if (string.Equals(name, FirstName, StringComparison.OrdinalIgnoreCase)) {
+                    return true;
+                }
+
+                // The app's group is the numbered one; wxWidgets' are all named.
+                if (nameIsId && group == null) {
+                    group = new byte[dataSize];
+                    Buffer.BlockCopy(file, position + headerSize, group, 0, dataSize);
+                    tail = new byte[16];
+                    Buffer.BlockCopy(file, cursor, tail, 0, 16);
+                }
+            }
+
+            position = (position + headerSize + dataSize + 3) & ~3;
+        }
+
+        if (group == null) {
+            Log.LogError("The merged resources " + Resources + " have no numbered icon group, so Ondine's icon can't be put first.");
+            return false;
+        }
+
+        using (var stream = new FileStream(Resources, FileMode.Append))
+        using (var writer = new BinaryWriter(stream)) {
+            while (stream.Position % 4 != 0) writer.Write((byte)0);
+            var header = new List<byte>();
+            header.AddRange(new byte[] { 0xFF, 0xFF });
+            header.AddRange(BitConverter.GetBytes(GroupIcon));
+            header.AddRange(Encoding.Unicode.GetBytes(FirstName));
+            header.AddRange(new byte[] { 0, 0 });
+            while (header.Count % 4 != 0) header.Add(0);
+            // Data version, memory flags, language, version and characteristics, as the app's group has them.
+            header.AddRange(tail);
+            writer.Write(group.Length);
+            writer.Write(header.Count + 8);
+            writer.Write(header.ToArray());
+            writer.Write(group);
+            while (stream.Position % 4 != 0) writer.Write((byte)0);
+        }
+
+        Log.LogMessage(MessageImportance.Normal, "Put Ondine's icon first in " + Resources);
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!-- Right after the merge, which runs before SetupOSSpecificProps; the linker reads the file much later. -->
+  <Target Name="_OndinePutIconFirst" AfterTargets="_WxKitMergeResources"
+          Condition="'$(_WxKitMergeWin32Resources)' == 'true'">
+    <Error Condition="'$(_WxKitMergedResources)' == '' or !Exists('$(_WxKitMergedResources)')"
+           Text="wxKit no longer leaves its merged Win32 resources in _WxKitMergedResources, so AppIconFirst.targets can't put Ondine's icon first. See whether wxKit does it itself now, and if so remove AppIconFirst.targets." />
+    <AddFirstIconGroup Resources="$(_WxKitMergedResources)" />
+  </Target>
+
+</Project>

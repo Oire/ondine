@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using AwesomeAssertions;
 using Oire.Ondine.Ui;
@@ -5,62 +6,82 @@ using WxKit;
 
 namespace Oire.Ondine.Tests.Ui;
 
-/// <summary><see cref="NativeIcon"/>: the tray icon's picture, made into the handle the shell takes.</summary>
+/// <summary><see cref="NativeIcon"/>: one image of an <c>.ico</c> file, made into the handle the shell takes.</summary>
 public sealed class NativeIconTests {
-    private const int StandardApplicationIcon = 32512;
+    [Theory]
+    [InlineData(16)]
+    [InlineData(24)]
+    [InlineData(32)]
+    public void OndinesIcon_BecomesAnIconOfTheSizeAskedFor(int size) {
+        var icon = NativeIcon.FromIco(AppIcon.File!, size);
+        try {
+            icon.Should().NotBe(NativeIcon.StandardIcon, "the file's own image was used");
+            SizeOf(icon).Should().Be((size, size));
+        } finally {
+            NativeIcon.Destroy(icon);
+        }
+    }
 
     [Fact]
-    public Task TheTrayPicture_BecomesAnIconOfItsSize() => Gui.Run(() => {
-        using var bitmap = ArtProvider.GetBitmap(ArtId.GoDown, ArtClient.Other, new Size(16, 16));
-        bitmap.Should().NotBeNull();
+    public Task AnImageStoredAsPng_IsReadToo() => Gui.Run(() => {
+        // Windows' own large icons, and SIC!'s from 1.2, keep their 256-pixel image as a PNG file.
+        Image.AddPngHandler();
+        using var image = new Image(32, 32);
+        image.InitAlpha();
+        using var png = new MemoryStream();
+        image.Save(png, BitmapType.Png);
+        var ico = IcoFileTests.Ico((32, (int)png.Length));
+        png.ToArray().CopyTo(ico, BinaryPrimitives.ReadInt32LittleEndian(ico.AsSpan(6 + 12)));
 
-        var icon = NativeIcon.From(bitmap!);
+        var icon = NativeIcon.FromIco(ico, 32);
         try {
-            icon.Should().NotBe(0);
-            icon.Should().NotBe(LoadIcon(0, StandardApplicationIcon), "the picture's own pixels were used");
-            GetIconInfo(icon, out var info).Should().BeTrue();
-            try {
-                info.IsIcon.Should().BeTrue();
-                GetObject(info.Color, Marshal.SizeOf<BitmapHeader>(), out var header).Should().BeGreaterThan(0);
-                (header.Width, header.Height).Should().Be((16, 16));
-            } finally {
-                _ = DeleteObject(info.Mask);
-                _ = DeleteObject(info.Color);
-            }
+            icon.Should().NotBe(NativeIcon.StandardIcon);
+            SizeOf(icon).Should().Be((32, 32));
         } finally {
             NativeIcon.Destroy(icon);
         }
     });
 
     [Fact]
-    public Task WindowsStandardIcon_IsNeverFreed() => Gui.Run(() => {
-        // From falls back on it for a bitmap it can't read, which wxKit 0.2 no longer lets a test make.
-        var icon = LoadIcon(0, StandardApplicationIcon);
+    public void AFileThatIsntAnIcon_GivesWindowsStandardIcon() =>
+        NativeIcon.FromIco([1, 2, 3], 16).Should().Be(NativeIcon.StandardIcon);
+
+    [Fact]
+    public void AnImageWindowsCantRead_GivesWindowsStandardIcon() =>
+        NativeIcon.FromIco(IcoFileTests.Ico((16, 10)), 16).Should().Be(NativeIcon.StandardIcon,
+            "ten zero bytes are neither a bitmap nor a PNG");
+
+    [Fact]
+    public void WindowsStandardIcon_IsNeverFreed() {
+        var icon = NativeIcon.StandardIcon;
 
         NativeIcon.Destroy(icon);
         NativeIcon.Destroy(0);
         GetIconInfo(icon, out var info).Should().BeTrue("the shared icon is still there");
         _ = DeleteObject(info.Mask);
         _ = DeleteObject(info.Color);
-    });
-
-    [Fact]
-    public void TheResource_HasTheHeaderThePixelsAndTheMask() {
-        var pixels = new byte[3 * 2 * 4];
-
-        var resource = NativeIcon.Resource(3, 2, pixels);
-
-        // A 40-byte header, the 32-bit pixels, then a 1-bit mask with each row padded to 4 bytes.
-        resource.Should().HaveCount(40 + pixels.Length + (4 * 2));
-        BitConverter.ToInt32(resource, 0).Should().Be(40);
-        BitConverter.ToInt32(resource, 4).Should().Be(3);
-        BitConverter.ToInt32(resource, 8).Should().Be(4, "an icon's header counts the mask's height too");
-        BitConverter.ToInt16(resource, 14).Should().Be(32);
     }
 
     [Fact]
-    public void ANullBitmap_IsRefused() =>
-        FluentActions.Invoking(static () => NativeIcon.From(null!)).Should().Throw<ArgumentNullException>();
+    public void ANullFile_IsRefused() =>
+        FluentActions.Invoking(static () => NativeIcon.FromIco(null!, 16)).Should().Throw<ArgumentNullException>();
+
+    [Fact]
+    public void ASizeOfZero_IsRefused() =>
+        FluentActions.Invoking(static () => NativeIcon.FromIco(AppIcon.File!, 0))
+            .Should().Throw<ArgumentOutOfRangeException>();
+
+    /// <summary>The width and height of <paramref name="icon"/>'s color bitmap.</summary>
+    internal static (int Width, int Height) SizeOf(nint icon) {
+        GetIconInfo(icon, out var info).Should().BeTrue();
+        try {
+            GetObject(info.Color, Marshal.SizeOf<BitmapHeader>(), out var header).Should().BeGreaterThan(0);
+            return (header.Width, header.Height);
+        } finally {
+            _ = DeleteObject(info.Mask);
+            _ = DeleteObject(info.Color);
+        }
+    }
 
     [DllImport("user32.dll", ExactSpelling = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -75,8 +96,4 @@ public sealed class NativeIconTests {
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool DeleteObject(nint handle);
-
-    [DllImport("user32.dll", EntryPoint = "LoadIconW", ExactSpelling = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern nint LoadIcon(nint instance, nint name);
 }
