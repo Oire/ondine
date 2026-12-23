@@ -65,4 +65,10 @@ NVDA.
   and the About box: what Ondine keeps and sends, and that you are responsible for what you
   download and share with it.
 
+### Fixed
+
+- **Real Windows notifications in the installed Ondine**: it showed old-style balloons from a
+  temporary tray icon instead. Notifications now come under Ondine's own name, stay in the
+  notification center, and can be set up for Ondine in Windows Settings.
+
 [Unreleased]: https://github.com/Oire/ondine/commits/master

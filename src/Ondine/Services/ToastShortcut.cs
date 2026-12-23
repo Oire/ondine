@@ -6,9 +6,10 @@ namespace Oire.Ondine.Services;
 /// The Start-menu shortcut Windows needs for Ondine's notifications, which carries <see cref="App.AppUserModelId"/>.
 /// </summary>
 /// <remarks>
-/// wxWidgets creates the shortcut when the path it's given doesn't exist, pointing at the running exe, and rewrites
-/// one with another AppUserModelID. Passing it the absolute path of the one the installer made is what keeps
-/// Windows from getting a second shortcut.
+/// Windows finds the AppUserModelID in the installer's shortcut by itself. wxWidgets can't read the ID as Inno Setup
+/// writes it, and can't change a shortcut that exists, so <see cref="Ui.ToastPresenter.UseToasts"/> gives it another
+/// file when this one is there. It gives wxWidgets this path only when the shortcut is missing: wxWidgets then
+/// creates it, pointing at the running exe, if its folder exists.
 /// </remarks>
 internal static class ToastShortcut {
     /// <summary>
