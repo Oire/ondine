@@ -133,8 +133,9 @@ Source: "{#SourcePath}\help\*"; DestDir: "{app}\help"; Flags: ignoreversion recu
 
 [Icons]
 ; The shortcut Windows needs for Ondine's notifications: App.ToastShortcutPath (Oire\Ondine.lnk
-; in a Programs folder of the Start menu) carrying App.AppUserModelId. Without it wxWidgets makes
-; one itself, and rewrites one with another AppUserModelID (InstallerTests checks both match).
+; in a Programs folder of the Start menu) carrying App.AppUserModelId (InstallerTests checks both
+; match). Inno Setup writes the ID as a VT_BSTR, which Windows reads and wxWidgets doesn't:
+; ToastPresenter.UseToasts works around it.
 Name: "{autoprograms}\Oire\Ondine"; Filename: "{app}\{#MyAppExeName}"; Comment: "{cm:AppDescription}"; AppUserModelID: "Oire.Ondine"
 ; The manual in the language Setup ran in, beside Ondine's shortcut: the [Languages] names are the
 ; help\<code> folders (InstallerTests checks each has its manual). It carries no AppUserModelID, so

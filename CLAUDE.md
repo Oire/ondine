@@ -209,9 +209,13 @@ run `dotnet format Ondine.slnx` before pushing.
 - **Read-only text fields:** wxWidgets leaves a read-only single-line `TextCtrl` out of the Tab
   order on Windows. Every one Ondine shows calls `EnableFocusFromKeyboard()`, so the keyboard and
   screen readers reach it; `KeyboardFocusTests` checks every window.
-- **Toasts** need `NotificationMessage.MswUseToasts(shortcutPath, appId)` once, with the
-  **absolute** path of the Start-menu shortcut the installer made: wxWidgets creates a missing
-  shortcut, pointing at the running exe, and rewrites one with another AppUserModelID.
+- **Toasts** need the installer's Start-menu shortcut, where Windows finds the AppUserModelID, and
+  `NotificationMessage.MswUseToasts(shortcutPath, appId)` once. wxWidgets creates a missing shortcut,
+  pointing at the running exe, if its folder exists, but refuses one that exists unless it reads the
+  same ID in it, and it can't read the ID as Inno Setup writes it (`VT_BSTR`;
+  https://github.com/wxWidgets/wxWidgets/issues/27619). So `ToastPresenter.UseToasts` gives it the
+  **absolute** path of a missing file in the data folder and deletes what it makes. When a wxKit
+  release carries the fix, `ToastPresenterTests` says so: pass the installer's shortcut itself again.
 - **Tray:** Ondine doesn't use wxKit's `TaskBarIcon`, whose icon ignores the keyboard
   (`NIN_KEYSELECT`, `WM_CONTEXTMENU`; wxWidgets issue #16195). `Services/NotifyIconService` puts
   Ondine's own icon in the tray through `Shell_NotifyIcon` with `NOTIFYICON_VERSION_4`, on a

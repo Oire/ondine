@@ -207,8 +207,8 @@ internal static class Program {
     ) {
         var general = settings.Current.General;
 
-        // Once, with the installer's shortcut in full: wxWidgets makes a missing one, pointing at this exe.
-        ToastPresenter.UseToasts(ToastShortcut.Resolve());
+        // Once, before the first notification.
+        ToastPresenter.UseToasts(ToastShortcut.Resolve(), App.DataFolder);
         var toasts = new ToastPresenter();
         var tray = new TrayIcon(host, torrents, killSwitch, () => settings.Current.General.CloseToTray,
             toasts: toasts);
